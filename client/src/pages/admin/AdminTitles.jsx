@@ -120,13 +120,30 @@ export default function AdminTitles() {
       setMessage(errorMessage(err, "Unable to delete the title."));
     }
   }
+  // Searches TMDB and saves the results (Part 14)
+  async function handleImport() {
+    const query = window.prompt("Search TMDB for a film or series:");
+
+    if (!query) {
+        return;
+    }
+
+    try {
+        setMessage("Importing from TMDB...");
+        const response = await api.post("/admin/titles/import", { query });
+        setMessage(response.data.message);
+        await loadTitles();
+    } catch (err) {
+        setMessage(errorMessage(err, "Unable to import from TMDB."));
+    }
+    } 
 
   return (
     <div>
       <div className="flex items-center justify-between">
         <h1 className="heading text-3xl">Titles</h1>
         <div className="flex gap-3">
-          {/* Import from TMDB button: added in Part 14 */}
+          <button type="button" onClick={handleImport} className="btn-secondary"> Import from TMDB</button>
           <button
             type="button"
             onClick={() => (showForm ? handleCancelEdit() : setShowForm(true))}

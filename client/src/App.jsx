@@ -4,6 +4,8 @@ import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import HomePage from "./pages/HomePage";
+import BrowsePage from "./pages/BrowsePage";
 
 function NotFound() {
   return (
@@ -22,8 +24,8 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route element={<MainLayout />}>
-            <Route path="/" element={<p className="page text-muted">PelikuLog is running. The home page comes in Part 5.</p>} />
-            <Route path="*" element={<NotFound />} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/browse" element={<BrowsePage />} />
           </Route>
         </Routes>
       </BrowserRouter>

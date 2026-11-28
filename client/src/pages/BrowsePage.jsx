@@ -1,0 +1,172 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import api from "../services/api";
+import PosterCard from "../components/PosterCard";
+import Icon from "../components/Icon";
+
+const GENRES = [
+  "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama",
+  "Family", "Fantasy", "Horror", "Music", "Mystery", "Romance", "Sci-Fi", "Thriller"
+];
+const DECADES = [2020, 2010, 2000, 1990, 1980, 1970];
+
+// One filter dropdown
+function Filter({ label, value, onChange, children }) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={label}
+      className="w-36 border-b border-line bg-transparent py-1 text-sm outline-none focus:border-lavender"
+    >
+      <option value="">{label}</option>
+      {children}
+    </select>
+  );
+}
+
+export default function BrowsePage() {
+  // The filters live in the URL, e.g. /browse?genre=Drama&sort=rating
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [result, setResult] = useState({ titles: [], total: 0, page: 1, pages: 1 });
+  const [loading, setLoading] = useState(true);
+
+  const q = searchParams.get("q") || "";
+  const genre = searchParams.get("genre") || "";
+  const decade = searchParams.get("decade") || "";
+  const rating = searchParams.get("rating") || "";
+  const type = searchParams.get("type") || "";
+  const sort = searchParams.get("sort") || "";
+  const page = Number(searchParams.get("page")) || 1;
+
+  useEffect(() => {
+    setLoading(true);
+
+    api.get("/titles", {
+      params: { q, genre, decade, rating, type, sort: sort || "popular", page }
+    })
+      .then((response) => setResult(response.data))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [q, genre, decade, rating, type, sort, page]);
+
+  // Changes one filter in the URL (and goes back to page 1)
+  function setParam(key, value) {
+    const next = new URLSearchParams(searchParams);
+
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+
+    if (key !== "page") {
+      next.delete("page");
+    }
+
+    setSearchParams(next);
+  }
+
+  return (
+    <div className="page">
+      <div className="flex items-baseline gap-3">
+        <h1 className="heading">Browse films and series</h1>
+        <span className="text-sm text-muted">{result.total} titles</span>
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-4">
+        <Filter label="Genre" value={genre} onChange={(v) => setParam("genre", v)}>
+          {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+        </Filter>
+
+        <Filter label="Year" value={decade} onChange={(v) => setParam("decade", v)}>
+          {DECADES.map((d) => <option key={d} value={d}>{d}s</option>)}
+        </Filter>
+
+        <Filter label="Rating" value={rating} onChange={(v) => setParam("rating", v)}>
+          <option value="4">4 stars and up</option>
+          <option value="3">3 stars and up</option>
+          <option value="2">2 stars and up</option>
+        </Filter>
+
+        <Filter label="Type" value={type} onChange={(v) => setParam("type", v)}>
+          <option value="film">Films</option>
+          <option value="series">Series</option>
+        </Filter>
+
+        <Filter label="Sort" value={sort} onChange={(v) => setParam("sort", v)}>
+          <option value="popular">Most logged</option>
+          <option value="rating">Highest rated</option>
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="title">Title A to Z</option>
+        </Filter>
+      </div>
+
+      {(q || genre || decade || rating || type) && (
+        <div className="mt-4 flex items-center gap-3 border-b border-line pb-4">
+          {q && (
+            <span className="flex items-center gap-1 rounded-full bg-navy px-3 py-1 text-xs">
+              "{q}"
+              <button type="button" onClick={() => setParam("q", "")} aria-label="Remove search">
+                <Icon name="x" size={12} />
+              </button>
+            </span>
+          )}
+          <button type="button" onClick={() => setSearchParams({})} className="btn-text">
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <p className="mt-8 text-muted">Loading titles...</p>
+      ) : result.titles.length === 0 ? (
+        <p className="mt-8 text-sm text-muted">
+          No titles match these filters. Remove a filter or try another search.
+        </p>
+      ) : (
+        <>
+          <div className="mt-8 grid grid-cols-6 gap-6">
+            {result.titles.map((title) => (
+              <PosterCard key={title.id} title={title} showRating />
+            ))}
+          </div>
+
+          {result.pages > 1 && (
+            <div className="mt-10 flex items-center justify-center gap-4 text-sm">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setParam("page", page - 1)}
+                className="text-muted hover:text-snow disabled:opacity-40"
+              >
+                Previous
+              </button>
+
+              {Array.from({ length: result.pages }, (_, i) => i + 1).map((number) => (
+                <button
+                  key={number}
+                  type="button"
+                  onClick={() => setParam("page", number)}
+                  className={number === page ? "border-b-2 border-garnet" : "text-muted hover:text-snow"}
+                >
+                  {number}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                disabled={page >= result.pages}
+                onClick={() => setParam("page", page + 1)}
+                className="text-muted hover:text-snow disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -17,6 +17,7 @@ app.get("/api/health", (req, res) => {
 
 // Routes (each Part of the tutorial adds one line here)
 app.use("/api/auth", require("./routes/auth"));
+app.use("/api/titles", require("./routes/titles"));
 
 const PORT = process.env.PORT || 5000;
 

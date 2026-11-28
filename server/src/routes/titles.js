@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
+const { saveTmdbItem } = require("../utils/tmdb");
 
 // Average rating, review count and log count are worked out from other tables
 const TITLE_FIELDS = `
@@ -17,6 +18,78 @@ const SORTS = {
   oldest: "t.year ASC, t.id ASC",
   title: "t.title ASC"
 };
+
+// TMDB lists we show on the home page
+const TMDB_LISTS = {
+  popular: "trending/all/week",
+  top_rated: "movie/top_rated"
+};
+
+// Remembers each list for 6 hours so we don't call TMDB on every visit
+const cache = {};
+const SIX_HOURS = 6 * 60 * 60 * 1000;
+
+// GET: Popular this week or top rated, from TMDB
+// Example: /api/titles/tmdb/popular
+router.get("/tmdb/:list", async (req, res) => {
+  try {
+    const listName = req.params.list;
+    const path = TMDB_LISTS[listName];
+
+    if (!path) {
+      return res.status(404).json({ message: "Unknown list." });
+    }
+
+    if (!process.env.TMDB_API_KEY) {
+      return res.status(400).json({ message: "Add TMDB_API_KEY to server/.env first." });
+    }
+
+    const saved = cache[listName];
+    if (saved && Date.now() - saved.time < SIX_HOURS) {
+      return res.json(saved.titles);
+    }
+
+    const response = await fetch(
+      `https://api.themoviedb.org/3/${path}?api_key=${process.env.TMDB_API_KEY}`
+    );
+
+    if (!response.ok) {
+      return res.status(502).json({ message: "TMDB did not respond." });
+    }
+
+    const data = await response.json();
+
+    // Keep films and series only (trending can include people)
+    const items = (data.results || [])
+      .filter((item) => item.media_type !== "person")
+      .slice(0, 6);
+
+    // Save any titles we don't have yet
+    for (const item of items) {
+      await saveTmdbItem(item, item.media_type || "movie");
+    }
+
+    const tmdbIds = items.map((item) => item.id);
+
+    if (tmdbIds.length === 0) {
+      return res.json([]);
+    }
+
+    // Load them from our database, in TMDB's order
+    const [titles] = await db.query(
+      `SELECT ${TITLE_FIELDS} FROM titles t
+       WHERE t.tmdb_id IN (?)
+       ORDER BY FIELD(t.tmdb_id, ?)`,
+      [tmdbIds, tmdbIds]
+    );
+
+    cache[listName] = { time: Date.now(), titles };
+    res.json(titles);
+  } catch (error) {
+    console.error("Error loading TMDB list:", error);
+    res.status(500).json({ message: "Failed to load list from TMDB" });
+  }
+});
 
 // GET: Load titles with search, filters, sorting and pages
 // Example: /api/titles?q=dune&genre=Sci-Fi&type=film&decade=2020&sort=rating&page=1

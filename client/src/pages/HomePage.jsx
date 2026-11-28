@@ -27,12 +27,21 @@ export default function HomePage() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    api.get("/titles", { params: { sort: "popular", limit: 6 } })
-      .then((response) => setPopular(response.data.titles))
+    // TMDB lists first. If that fails (no API key or no internet), use PelikuLog's own lists.
+    api.get("/titles/tmdb/popular")
+      .then((response) => setPopular(response.data))
+      .catch(() =>
+        api.get("/titles", { params: { sort: "popular", limit: 6 } })
+          .then((response) => setPopular(response.data.titles))
+      )
       .catch(console.error);
 
-    api.get("/titles", { params: { sort: "rating", limit: 6 } })
-      .then((response) => setTopRated(response.data.titles))
+    api.get("/titles/tmdb/top_rated")
+      .then((response) => setTopRated(response.data))
+      .catch(() =>
+        api.get("/titles", { params: { sort: "rating", limit: 6 } })
+          .then((response) => setTopRated(response.data.titles))
+      )
       .catch(console.error);
   }, []);
 

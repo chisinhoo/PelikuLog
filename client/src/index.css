@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/* PelikuLog colors and fonts. Tailwind turns each one into classes,
+   for example --color-garnet gives bg-garnet, text-garnet and border-garnet. */
+@theme {
+  --color-night: #0B0A14;
+  --color-surface: #14122A;
+  --color-raised: #1D1A3A;
+  --color-navy: #0A2C5C;
+  --color-snow: #F5F3FF;
+  --color-muted: #A9A4C9;
+  --color-line: #2E2A55;
+  --color-chalk: #F5F5F5;
+  --color-garnet: #A50044;
+  --color-garnet-hover: #C4125C;
+  --color-gold: #EDBB00;
+  --color-lavender: #A78BFA;
+  --color-danger: #F87171;
+  --color-plan: #4C8DDB;
+  --color-watching: #EDBB00;
+  --color-completed: #34D399;
+  --color-dropped: #F87171;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-night);
+  color: var(--color-snow);
+  font-family: var(--font-sans);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Reusable classes so every page looks the same */
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-[1200px] px-6 py-10;
+  }
+
+  .heading {
+    @apply font-display text-4xl font-semibold;
+  }
+
+  .section-title {
+    @apply font-display text-2xl font-semibold;
+  }
+
+  .btn-primary {
+    @apply rounded-lg bg-garnet px-4 py-2 text-sm font-medium text-snow transition-colors hover:bg-garnet-hover disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply rounded-lg border border-line bg-night px-4 py-2 text-sm font-medium text-snow transition-colors hover:border-lavender disabled:opacity-50;
+  }
+
+  .btn-text {
+    @apply text-sm font-medium text-snow underline-offset-4 hover:underline disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply rounded-lg bg-danger px-4 py-2 text-sm font-medium text-night transition-colors hover:bg-[#fb8b8b] disabled:opacity-50;
+  }
+
+  .label {
+    @apply mb-1 block text-sm font-medium;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-snow placeholder:text-muted outline-none focus:border-lavender;
+  }
+
+  .input-error {
+    @apply border-danger;
+  }
+
+  .link {
+    @apply text-sm text-lavender hover:underline;
+  }
+
+  .admin-table {
+    @apply w-full text-left text-sm;
+  }
+
+  .admin-table th {
+    @apply bg-raised px-3 py-2 text-xs font-medium text-muted;
+  }
+
+  .admin-table td {
+    @apply border-b border-line px-3 py-3;
+  }
+}
+
+/* The striped clapperboard bar on top of diary tables */
+.slate-bar {
+  height: 16px;
+  border-radius: 8px 8px 0 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    #F5F5F5 0 14px,
+    #000000 14px 28px
+  );
+}
+
+/* Dropdowns with a small arrow */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A9A4C9' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px !important;
+}
+
+select option {
+  background: var(--color-surface);
+  color: var(--color-snow);
+}

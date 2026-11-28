@@ -130,5 +130,72 @@ router.delete("/titles/:id", async (req, res) => {
 });
 
 
+// TMDB genre numbers and their names
+const TMDB_GENRES = {
+  28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
+  99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History",
+  27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Sci-Fi",
+  53: "Thriller", 10752: "War", 37: "Western", 10759: "Action", 10765: "Sci-Fi",
+  10762: "Kids", 10764: "Reality", 10768: "War"
+};
+
+// POST: Search TMDB and save the results as titles
+router.post("/titles/import", async (req, res) => {
+  try {
+    const query = String(req.body.query || "").trim();
+
+    if (!process.env.TMDB_API_KEY) {
+      return res.status(400).json({ message: "Add TMDB_API_KEY to server/.env first." });
+    }
+
+    if (!query) {
+      return res.status(400).json({ message: "Type a film or series to search for." });
+    }
+
+    const url = `https://api.themoviedb.org/3/search/multi?api_key=${process.env.TMDB_API_KEY}&query=${encodeURIComponent(query)}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      return res.status(502).json({ message: "TMDB did not respond. Check your API key." });
+    }
+
+    const data = await response.json();
+
+    const results = (data.results || [])
+      .filter((item) => item.media_type === "movie" || item.media_type === "tv")
+      .slice(0, 10);
+
+    let imported = 0;
+
+    for (const item of results) {
+      const date = item.release_date || item.first_air_date || "";
+      const genres = (item.genre_ids || [])
+        .map((id) => TMDB_GENRES[id])
+        .filter(Boolean)
+        .join(", ");
+
+      const [result] = await db.query(
+        `INSERT IGNORE INTO titles (tmdb_id, title, type, year, genres, overview, poster_url)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          item.id,
+          item.title || item.name,
+          item.media_type === "movie" ? "film" : "series",
+          date ? Number(date.slice(0, 4)) : null,
+          genres || null,
+          item.overview || null,
+          item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null
+        ]
+      );
+
+      imported += result.affectedRows;
+    }
+
+    res.json({ message: `Imported ${imported} new title(s) from TMDB.` });
+  } catch (error) {
+    console.error("Error importing from TMDB:", error);
+    res.status(500).json({ message: "Failed to import from TMDB" });
+  }
+});
 
 module.exports = router;

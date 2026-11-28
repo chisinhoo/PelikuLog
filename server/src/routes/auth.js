@@ -1,0 +1,123 @@
+const express = require("express");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const router = express.Router();
+const db = require("../config/db");
+const { requireAuth } = require("../middleware/auth");
+
+function createToken(user) {
+  return jwt.sign(
+    { id: user.id, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
+function publicUser(user) {
+  return {
+    id: user.id,
+    username: user.username,
+    display_name: user.display_name,
+    role: user.role
+  };
+}
+
+// POST: Create an account
+router.post("/register", async (req, res) => {
+  try {
+    const { username, email, password } = req.body;
+
+    if (
+      typeof username !== "string" ||
+      !/^[a-zA-Z0-9_]{3,30}$/.test(username) ||
+      typeof email !== "string" ||
+      !email.includes("@") ||
+      typeof password !== "string" ||
+      password.length < 8
+    ) {
+      return res.status(400).json({
+        message: "Use a 3-30 character username (letters, numbers, _), a valid email and a password of at least 8 characters."
+      });
+    }
+
+    const [existing] = await db.query(
+      "SELECT id FROM users WHERE username = ? OR email = ?",
+      [username, email.toLowerCase()]
+    );
+
+    if (existing.length > 0) {
+      return res.status(409).json({
+        message: "That username or email is already taken."
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    const [result] = await db.query(
+      `INSERT INTO users (username, email, password_hash, display_name)
+       VALUES (?, ?, ?, ?)`,
+      [username, email.toLowerCase(), passwordHash, username]
+    );
+
+    const user = {
+      id: result.insertId,
+      username,
+      display_name: username,
+      role: "user"
+    };
+
+    res.status(201).json({ token: createToken(user), user });
+  } catch (error) {
+    console.error("Error registering:", error);
+    res.status(500).json({ message: "Failed to create account" });
+  }
+});
+
+// POST: Log in
+router.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: "Enter your email and password." });
+    }
+
+    const [users] = await db.query(
+      "SELECT * FROM users WHERE email = ?",
+      [String(email).toLowerCase()]
+    );
+
+    const user = users[0];
+    const passwordOk = user && await bcrypt.compare(password, user.password_hash);
+
+    if (!passwordOk) {
+      return res.status(401).json({ message: "Wrong email or password." });
+    }
+
+    if (user.status === "suspended") {
+      return res.status(403).json({ message: "Your account is suspended." });
+    }
+
+    res.json({ token: createToken(user), user: publicUser(user) });
+  } catch (error) {
+    console.error("Error logging in:", error);
+    res.status(500).json({ message: "Failed to log in" });
+  }
+});
+
+// GET: The logged-in user
+router.get("/me", requireAuth, async (req, res) => {
+  try {
+    const [users] = await db.query(
+      "SELECT id, username, display_name, role FROM users WHERE id = ?",
+      [req.user.id]
+    );
+
+    res.json(publicUser(users[0]));
+  } catch (error) {
+    console.error("Error loading user:", error);
+    res.status(500).json({ message: "Failed to load user" });
+  }
+});
+
+module.exports = router;

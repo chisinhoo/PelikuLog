@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import Icon from "./Icon";
+import Avatar from "./Avatar";
+import { useAuth } from "../context/AuthContext";
 
 // Active links get a garnet underline
 function navClass({ isActive }) {
@@ -13,10 +15,18 @@ function navClass({ isActive }) {
 export default function Navbar() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const { user, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   function handleSearch(event) {
     event.preventDefault();
     navigate(`/browse?q=${encodeURIComponent(search.trim())}`);
+  }
+
+  function handleLogout() {
+    setMenuOpen(false);
+    logout();
+    navigate("/");
   }
 
   return (
@@ -38,8 +48,47 @@ export default function Navbar() {
           <NavLink to="/browse" className={navClass}>Browse</NavLink>
           <NavLink to="/lists" className={navClass}>Lists</NavLink>
 
-          <Link to="/login" className="text-sm text-muted hover:text-snow">Log in</Link>
-          <Link to="/register" className="btn-secondary">Sign up</Link>
+          {user ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen(!menuOpen)}
+                className="flex items-center gap-1"
+                aria-label="Account menu"
+              >
+                <Avatar name={user.display_name || user.username} />
+                <Icon name="chevron" className="text-muted" />
+              </button>
+
+              {menuOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-48 rounded-lg border border-line bg-surface py-2 text-sm shadow-xl"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <p className="px-4 pb-2 text-xs text-muted">@{user.username}</p>
+                  <Link to="/profile" className="block px-4 py-2 hover:bg-raised">Profile</Link>
+                  <Link to="/diary" className="block px-4 py-2 hover:bg-raised">Diary</Link>
+                  <Link to="/watchlist" className="block px-4 py-2 hover:bg-raised">Watchlist</Link>
+                  <Link to="/feed" className="block px-4 py-2 hover:bg-raised">Activity feed</Link>
+                  {user.role === "admin" && (
+                    <Link to="/admin" className="block px-4 py-2 text-gold hover:bg-raised">Admin</Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="block w-full px-4 py-2 text-left text-danger hover:bg-raised"
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <Link to="/login" className="text-sm text-muted hover:text-snow">Log in</Link>
+              <Link to="/register" className="btn-secondary">Sign up</Link>
+            </>
+          )}
         </nav>
       </div>
     </header>

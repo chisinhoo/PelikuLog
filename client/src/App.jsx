@@ -6,6 +6,8 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import HomePage from "./pages/HomePage";
 import BrowsePage from "./pages/BrowsePage";
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminTitles from "./pages/admin/AdminTitles";
 
 function NotFound() {
   return (
@@ -26,6 +28,10 @@ export default function App() {
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/browse" element={<BrowsePage />} />
+            <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
+            <Route index element={<AdminTitles />} />
+            <Route path="titles" element={<AdminTitles />} />
+            </Route>
           </Route>
         </Routes>
       </BrowserRouter>

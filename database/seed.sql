@@ -1,0 +1,50 @@
+USE pelikulog_db;
+
+-- Sample titles so the site has something to show.
+-- The posters are placeholders. In Part 12 you can import real posters from TMDB.
+INSERT INTO titles (title, type, year, genres, runtime, overview, poster_url)
+VALUES
+('Parasite', 'film', 2019, 'Drama, Thriller', 132,
+ 'The Kim family sees a way out of poverty when their son takes a tutoring job with the wealthy Park family.',
+ 'https://placehold.co/300x450/0A2C5C/F5F3FF?text=Parasite'),
+('Past Lives', 'film', 2023, 'Drama, Romance', 106,
+ 'Two childhood friends are reunited in New York decades later and face what might have been.',
+ 'https://placehold.co/300x450/1D1A3A/F5F3FF?text=Past+Lives'),
+('The Substance', 'film', 2024, 'Horror, Drama', 141,
+ 'A fading celebrity uses a black-market drug that creates a younger version of herself.',
+ 'https://placehold.co/300x450/A50044/F5F3FF?text=The+Substance'),
+('Challengers', 'film', 2024, 'Drama, Romance', 131,
+ 'A former tennis prodigy turned coach transforms her husband into a champion.',
+ 'https://placehold.co/300x450/14122A/EDBB00?text=Challengers'),
+('Perfect Days', 'film', 2023, 'Drama', 124,
+ 'A Tokyo toilet cleaner finds beauty in the small routines of his everyday life.',
+ 'https://placehold.co/300x450/0A2C5C/EDBB00?text=Perfect+Days'),
+('The Wild Robot', 'film', 2024, 'Animation, Family', 102,
+ 'A robot shipwrecked on an island learns to survive and raises an orphaned gosling.',
+ 'https://placehold.co/300x450/1D1A3A/EDBB00?text=The+Wild+Robot'),
+('Anora', 'film', 2024, 'Comedy, Drama', 139,
+ 'A young dancer from Brooklyn marries the son of a Russian oligarch.',
+ 'https://placehold.co/300x450/A50044/EDBB00?text=Anora'),
+('In the Mood for Love', 'film', 2000, 'Drama, Romance', 98,
+ 'Two neighbors form a strong bond after suspecting their spouses of infidelity.',
+ 'https://placehold.co/300x450/A50044/F5F3FF?text=In+the+Mood+for+Love'),
+('Spirited Away', 'film', 2001, 'Animation, Fantasy', 125,
+ 'A girl wanders into a world ruled by gods, witches and spirits.',
+ 'https://placehold.co/300x450/14122A/F5F3FF?text=Spirited+Away'),
+('Interstellar', 'film', 2014, 'Sci-Fi, Drama', 169,
+ 'A team of explorers travels through a wormhole in search of a new home for humanity.',
+ 'https://placehold.co/300x450/0A2C5C/F5F3FF?text=Interstellar'),
+('Whiplash', 'film', 2014, 'Drama, Music', 106,
+ 'A young drummer is pushed to his limits by an abusive music instructor.',
+ 'https://placehold.co/300x450/14122A/A50044?text=Whiplash'),
+('Dune: Part Two', 'film', 2024, 'Sci-Fi, Adventure', 166,
+ 'Paul Atreides unites with the Fremen while seeking revenge against those who destroyed his family.',
+ 'https://placehold.co/300x450/A50044/EDBB00?text=Dune+Part+Two'),
+('Severance', 'series', 2022, 'Drama, Sci-Fi', 55,
+ 'Office workers have their work memories surgically separated from their personal lives.',
+ 'https://placehold.co/300x450/0A2C5C/F5F3FF?text=Severance'),
+('The Bear', 'series', 2022, 'Comedy, Drama', 30,
+ 'A young chef returns home to run his family sandwich shop in Chicago.',
+ 'https://placehold.co/300x450/1D1A3A/F5F3FF?text=The+Bear');
+
+SELECT * FROM titles;

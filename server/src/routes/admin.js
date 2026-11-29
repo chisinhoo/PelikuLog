@@ -130,230 +130,117 @@ router.delete("/titles/:id", async (req, res) => {
 });
 
 
-// TMDB genre numbers and their names
-const TMDB_GENRES = {
-  28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
-  99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History",
-  27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Sci-Fi",
-  53: "Thriller", 10752: "War", 37: "Western", 10759: "Action", 10765: "Sci-Fi",
-  10762: "Kids", 10764: "Reality", 10768: "War"
+/* ---------- TMDB ---------- */
+
+// Calls the TMDB API and returns its JSON
+async function tmdb(path, params = {}) {
+  if (!process.env.TMDB_API_KEY) {
+    throw new Error("Add TMDB_API_KEY to server/.env first.");
+  }
+
+  const query = new URLSearchParams({ api_key: process.env.TMDB_API_KEY, ...params });
+  const response = await fetch(`https://api.themoviedb.org/3/${path}?${query}`);
+
+  if (!response.ok) {
+    throw new Error("TMDB did not respond. Check your API key.");
+  }
+
+  return response.json();
+}
+
+// TMDB genre names that we shorten to match the Browse filters
+const GENRE_NAMES = {
+  "Science Fiction": "Sci-Fi",
+  "Sci-Fi & Fantasy": "Sci-Fi, Fantasy",
+  "Action & Adventure": "Action, Adventure",
+  "War & Politics": "War"
 };
 
-// POST: Search TMDB and save the results as titles
-router.post("/titles/import", async (req, res) => {
+// GET: Search TMDB (nothing is saved yet)
+router.get("/tmdb/search", async (req, res) => {
   try {
-    const query = String(req.body.query || "").trim();
+    const q = String(req.query.q || "").trim();
 
-    if (!process.env.TMDB_API_KEY) {
-      return res.status(400).json({ message: "Add TMDB_API_KEY to server/.env first." });
-    }
-
-    if (!query) {
+    if (!q) {
       return res.status(400).json({ message: "Type a film or series to search for." });
     }
 
-    const url = `https://api.themoviedb.org/3/search/multi?api_key=${process.env.TMDB_API_KEY}&query=${encodeURIComponent(query)}`;
-    const response = await fetch(url);
+    const data = await tmdb("search/multi", { query: q });
 
-    if (!response.ok) {
-      return res.status(502).json({ message: "TMDB did not respond. Check your API key." });
-    }
-
-    const data = await response.json();
-
-    const results = (data.results || [])
+    const items = (data.results || [])
       .filter((item) => item.media_type === "movie" || item.media_type === "tv")
-      .slice(0, 10);
+      .slice(0, 12);
 
-    let imported = 0;
-
-    for (const item of results) {
-      const date = item.release_date || item.first_air_date || "";
-      const genres = (item.genre_ids || [])
-        .map((id) => TMDB_GENRES[id])
-        .filter(Boolean)
-        .join(", ");
-
-      const [result] = await db.query(
-        `INSERT IGNORE INTO titles (tmdb_id, title, type, year, genres, overview, poster_url)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          item.id,
-          item.title || item.name,
-          item.media_type === "movie" ? "film" : "series",
-          date ? Number(date.slice(0, 4)) : null,
-          genres || null,
-          item.overview || null,
-          item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null
-        ]
+    // Find which results are already in our catalog
+    let savedIds = [];
+    if (items.length > 0) {
+      const [rows] = await db.query(
+        "SELECT tmdb_id FROM titles WHERE tmdb_id IN (?)",
+        [items.map((item) => item.id)]
       );
-
-      imported += result.affectedRows;
+      savedIds = rows.map((row) => row.tmdb_id);
     }
 
-    res.json({ message: `Imported ${imported} new title(s) from TMDB.` });
+    res.json(items.map((item) => {
+      const date = item.release_date || item.first_air_date || "";
+
+      return {
+        tmdb_id: item.id,
+        media_type: item.media_type,
+        title: item.title || item.name,
+        type: item.media_type === "movie" ? "film" : "series",
+        year: date ? Number(date.slice(0, 4)) : null,
+        poster_url: item.poster_path ? `https://image.tmdb.org/t/p/w185${item.poster_path}` : null,
+        in_catalog: savedIds.includes(item.id)
+      };
+    }));
   } catch (error) {
-    console.error("Error importing from TMDB:", error);
-    res.status(500).json({ message: "Failed to import from TMDB" });
+    console.error("Error searching TMDB:", error);
+    res.status(500).json({ message: error.message || "Failed to search TMDB" });
   }
 });
 
-/* ---------- DASHBOARD ---------- */
-
-const REPORT_SELECT = `
-  SELECT rp.id, rp.reason, rp.status, rp.created_at, rp.review_id,
-         t.title, u.username AS reported_by
-  FROM reports rp
-  JOIN reviews r ON r.id = rp.review_id
-  JOIN titles t ON t.id = r.title_id
-  JOIN users u ON u.id = rp.reporter_id
-`;
-
-// GET: Totals and latest reports
-router.get("/stats", async (req, res) => {
+// POST: Add one TMDB title to the catalog (with genres and runtime)
+router.post("/tmdb/add", async (req, res) => {
   try {
-    const [[counts]] = await db.query(`
-      SELECT
-        (SELECT COUNT(*) FROM users) AS users,
-        (SELECT COUNT(*) FROM titles) AS titles,
-        (SELECT COUNT(*) FROM reviews) AS reviews,
-        (SELECT COUNT(*) FROM reports WHERE status = 'open') AS open_reports
-    `);
+    const tmdbId = Number(req.body.tmdb_id);
+    const mediaType = req.body.media_type;
 
-    const [latestReports] = await db.query(
-      `${REPORT_SELECT} ORDER BY rp.created_at DESC LIMIT 5`
-    );
-
-    res.json({ counts, latestReports });
-  } catch (error) {
-    console.error("Error loading stats:", error);
-    res.status(500).json({ message: "Failed to load dashboard" });
-  }
-});
-
-/* ---------- USERS ---------- */
-
-// GET: Load users (with optional search)
-router.get("/users", async (req, res) => {
-  try {
-    const search = req.query.q ? `%${req.query.q}%` : "%";
-
-    const [users] = await db.query(
-      `SELECT id, username, email, display_name, role, status, created_at
-       FROM users
-       WHERE username LIKE ? OR display_name LIKE ? OR email LIKE ?
-       ORDER BY id DESC`,
-      [search, search, search]
-    );
-
-    res.json(users);
-  } catch (error) {
-    console.error("Error loading users:", error);
-    res.status(500).json({ message: "Failed to load users" });
-  }
-});
-
-// PATCH: Suspend or reactivate a user
-router.patch("/users/:id/status", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    const { status } = req.body;
-
-    if (status !== "active" && status !== "suspended") {
-      return res.status(400).json({ message: "Invalid status." });
+    if (!Number.isInteger(tmdbId) || (mediaType !== "movie" && mediaType !== "tv")) {
+      return res.status(400).json({ message: "Invalid TMDB title." });
     }
 
-    if (id === req.user.id) {
-      return res.status(400).json({ message: "You cannot suspend your own account." });
-    }
+    const item = await tmdb(`${mediaType}/${tmdbId}`);
+    const title = item.title || item.name;
+    const date = item.release_date || item.first_air_date || "";
+    const genres = (item.genres || [])
+      .map((genre) => GENRE_NAMES[genre.name] || genre.name)
+      .join(", ");
+    const runtime = item.runtime || (item.episode_run_time || [])[0] || null;
 
-    await db.query("UPDATE users SET status = ? WHERE id = ?", [status, id]);
-
-    res.json({ message: `User is now ${status}.` });
-  } catch (error) {
-    console.error("Error updating user:", error);
-    res.status(500).json({ message: "Failed to update user" });
-  }
-});
-
-// DELETE: Remove a user (their diary, reviews and lists are removed too)
-router.delete("/users/:id", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-
-    if (id === req.user.id) {
-      return res.status(400).json({ message: "You cannot delete your own account." });
-    }
-
-    await db.query("DELETE FROM users WHERE id = ?", [id]);
-
-    res.json({ message: "User deleted." });
-  } catch (error) {
-    console.error("Error deleting user:", error);
-    res.status(500).json({ message: "Failed to delete user" });
-  }
-});
-
-/* ---------- REVIEWS ---------- */
-
-// GET: Load all reviews
-router.get("/reviews", async (req, res) => {
-  try {
-    const [reviews] = await db.query(`
-      SELECT r.id, r.rating, r.body, r.created_at, t.title, u.username
-      FROM reviews r
-      JOIN titles t ON t.id = r.title_id
-      JOIN users u ON u.id = r.user_id
-      ORDER BY r.created_at DESC
-    `);
-
-    res.json(reviews);
-  } catch (error) {
-    console.error("Error loading reviews:", error);
-    res.status(500).json({ message: "Failed to load reviews" });
-  }
-});
-
-// DELETE: Remove any review
-router.delete("/reviews/:id", async (req, res) => {
-  try {
-    await db.query("DELETE FROM reviews WHERE id = ?", [Number(req.params.id)]);
-
-    res.json({ message: "Review removed." });
-  } catch (error) {
-    console.error("Error removing review:", error);
-    res.status(500).json({ message: "Failed to remove review" });
-  }
-});
-
-/* ---------- REPORTS ---------- */
-
-// GET: Load all reports (open first)
-router.get("/reports", async (req, res) => {
-  try {
-    const [reports] = await db.query(
-      `${REPORT_SELECT} ORDER BY rp.status = 'resolved', rp.created_at DESC`
+    const [result] = await db.query(
+      `INSERT IGNORE INTO titles (tmdb_id, title, type, year, genres, runtime, overview, poster_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        tmdbId,
+        title,
+        mediaType === "movie" ? "film" : "series",
+        date ? Number(date.slice(0, 4)) : null,
+        genres || null,
+        runtime,
+        item.overview || null,
+        item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null
+      ]
     );
 
-    res.json(reports);
-  } catch (error) {
-    console.error("Error loading reports:", error);
-    res.status(500).json({ message: "Failed to load reports" });
-  }
-});
+    if (result.affectedRows === 0) {
+      return res.status(409).json({ message: `${title} is already in the catalog.` });
+    }
 
-// PATCH: Mark a report as resolved
-router.patch("/reports/:id/resolve", async (req, res) => {
-  try {
-    await db.query(
-      "UPDATE reports SET status = 'resolved' WHERE id = ?",
-      [Number(req.params.id)]
-    );
-
-    res.json({ message: "Report resolved." });
+    res.status(201).json({ message: `${title} was added to the catalog.` });
   } catch (error) {
-    console.error("Error resolving report:", error);
-    res.status(500).json({ message: "Failed to resolve report" });
+    console.error("Error adding from TMDB:", error);
+    res.status(500).json({ message: error.message || "Failed to add from TMDB" });
   }
 });
 

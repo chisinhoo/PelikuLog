@@ -197,7 +197,7 @@ select option {
   font-size: 1rem;
 }
 
-/* Dashboard totals */
+/* Dashboard totals (a bit smaller than the page title) */
 .admin-content .text-5xl {
-  font-size: 3rem;
+  font-size: 2rem;
 }

@@ -4,7 +4,7 @@ import ReportsTable from "../../components/ReportsTable";
 import Toast from "../../components/Toast";
 
 export default function AdminReports() {
-  const [reports, setReports] = useState([]);
+  const [reports, setReports] = useState(null); // null = still loading
   const [toast, setToast] = useState(null);
 
   async function loadReports() {
@@ -36,16 +36,20 @@ export default function AdminReports() {
     }
   }
 
-  const openCount = reports.filter((report) => report.status === "open").length;
+  const openCount = reports ? reports.filter((report) => report.status === "open").length : 0;
 
   return (
     <div>
       <div className="mb-6 flex items-baseline gap-4">
         <h1 className="heading">Reports</h1>
-        <span className="text-base text-muted">{openCount} open</span>
+        {reports && <span className="text-base text-muted">{openCount} open</span>}
       </div>
 
-      <ReportsTable reports={reports} onResolve={handleResolve} onRemoveReview={handleRemoveReview} />
+      {reports === null ? (
+        <p className="text-base text-muted">Loading reports...</p>
+      ) : (
+        <ReportsTable reports={reports} onResolve={handleResolve} onRemoveReview={handleRemoveReview} />
+      )}
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>

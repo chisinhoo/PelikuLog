@@ -6,7 +6,7 @@ import Toast from "../../components/Toast";
 import { formatDate } from "../../utils/format";
 
 export default function AdminReviews() {
-  const [reviews, setReviews] = useState([]);
+  const [reviews, setReviews] = useState(null); // null = still loading
   const [removing, setRemoving] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -35,7 +35,9 @@ export default function AdminReviews() {
     <div>
       <h1 className="heading">Reviews</h1>
 
-      {reviews.length === 0 ? (
+      {reviews === null ? (
+        <p className="mt-6 text-base text-muted">Loading reviews...</p>
+      ) : reviews.length === 0 ? (
         <p className="mt-6 text-base text-muted">No reviews yet.</p>
       ) : (
         // table-fixed + the widths below give the Review column the most space

@@ -8,6 +8,8 @@ import HomePage from "./pages/HomePage";
 import BrowsePage from "./pages/BrowsePage";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminTitles from "./pages/admin/AdminTitles";
+import TitlePage from "./pages/TitlePage";
+import DiaryPage from "./pages/DiaryPage";
 
 function NotFound() {
   return (
@@ -28,6 +30,9 @@ export default function App() {
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/browse" element={<BrowsePage />} />
+            <Route path="/titles/:id" element={<TitlePage />} />
+            <Route path="/diary" element={<ProtectedRoute><DiaryPage mode="diary" /></ProtectedRoute>} />
+            <Route path="/watchlist" element={<ProtectedRoute><DiaryPage mode="watchlist" /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
             <Route index element={<AdminTitles />} />
             <Route path="titles" element={<AdminTitles />} />

@@ -14,6 +14,7 @@ import ListsPage from "./pages/ListsPage";
 import ListDetailPage from "./pages/ListDetailPage";
 import ListEditorPage from "./pages/ListEditorPage";
 import ProfilePage from "./pages/ProfilePage";
+import FeedPage from "./pages/FeedPage";
 
 function NotFound() {
   return (
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/lists/:id" element={<ListDetailPage />} />
             <Route path="/lists/:id/edit" element={<ProtectedRoute><ListEditorPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path="/feed" element={<ProtectedRoute><FeedPage /></ProtectedRoute>} />
             <Route path="/u/:username" element={<ProfilePage />} />
             <Route path="/watchlist" element={<ProtectedRoute><DiaryPage mode="watchlist" /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>

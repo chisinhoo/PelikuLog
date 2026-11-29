@@ -19,6 +19,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/titles", require("./routes/titles"));
 app.use("/api/admin", require("./routes/admin"));
+app.use("/api/diary", require("./routes/diary"));
 
 const PORT = process.env.PORT || 5000;
 

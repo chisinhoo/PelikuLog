@@ -1,15 +1,18 @@
 import { useState } from "react";
 import ConfirmModal from "./ConfirmModal";
+import ReportViewModal from "./ReportViewModal";
 import { formatDate } from "../utils/format";
 
 // Reports table used by the admin dashboard and the reports page.
 // onResolve(reportId) and onRemoveReview(reviewId) come from the page.
 export default function ReportsTable({ reports, onResolve, onRemoveReview }) {
   const [removing, setRemoving] = useState(null);
+  const [viewing, setViewing] = useState(null);
 
   async function confirmRemove() {
     await onRemoveReview(removing.review_id);
     setRemoving(null);
+    setViewing(null);
   }
 
   if (reports.length === 0) {
@@ -44,6 +47,9 @@ export default function ReportsTable({ reports, onResolve, onRemoveReview }) {
               </td>
               <td>
                 <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setViewing(report)} className="btn-view">
+                    View
+                  </button>
                   <button
                     type="button"
                     disabled={report.status === "resolved"}
@@ -61,6 +67,18 @@ export default function ReportsTable({ reports, onResolve, onRemoveReview }) {
           ))}
         </tbody>
       </table>
+
+      {viewing && (
+        <ReportViewModal
+          report={viewing}
+          onClose={() => setViewing(null)}
+          onResolve={async () => {
+            await onResolve(viewing.id);
+            setViewing(null);
+          }}
+          onRemove={() => setRemoving(viewing)}
+        />
+      )}
 
       {removing && (
         <ConfirmModal

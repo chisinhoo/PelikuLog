@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "../../services/api";
+import api, { errorMessage } from "../../services/api";
 import ReportsTable from "../../components/ReportsTable";
+import Toast from "../../components/Toast";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
+  const [toast, setToast] = useState(null);
 
   async function loadStats() {
     const response = await api.get("/admin/stats");
@@ -16,11 +18,26 @@ export default function AdminDashboard() {
   }, []);
 
   async function handleResolve(id) {
-    await api.patch(`/admin/reports/${id}/resolve`);
-    await loadStats();
+    try {
+      await api.patch(`/admin/reports/${id}/resolve`);
+      setToast({ text: "Report resolved. The review was kept." });
+      await loadStats();
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to resolve the report."), error: true });
+    }
   }
 
-  if (!stats) return <p className="text-muted">Loading...</p>;
+  async function handleRemoveReview(reviewId) {
+    try {
+      await api.delete(`/admin/reviews/${reviewId}`);
+      setToast({ text: "Review removed." });
+      await loadStats();
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to remove the review."), error: true });
+    }
+  }
+
+  if (!stats) return <p className="text-base text-muted">Loading...</p>;
 
   const cards = [
     { label: "Users", value: stats.counts.users },
@@ -31,23 +48,29 @@ export default function AdminDashboard() {
 
   return (
     <div>
-      <h1 className="heading border-b border-line pb-4 text-3xl">Dashboard</h1>
+      <h1 className="heading border-b border-line pb-4">Dashboard</h1>
 
-      <div className="grid grid-cols-4 divide-x divide-line border-b border-line py-5">
+      <div className="grid grid-cols-4 divide-x divide-line border-b border-line py-6">
         {cards.map((card) => (
-          <div key={card.label} className="px-5 first:pl-0">
-            <p className="text-xs text-muted">{card.label}</p>
-            <p className="font-display text-3xl font-semibold">{Number(card.value).toLocaleString()}</p>
+          <div key={card.label} className="px-6 first:pl-0">
+            <p className="text-base text-muted">{card.label}</p>
+            <p className="mt-1 font-display text-5xl font-semibold">{Number(card.value).toLocaleString()}</p>
           </div>
         ))}
       </div>
 
-      <div className="mb-3 mt-8 flex items-center justify-between">
-        <h2 className="section-title">Latest reports</h2>
-        <Link to="/admin/reports" className="link">View all reports</Link>
+      <div className="mb-4 mt-10 flex items-center justify-between">
+        <h2 className="section-title text-3xl">Latest reports</h2>
+        <Link to="/admin/reports" className="text-base text-lavender hover:underline">View all reports</Link>
       </div>
 
-      <ReportsTable reports={stats.latestReports} onResolve={handleResolve} />
+      <ReportsTable
+        reports={stats.latestReports}
+        onResolve={handleResolve}
+        onRemoveReview={handleRemoveReview}
+      />
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

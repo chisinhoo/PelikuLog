@@ -1,0 +1,184 @@
+const express = require("express");
+const router = express.Router();
+const db = require("../config/db");
+const { requireAuth, optionalAuth } = require("../middleware/auth");
+
+// Checks the list form and returns clean values or an error message
+function cleanList(body) {
+  const { name, description, is_public, title_ids } = body;
+
+  if (typeof name !== "string" || !name.trim()) {
+    return { error: "Give your list a name." };
+  }
+
+  if (!Array.isArray(title_ids)) {
+    return { error: "Titles must be a list." };
+  }
+
+  return {
+    data: {
+      name: name.trim(),
+      description: description ? String(description).trim() : null,
+      is_public: is_public === false ? 0 : 1,
+      titleIds: [...new Set(title_ids.map(Number))].filter((id) => id > 0)
+    }
+  };
+}
+
+// Saves the titles of a list in the order they were added
+async function saveItems(listId, titleIds) {
+  await db.query("DELETE FROM list_items WHERE list_id = ?", [listId]);
+
+  if (titleIds.length > 0) {
+    const rows = titleIds.map((titleId, index) => [listId, titleId, index]);
+
+    await db.query(
+      "INSERT INTO list_items (list_id, title_id, position) VALUES ?",
+      [rows]
+    );
+  }
+}
+
+// GET: Public lists (add ?user=username for one person's lists)
+router.get("/", optionalAuth, async (req, res) => {
+  try {
+    const viewerId = req.user ? req.user.id : 0;
+    let sql = `
+      SELECT l.id, l.name, l.description, l.is_public, l.created_at, u.username,
+        (SELECT COUNT(*) FROM list_items li WHERE li.list_id = l.id) AS item_count,
+        (SELECT GROUP_CONCAT(t.poster_url ORDER BY li.position SEPARATOR '|')
+           FROM list_items li JOIN titles t ON t.id = li.title_id
+           WHERE li.list_id = l.id) AS posters
+      FROM lists l
+      JOIN users u ON u.id = l.user_id
+      WHERE (l.is_public = 1 OR l.user_id = ?)
+    `;
+    const params = [viewerId];
+
+    if (req.query.user) {
+      sql += " AND u.username = ?";
+      params.push(req.query.user);
+    }
+
+    sql += " ORDER BY l.created_at DESC";
+
+    const [lists] = await db.query(sql, params);
+
+    // Turn "url1|url2|url3" into an array of the first 4 posters
+    const result = lists.map((list) => ({
+      ...list,
+      posters: list.posters ? list.posters.split("|").slice(0, 4) : []
+    }));
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error loading lists:", error);
+    res.status(500).json({ message: "Failed to load lists" });
+  }
+});
+
+// GET: One list with its titles
+router.get("/:id", optionalAuth, async (req, res) => {
+  try {
+    const [lists] = await db.query(
+      `SELECT l.*, u.username FROM lists l
+       JOIN users u ON u.id = l.user_id
+       WHERE l.id = ?`,
+      [Number(req.params.id)]
+    );
+
+    const list = lists[0];
+    const isOwner = req.user && list && req.user.id === list.user_id;
+
+    if (!list || (!list.is_public && !isOwner)) {
+      return res.status(404).json({ message: "List not found." });
+    }
+
+    const [items] = await db.query(
+      `SELECT t.id, t.title, t.year, t.poster_url
+       FROM list_items li
+       JOIN titles t ON t.id = li.title_id
+       WHERE li.list_id = ?
+       ORDER BY li.position`,
+      [list.id]
+    );
+
+    res.json({ ...list, items });
+  } catch (error) {
+    console.error("Error loading list:", error);
+    res.status(500).json({ message: "Failed to load list" });
+  }
+});
+
+// POST: Create a list
+router.post("/", requireAuth, async (req, res) => {
+  try {
+    const { error, data } = cleanList(req.body);
+
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    const [result] = await db.query(
+      "INSERT INTO lists (user_id, name, description, is_public) VALUES (?, ?, ?, ?)",
+      [req.user.id, data.name, data.description, data.is_public]
+    );
+
+    await saveItems(result.insertId, data.titleIds);
+
+    res.status(201).json({ message: "List created.", id: result.insertId });
+  } catch (error) {
+    console.error("Error creating list:", error);
+    res.status(500).json({ message: "Failed to create list" });
+  }
+});
+
+// PUT: Update my list
+router.put("/:id", requireAuth, async (req, res) => {
+  try {
+    const listId = Number(req.params.id);
+    const { error, data } = cleanList(req.body);
+
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    const [result] = await db.query(
+      `UPDATE lists SET name = ?, description = ?, is_public = ?
+       WHERE id = ? AND user_id = ?`,
+      [data.name, data.description, data.is_public, listId, req.user.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "List not found." });
+    }
+
+    await saveItems(listId, data.titleIds);
+
+    res.json({ message: "List saved." });
+  } catch (error) {
+    console.error("Error updating list:", error);
+    res.status(500).json({ message: "Failed to update list" });
+  }
+});
+
+// DELETE: Delete my list
+router.delete("/:id", requireAuth, async (req, res) => {
+  try {
+    const [result] = await db.query(
+      "DELETE FROM lists WHERE id = ? AND user_id = ?",
+      [Number(req.params.id), req.user.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "List not found." });
+    }
+
+    res.json({ message: "List deleted." });
+  } catch (error) {
+    console.error("Error deleting list:", error);
+    res.status(500).json({ message: "Failed to delete list" });
+  }
+});
+
+module.exports = router;

@@ -3,12 +3,15 @@ import api, { errorMessage } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import Avatar from "../../components/Avatar";
 import Icon from "../../components/Icon";
+import ConfirmModal from "../../components/ConfirmModal";
+import Toast from "../../components/Toast";
 
 export default function AdminUsers() {
   const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
-  const [message, setMessage] = useState("");
+  const [deleting, setDeleting] = useState(null);
+  const [toast, setToast] = useState(null);
 
   async function loadUsers() {
     const response = await api.get("/admin/users", { params: { q: search } });
@@ -24,40 +27,41 @@ export default function AdminUsers() {
     const status = user.status === "active" ? "suspended" : "active";
 
     try {
-      const response = await api.patch(`/admin/users/${user.id}/status`, { status });
-      setMessage(response.data.message);
+      await api.patch(`/admin/users/${user.id}/status`, { status });
+      setToast({ text: `@${user.username} is now ${status}.` });
       await loadUsers();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to update this user."));
+      setToast({ text: errorMessage(err, "Unable to update this user."), error: true });
     }
   }
 
-  async function handleDelete(user) {
-    if (!window.confirm(`Delete @${user.username}? Their diary, reviews and lists will be removed.`)) {
-      return;
-    }
-
+  async function confirmDelete() {
     try {
-      await api.delete(`/admin/users/${user.id}`);
-      setMessage("User deleted.");
+      await api.delete(`/admin/users/${deleting.id}`);
+      setToast({ text: `@${deleting.username} was deleted.` });
+      setDeleting(null);
       await loadUsers();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to delete this user."));
+      setToast({ text: errorMessage(err, "Unable to delete this user."), error: true });
+      setDeleting(null);
     }
   }
 
   return (
     <div>
-      <h1 className="heading text-3xl">Users</h1>
+      <h1 className="heading">Users</h1>
 
-      <div className="relative mt-6 w-80">
+      <div className="relative mt-6 w-96">
         <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users" className="input pl-9" />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search users"
+          className="input py-2.5 pl-9 text-base"
+        />
       </div>
 
-      {message && <p className="mt-4 text-sm text-lavender">{message}</p>}
-
-      <table className="admin-table mt-4">
+      <table className="admin-table mt-6">
         <thead>
           <tr>
             <th>User</th>
@@ -70,26 +74,43 @@ export default function AdminUsers() {
         <tbody>
           {users.map((user) => {
             const isMe = user.id === me.id;
+            const active = user.status === "active";
 
             return (
               <tr key={user.id}>
                 <td>
-                  <div className="flex items-center gap-2">
-                    <Avatar name={user.display_name || user.username} size="h-6 w-6 text-xs" />
-                    {user.display_name || user.username}
+                  <div className="flex items-center gap-3">
+                    <Avatar name={user.display_name || user.username} />
+                    <span className="font-semibold">{user.display_name || user.username}</span>
+                    {isMe && <span className="text-sm text-muted">(you)</span>}
                   </div>
                 </td>
                 <td>@{user.username}</td>
-                <td>{user.role === "admin" ? "Admin" : "Member"}</td>
-                <td className={user.status === "suspended" ? "text-danger" : ""}>
-                  {user.status === "active" ? "Active" : "Suspended"}
+                <td className={user.role === "admin" ? "text-gold" : ""}>
+                  {user.role === "admin" ? "Admin" : "Member"}
                 </td>
                 <td>
-                  <div className="flex gap-4">
-                    <button type="button" disabled={isMe} onClick={() => toggleStatus(user)} className="font-semibold disabled:text-muted">
-                      {user.status === "active" ? "Suspend" : "Activate"}
+                  <span className="pill">
+                    <span className={`h-2 w-2 rounded-full ${active ? "bg-completed" : "bg-danger"}`} />
+                    {active ? "Active" : "Suspended"}
+                  </span>
+                </td>
+                <td>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={isMe}
+                      onClick={() => toggleStatus(user)}
+                      className={active ? "btn-warn" : "btn-success"}
+                    >
+                      {active ? "Suspend" : "Activate"}
                     </button>
-                    <button type="button" disabled={isMe} onClick={() => handleDelete(user)} className="font-semibold disabled:text-muted">
+                    <button
+                      type="button"
+                      disabled={isMe}
+                      onClick={() => setDeleting(user)}
+                      className="btn-delete"
+                    >
                       Delete
                     </button>
                   </div>
@@ -99,6 +120,18 @@ export default function AdminUsers() {
           })}
         </tbody>
       </table>
+
+      {deleting && (
+        <ConfirmModal
+          title={`Delete @${deleting.username}?`}
+          message="Their diary, reviews, lists, likes and comments will be deleted too. This cannot be undone."
+          confirmText="Delete user"
+          onConfirm={confirmDelete}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

@@ -36,26 +36,30 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+
+          {/* Member pages: navbar + footer */}
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/browse" element={<BrowsePage />} />
             <Route path="/titles/:id" element={<TitlePage />} />
             <Route path="/diary" element={<ProtectedRoute><DiaryPage mode="diary" /></ProtectedRoute>} />
+            <Route path="/watchlist" element={<ProtectedRoute><DiaryPage mode="watchlist" /></ProtectedRoute>} />
             <Route path="/lists" element={<ListsPage />} />
             <Route path="/lists/new" element={<ProtectedRoute><ListEditorPage /></ProtectedRoute>} />
             <Route path="/lists/:id" element={<ListDetailPage />} />
             <Route path="/lists/:id/edit" element={<ProtectedRoute><ListEditorPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-            <Route path="/feed" element={<ProtectedRoute><FeedPage /></ProtectedRoute>} />
             <Route path="/u/:username" element={<ProfilePage />} />
-            <Route path="/watchlist" element={<ProtectedRoute><DiaryPage mode="watchlist" /></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
+            <Route path="/feed" element={<ProtectedRoute><FeedPage /></ProtectedRoute>} />
+          </Route>
+
+          {/* Admin pages: admin navbar, no footer */}
+          <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
             <Route index element={<AdminDashboard />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="titles" element={<AdminTitles />} />
             <Route path="reviews" element={<AdminReviews />} />
             <Route path="reports" element={<AdminReports />} />
-            <Route path="titles" element={<AdminTitles />} />
-            </Route>
           </Route>
         </Routes>
       </BrowserRouter>

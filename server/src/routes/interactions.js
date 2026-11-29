@@ -1,12 +1,12 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, blockAdmin } = require("../middleware/auth");
 
 const REPORT_REASONS = ["Unmarked spoiler", "Off-topic review", "Harassment", "Spam"];
 
 // POST: Like or unlike a review
-router.post("/:id/like", requireAuth, async (req, res) => {
+router.post("/:id/like", requireAuth, blockAdmin, async (req, res) => {
   try {
     const reviewId = Number(req.params.id);
 
@@ -59,7 +59,7 @@ router.get("/:id/comments", async (req, res) => {
 });
 
 // POST: Add a comment
-router.post("/:id/comments", requireAuth, async (req, res) => {
+router.post("/:id/comments", requireAuth, blockAdmin, async (req, res) => {
   try {
     const body = String(req.body.body || "").trim();
 
@@ -99,7 +99,7 @@ router.delete("/comments/:commentId", requireAuth, async (req, res) => {
 });
 
 // POST: Report a review to the admins
-router.post("/:id/report", requireAuth, async (req, res) => {
+router.post("/:id/report", requireAuth, blockAdmin, async (req, res) => {
   try {
     const { reason } = req.body;
 

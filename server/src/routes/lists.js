@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
-const { requireAuth, optionalAuth } = require("../middleware/auth");
+const { requireAuth, optionalAuth, blockAdmin } = require("../middleware/auth");
 
 // Checks the list form and returns clean values or an error message
 function cleanList(body) {
@@ -111,7 +111,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
 });
 
 // POST: Create a list
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, blockAdmin, async (req, res) => {
   try {
     const { error, data } = cleanList(req.body);
 
@@ -134,7 +134,7 @@ router.post("/", requireAuth, async (req, res) => {
 });
 
 // PUT: Update my list
-router.put("/:id", requireAuth, async (req, res) => {
+router.put("/:id", requireAuth, blockAdmin, async (req, res) => {
   try {
     const listId = Number(req.params.id);
     const { error, data } = cleanList(req.body);
@@ -163,7 +163,7 @@ router.put("/:id", requireAuth, async (req, res) => {
 });
 
 // DELETE: Delete my list
-router.delete("/:id", requireAuth, async (req, res) => {
+router.delete("/:id", requireAuth, blockAdmin, async (req, res) => {
   try {
     const [result] = await db.query(
       "DELETE FROM lists WHERE id = ? AND user_id = ?",

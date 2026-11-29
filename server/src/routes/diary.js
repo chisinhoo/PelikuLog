@@ -1,11 +1,11 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, blockAdmin } = require("../middleware/auth");
 const { isValidRating, isValidDate, STATUSES } = require("../utils/validate");
 
 // Every diary route needs a logged-in user
-router.use(requireAuth);
+router.use(requireAuth, blockAdmin);
 
 // Checks the log form and returns clean values or an error message
 function cleanEntry(body) {

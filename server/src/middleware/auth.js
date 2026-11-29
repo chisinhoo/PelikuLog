@@ -65,4 +65,15 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, optionalAuth, requireAdmin };
+// Use after requireAuth on member features (diary, reviews, likes, comments,
+// reports, lists and follows). Admins are supervisors, so they can't use them.
+function blockAdmin(req, res, next) {
+  if (req.user && req.user.role === "admin") {
+    return res.status(403).json({ message: "Admin accounts can only use the admin pages." });
+  }
+
+  next();
+}
+
+module.exports = { requireAuth, optionalAuth, requireAdmin, blockAdmin };
+

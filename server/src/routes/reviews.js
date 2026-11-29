@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
-const { requireAuth, optionalAuth } = require("../middleware/auth");
+const { requireAuth, optionalAuth, blockAdmin } = require("../middleware/auth");
 const { isValidRating } = require("../utils/validate");
 const { REVIEW_SELECT } = require("../utils/reviewQuery");
 
@@ -59,7 +59,7 @@ router.get("/title/:titleId", optionalAuth, async (req, res) => {
 });
 
 // POST: Write a review
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, blockAdmin, async (req, res) => {
   try {
     const titleId = Number(req.body.title_id);
     const { error, data } = cleanReview(req.body);
@@ -97,7 +97,7 @@ router.post("/", requireAuth, async (req, res) => {
 });
 
 // PUT: Edit my review
-router.put("/:id", requireAuth, async (req, res) => {
+router.put("/:id", requireAuth, blockAdmin, async (req, res) => {
   try {
     const { error, data } = cleanReview(req.body);
 
@@ -123,7 +123,7 @@ router.put("/:id", requireAuth, async (req, res) => {
 });
 
 // DELETE: Delete my review
-router.delete("/:id", requireAuth, async (req, res) => {
+router.delete("/:id", requireAuth, blockAdmin, async (req, res) => {
   try {
     const [result] = await db.query(
       "DELETE FROM reviews WHERE id = ? AND user_id = ?",

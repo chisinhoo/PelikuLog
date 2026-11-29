@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
-const { requireAuth, optionalAuth } = require("../middleware/auth");
+const { requireAuth, optionalAuth, blockAdmin } = require("../middleware/auth");
 const { REVIEW_SELECT } = require("../utils/reviewQuery");
 
 // Finds an active user by username (returns undefined if not found)
@@ -151,7 +151,7 @@ router.get("/:username/reviews", optionalAuth, async (req, res) => {
 });
 
 // POST: Follow or unfollow someone
-router.post("/:username/follow", requireAuth, async (req, res) => {
+router.post("/:username/follow", requireAuth, blockAdmin, async (req, res) => {
   try {
     const user = await findUser(req.params.username);
 

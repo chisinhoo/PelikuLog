@@ -21,6 +21,7 @@ app.use("/api/titles", require("./routes/titles"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/diary", require("./routes/diary"));
 app.use("/api/reviews", require("./routes/reviews"));
+app.use("/api/reviews", require("./routes/interactions"));
 
 const PORT = process.env.PORT || 5000;
 

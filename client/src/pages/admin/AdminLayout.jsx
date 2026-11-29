@@ -83,7 +83,7 @@ export default function AdminLayout() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 p-10">
+        <main className="admin-content min-w-0 flex-1 p-10">
           <Outlet />
         </main>
       </div>

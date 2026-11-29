@@ -145,3 +145,59 @@ select option {
   background: var(--color-surface);
   color: var(--color-snow);
 }
+/* ---------- Bigger text on every admin page (the sidebar keeps its size) ---------- */
+/* These rules sit outside @layer, so they win over Tailwind's text-sm, text-base... */
+.admin-content {
+  font-size: 1rem;
+}
+
+/* Page titles: Dashboard, Users, Titles, Reviews, Reports */
+.admin-content h1 {
+  font-size: 2.375rem;
+  line-height: 1.1;
+}
+
+/* Section and form titles, e.g. Latest reports, Add new title, popups */
+.admin-content h2 {
+  font-size: 1.5rem;
+}
+
+/* Table headers */
+.admin-content .admin-table th {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+}
+
+/* Table data */
+.admin-content .admin-table td {
+  font-size: 1rem;
+}
+
+/* Buttons, search boxes, form fields and labels */
+.admin-content button,
+.admin-content input,
+.admin-content select,
+.admin-content textarea,
+.admin-content label {
+  font-size: 0.9375rem;
+}
+
+/* Small text everywhere else (status labels, dates, notes) */
+.admin-content .text-xs {
+  font-size: 0.8125rem;
+}
+
+.admin-content .text-sm {
+  font-size: 0.875rem;
+}
+
+.admin-content .text-base {
+  font-size: 1rem;
+}
+
+/* Dashboard totals */
+.admin-content .text-5xl {
+  font-size: 3rem;
+}

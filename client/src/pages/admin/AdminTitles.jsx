@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import api, { errorMessage } from "../../services/api";
 import Icon from "../../components/Icon";
+import ConfirmModal from "../../components/ConfirmModal";
+import Toast from "../../components/Toast";
+import TmdbImportPanel from "./TmdbImportPanel";
 
 const EMPTY_FORM = {
   title: "",
@@ -18,10 +21,11 @@ export default function AdminTitles() {
   const [search, setSearch] = useState("");
 
   const [form, setForm] = useState(EMPTY_FORM);
-  const [showForm, setShowForm] = useState(false);
+  const [panel, setPanel] = useState(null); // null, "form" or "tmdb"
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [deleting, setDeleting] = useState(null);
+  const [toast, setToast] = useState(null);
 
   // READ: load titles from MySQL
   async function loadTitles() {
@@ -30,7 +34,7 @@ export default function AdminTitles() {
       const response = await api.get("/admin/titles", { params: { q: search } });
       setTitles(response.data);
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to load titles."));
+      setToast({ text: errorMessage(err, "Unable to load titles."), error: true });
     } finally {
       setLoading(false);
     }
@@ -52,20 +56,19 @@ export default function AdminTitles() {
 
     try {
       setSaving(true);
-      setMessage("");
 
       if (editingId !== null) {
         await api.put(`/admin/titles/${editingId}`, form);
-        setMessage("Title updated successfully.");
+        setToast({ text: `${form.title} was updated.` });
       } else {
         await api.post("/admin/titles", form);
-        setMessage("Title saved successfully.");
+        setToast({ text: `${form.title} was added.` });
       }
 
-      handleCancelEdit(false);
+      handleCancelEdit();
       await loadTitles();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to save the title."));
+      setToast({ text: errorMessage(err, "Unable to save the title."), error: true });
     } finally {
       setSaving(false);
     }
@@ -74,8 +77,7 @@ export default function AdminTitles() {
   // Puts a title's current values into the form
   function handleEdit(title) {
     setEditingId(title.id);
-    setShowForm(true);
-    setMessage("");
+    setPanel("form");
     setForm({
       title: title.title,
       type: title.type,
@@ -85,81 +87,69 @@ export default function AdminTitles() {
       poster_url: title.poster_url || "",
       overview: title.overview || ""
     });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function handleCancelEdit(clearMessage = true) {
+  function handleCancelEdit() {
     setEditingId(null);
-    setShowForm(false);
+    setPanel(null);
     setForm(EMPTY_FORM);
-
-    if (clearMessage) {
-      setMessage("");
-    }
   }
 
-  // DELETE: remove a title after confirming
-  async function handleDelete(id) {
-    const confirmed = window.confirm(
-      "Delete this title? Diary entries, reviews and list items for it will be removed too."
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
+  // DELETE: runs after the admin confirms in the popup
+  async function confirmDelete() {
     try {
-      await api.delete(`/admin/titles/${id}`);
+      await api.delete(`/admin/titles/${deleting.id}`);
 
-      if (editingId === id) {
+      if (editingId === deleting.id) {
         handleCancelEdit();
       }
 
-      setMessage("Title deleted successfully.");
+      setToast({ text: `${deleting.title} was deleted.` });
+      setDeleting(null);
       await loadTitles();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to delete the title."));
+      setToast({ text: errorMessage(err, "Unable to delete the title."), error: true });
+      setDeleting(null);
     }
   }
-  // Searches TMDB and saves the results (Part 14)
-  async function handleImport() {
-    const query = window.prompt("Search TMDB for a film or series:");
 
-    if (!query) {
-        return;
-    }
-
-    try {
-        setMessage("Importing from TMDB...");
-        const response = await api.post("/admin/titles/import", { query });
-        setMessage(response.data.message);
-        await loadTitles();
-    } catch (err) {
-        setMessage(errorMessage(err, "Unable to import from TMDB."));
-    }
-    } 
+  function togglePanel(name) {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setPanel(panel === name ? null : name);
+  }
 
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="heading text-3xl">Titles</h1>
+        <h1 className="heading">Titles</h1>
         <div className="flex gap-3">
-          <button type="button" onClick={handleImport} className="btn-secondary"> Import from TMDB</button>
-          <button
-            type="button"
-            onClick={() => (showForm ? handleCancelEdit() : setShowForm(true))}
-            className="btn-primary"
-          >
-            {showForm ? "Close form" : "Add title"}
+          <button type="button" onClick={() => togglePanel("tmdb")} className="btn-secondary">
+            {panel === "tmdb" ? "Close TMDB search" : "Import from TMDB"}
+          </button>
+          <button type="button" onClick={() => togglePanel("form")} className="btn-primary">
+            {panel === "form" ? "Close form" : "Add title"}
           </button>
         </div>
       </div>
 
-      {showForm && (
+      {panel === "tmdb" && (
+        <TmdbImportPanel
+          onClose={() => setPanel(null)}
+          onAdded={(message) => {
+            setToast({ text: message });
+            loadTitles();
+          }}
+        />
+      )}
+
+      {panel === "form" && (
         <form
           onSubmit={handleSave}
-          className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-line bg-surface p-6"
+          className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-line bg-surface p-6 text-base"
         >
-          <h2 className="col-span-2 font-display text-xl font-semibold">
+          <h2 className="col-span-2 font-display text-2xl font-semibold">
             {editingId !== null ? "Edit title" : "Add new title"}
           </h2>
 
@@ -205,34 +195,33 @@ export default function AdminTitles() {
             <button type="submit" disabled={saving} className="btn-primary">
               {saving ? "Saving..." : editingId !== null ? "Update title" : "Save title"}
             </button>
-            <button type="button" onClick={() => handleCancelEdit()} className="btn-secondary">
+            <button type="button" onClick={handleCancelEdit} className="btn-secondary">
               Cancel
             </button>
           </div>
         </form>
       )}
 
-      {message && <p className="mt-4 text-sm text-lavender">{message}</p>}
-
-      <div className="relative mt-6 w-80">
+      <div className="relative mt-6 w-96">
         <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search titles"
-          className="input pl-9"
+          className="input py-2.5 pl-9 text-base"
         />
       </div>
 
       {loading ? (
-        <p className="mt-6 text-muted">Loading titles...</p>
+        <p className="mt-6 text-base text-muted">Loading titles...</p>
       ) : (
-        <table className="admin-table mt-4">
+        // table-fixed + these widths keep Year, Type and Actions close to the title
+        <table className="admin-table mt-6 table-fixed">
           <thead>
             <tr>
-              <th>Title</th>
-              <th>Year</th>
-              <th>Type</th>
+              <th className="w-[40%]">Title</th>
+              <th className="w-[10%]">Year</th>
+              <th className="w-[12%]">Type</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -241,19 +230,19 @@ export default function AdminTitles() {
               <tr key={title.id}>
                 <td>
                   <div className="flex items-center gap-3">
-                    <img src={title.poster_url} alt="" className="h-10 w-7 rounded object-cover" />
-                    {title.title}
+                    <img src={title.poster_url} alt="" className="h-14 w-10 rounded object-cover" />
+                    <span className="font-semibold">{title.title}</span>
                   </div>
                 </td>
                 <td>{title.year}</td>
                 <td className="capitalize">{title.type}</td>
                 <td>
-                  <div className="flex gap-3">
-                    <button type="button" onClick={() => handleEdit(title)} aria-label="Edit" className="text-muted hover:text-snow">
-                      <Icon name="pencil" />
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => handleEdit(title)} className="btn-view">
+                      Edit
                     </button>
-                    <button type="button" onClick={() => handleDelete(title.id)} aria-label="Delete" className="text-muted hover:text-danger">
-                      <Icon name="trash" />
+                    <button type="button" onClick={() => setDeleting(title)} className="btn-delete">
+                      Delete
                     </button>
                   </div>
                 </td>
@@ -262,6 +251,18 @@ export default function AdminTitles() {
           </tbody>
         </table>
       )}
+
+      {deleting && (
+        <ConfirmModal
+          title={`Delete ${deleting.title}?`}
+          message="Diary entries, reviews and list items for this title will be deleted too. This cannot be undone."
+          confirmText="Delete title"
+          onConfirm={confirmDelete}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

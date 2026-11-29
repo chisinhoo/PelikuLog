@@ -15,6 +15,10 @@ import ListDetailPage from "./pages/ListDetailPage";
 import ListEditorPage from "./pages/ListEditorPage";
 import ProfilePage from "./pages/ProfilePage";
 import FeedPage from "./pages/FeedPage";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminReviews from "./pages/admin/AdminReviews";
+import AdminReports from "./pages/admin/AdminReports";
 
 function NotFound() {
   return (
@@ -46,7 +50,10 @@ export default function App() {
             <Route path="/u/:username" element={<ProfilePage />} />
             <Route path="/watchlist" element={<ProtectedRoute><DiaryPage mode="watchlist" /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
-            <Route index element={<AdminTitles />} />
+            <Route index element={<AdminDashboard />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="reviews" element={<AdminReviews />} />
+            <Route path="reports" element={<AdminReports />} />
             <Route path="titles" element={<AdminTitles />} />
             </Route>
           </Route>

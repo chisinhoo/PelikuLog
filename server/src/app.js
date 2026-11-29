@@ -23,6 +23,7 @@ app.use("/api/diary", require("./routes/diary"));
 app.use("/api/reviews", require("./routes/reviews"));
 app.use("/api/reviews", require("./routes/interactions"));
 app.use("/api/lists", require("./routes/lists"));
+app.use("/api/users", require("./routes/users"));
 
 const PORT = process.env.PORT || 5000;
 

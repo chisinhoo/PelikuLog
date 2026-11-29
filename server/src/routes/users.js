@@ -1,0 +1,190 @@
+const express = require("express");
+const router = express.Router();
+const db = require("../config/db");
+const { requireAuth, optionalAuth } = require("../middleware/auth");
+const { REVIEW_SELECT } = require("../utils/reviewQuery");
+
+// Finds an active user by username (returns undefined if not found)
+async function findUser(username) {
+  const [users] = await db.query(
+    "SELECT id, username, display_name, bio, created_at FROM users WHERE username = ? AND status = 'active'",
+    [username]
+  );
+
+  return users[0];
+}
+
+// GET: People to follow (put this BEFORE "/:username")
+router.get("/suggestions", optionalAuth, async (req, res) => {
+  try {
+    const viewerId = req.user ? req.user.id : 0;
+
+    const [users] = await db.query(
+      `SELECT u.id, u.username, u.display_name,
+         EXISTS (
+           SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.following_id = u.id
+         ) AS is_following
+       FROM users u
+       WHERE u.id <> ? AND u.status = 'active'
+       ORDER BY is_following ASC, u.created_at DESC
+       LIMIT 5`,
+      [viewerId, viewerId]
+    );
+
+    res.json(users);
+  } catch (error) {
+    console.error("Error loading suggestions:", error);
+    res.status(500).json({ message: "Failed to load suggestions" });
+  }
+});
+
+// PUT: Edit my profile
+router.put("/me", requireAuth, async (req, res) => {
+  try {
+    const displayName = String(req.body.display_name || "").trim();
+    const bio = String(req.body.bio || "").trim();
+
+    if (!displayName || displayName.length > 80) {
+      return res.status(400).json({ message: "Display name must be 1 to 80 characters." });
+    }
+
+    if (bio.length > 160) {
+      return res.status(400).json({ message: "Bio must be 160 characters or less." });
+    }
+
+    await db.query(
+      "UPDATE users SET display_name = ?, bio = ? WHERE id = ?",
+      [displayName, bio || null, req.user.id]
+    );
+
+    res.json({ message: "Profile saved.", display_name: displayName, bio });
+  } catch (error) {
+    console.error("Error saving profile:", error);
+    res.status(500).json({ message: "Failed to save profile" });
+  }
+});
+
+// GET: A profile with counts and favorites
+router.get("/:username", optionalAuth, async (req, res) => {
+  try {
+    const user = await findUser(req.params.username);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    const viewerId = req.user ? req.user.id : 0;
+
+    const [[counts]] = await db.query(
+      `SELECT
+         (SELECT COUNT(*) FROM diary_entries WHERE user_id = ? AND status = 'completed') AS films,
+         (SELECT COUNT(*) FROM follows WHERE following_id = ?) AS followers,
+         (SELECT COUNT(*) FROM follows WHERE follower_id = ?) AS following,
+         EXISTS (
+           SELECT 1 FROM follows WHERE follower_id = ? AND following_id = ?
+         ) AS is_following`,
+      [user.id, user.id, user.id, viewerId, user.id]
+    );
+
+    // Favorites = the 4 titles this person rated highest
+    const [favorites] = await db.query(
+      `SELECT t.id, t.title, t.year, t.poster_url
+       FROM diary_entries d
+       JOIN titles t ON t.id = d.title_id
+       WHERE d.user_id = ? AND d.rating IS NOT NULL
+       ORDER BY d.rating DESC, d.updated_at DESC
+       LIMIT 4`,
+      [user.id]
+    );
+
+    res.json({
+      ...user,
+      ...counts,
+      is_following: Boolean(counts.is_following),
+      is_me: viewerId === user.id,
+      favorites
+    });
+  } catch (error) {
+    console.error("Error loading profile:", error);
+    res.status(500).json({ message: "Failed to load profile" });
+  }
+});
+
+// GET: A person's diary (includes watchlist entries)
+router.get("/:username/diary", async (req, res) => {
+  try {
+    const user = await findUser(req.params.username);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    const [entries] = await db.query(
+      `SELECT d.*, t.title, t.year, t.type, t.poster_url
+       FROM diary_entries d
+       JOIN titles t ON t.id = d.title_id
+       WHERE d.user_id = ?
+       ORDER BY d.updated_at DESC`,
+      [user.id]
+    );
+
+    res.json(entries);
+  } catch (error) {
+    console.error("Error loading diary:", error);
+    res.status(500).json({ message: "Failed to load diary" });
+  }
+});
+
+// GET: A person's reviews
+router.get("/:username/reviews", optionalAuth, async (req, res) => {
+  try {
+    const [reviews] = await db.query(
+      `${REVIEW_SELECT} AND u.username = ? ORDER BY r.created_at DESC`,
+      [req.user ? req.user.id : 0, req.params.username]
+    );
+
+    res.json(reviews);
+  } catch (error) {
+    console.error("Error loading reviews:", error);
+    res.status(500).json({ message: "Failed to load reviews" });
+  }
+});
+
+// POST: Follow or unfollow someone
+router.post("/:username/follow", requireAuth, async (req, res) => {
+  try {
+    const user = await findUser(req.params.username);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    if (user.id === req.user.id) {
+      return res.status(400).json({ message: "You cannot follow yourself." });
+    }
+
+    const [existing] = await db.query(
+      "SELECT 1 FROM follows WHERE follower_id = ? AND following_id = ?",
+      [req.user.id, user.id]
+    );
+
+    if (existing.length > 0) {
+      await db.query(
+        "DELETE FROM follows WHERE follower_id = ? AND following_id = ?",
+        [req.user.id, user.id]
+      );
+    } else {
+      await db.query(
+        "INSERT INTO follows (follower_id, following_id) VALUES (?, ?)",
+        [req.user.id, user.id]
+      );
+    }
+
+    res.json({ is_following: existing.length === 0 });
+  } catch (error) {
+    console.error("Error following user:", error);
+    res.status(500).json({ message: "Failed to follow user" });
+  }
+});
+
+module.exports = router;

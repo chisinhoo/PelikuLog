@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
-import api from "../../services/api";
+import api, { errorMessage } from "../../services/api";
+import StarRating from "../../components/StarRating";
+import ConfirmModal from "../../components/ConfirmModal";
+import Toast from "../../components/Toast";
+import { formatDate } from "../../utils/format";
 
 export default function AdminReviews() {
   const [reviews, setReviews] = useState([]);
-  const [message, setMessage] = useState("");
+  const [removing, setRemoving] = useState(null);
+  const [toast, setToast] = useState(null);
 
   async function loadReviews() {
     const response = await api.get("/admin/reviews");
@@ -14,49 +19,71 @@ export default function AdminReviews() {
     loadReviews().catch(console.error);
   }, []);
 
-  async function handleRemove(id) {
-    if (!window.confirm("Remove this review? Its likes, comments and reports go with it.")) {
-      return;
+  async function confirmRemove() {
+    try {
+      await api.delete(`/admin/reviews/${removing.id}`);
+      setToast({ text: `The review by @${removing.username} was removed.` });
+      setRemoving(null);
+      await loadReviews();
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to remove the review."), error: true });
+      setRemoving(null);
     }
-
-    await api.delete(`/admin/reviews/${id}`);
-    setMessage("Review removed.");
-    await loadReviews();
   }
 
   return (
     <div>
-      <h1 className="heading text-3xl">Reviews</h1>
-      {message && <p className="mt-4 text-sm text-lavender">{message}</p>}
+      <h1 className="heading">Reviews</h1>
 
-      <table className="admin-table mt-6">
-        <thead>
-          <tr>
-            <th>Title</th>
-            <th>Author</th>
-            <th>Rating</th>
-            <th>Review</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {reviews.map((review) => (
-            <tr key={review.id}>
-              <td>{review.title}</td>
-              <td>@{review.username}</td>
-              <td className="whitespace-nowrap">{Number(review.rating)} of 5</td>
-              <td className="max-w-md">
-                <p className="line-clamp-2">{review.body}</p>
-              </td>
-              <td>
-                <button type="button" onClick={() => handleRemove(review.id)} className="font-semibold">
-                  Remove
-                </button>
-              </td>
+      {reviews.length === 0 ? (
+        <p className="mt-6 text-base text-muted">No reviews yet.</p>
+      ) : (
+        // table-fixed + the widths below give the Review column the most space
+        <table className="admin-table mt-6 table-fixed">
+          <thead>
+            <tr>
+              <th className="w-[18%]">Title</th>
+              <th className="w-[13%]">Author</th>
+              <th className="w-[13%]">Rating</th>
+              <th>Review</th>
+              <th className="w-[11%]">Action</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {reviews.map((review) => (
+              <tr key={review.id}>
+                <td className="font-semibold">{review.title}</td>
+                <td>@{review.username}</td>
+                <td>
+                  <StarRating value={review.rating} size="text-sm" />
+                  <p className="text-sm text-muted">{Number(review.rating)} of 5</p>
+                </td>
+                <td>
+                  <p className="line-clamp-3 leading-7" title={review.body}>{review.body}</p>
+                  <p className="mt-1 text-sm text-muted">{formatDate(review.created_at)}</p>
+                </td>
+                <td>
+                  <button type="button" onClick={() => setRemoving(review)} className="btn-delete">
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {removing && (
+        <ConfirmModal
+          title="Remove this review?"
+          message={`The review of ${removing.title} by @${removing.username} will be deleted, together with its likes, comments and reports.`}
+          confirmText="Remove review"
+          onConfirm={confirmRemove}
+          onClose={() => setRemoving(null)}
+        />
+      )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

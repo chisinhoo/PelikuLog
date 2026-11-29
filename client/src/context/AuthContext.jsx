@@ -31,6 +31,7 @@ export function AuthProvider({ children }) {
   async function login(email, password) {
     const response = await api.post("/auth/login", { email, password });
     saveSession(response.data);
+    return response.data.user;
   }
 
   async function register(form) {

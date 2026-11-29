@@ -1,10 +1,17 @@
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { useAuth } from "../context/AuthContext";
 
-// Every normal page: navbar on top, page in the middle, footer at the bottom.
-// <Outlet /> is where React Router puts the current page.
+// Every member page: navbar on top, page in the middle, footer at the bottom.
+// Admins are supervisors, so they are sent to the admin pages instead.
 export default function MainLayout() {
+  const { user } = useAuth();
+
+  if (user && user.role === "admin") {
+    return <Navigate to="/admin" replace />;
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />

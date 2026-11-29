@@ -24,8 +24,8 @@ export default function LoginPage() {
     try {
       setSaving(true);
       setError("");
-      await login(form.email, form.password);
-      navigate(location.state?.from || "/");
+      const loggedIn = await login(form.email, form.password);
+      navigate(loggedIn.role === "admin" ? "/admin" : location.state?.from || "/");
     } catch (err) {
       setError(errorMessage(err, "Unable to log in."));
     } finally {

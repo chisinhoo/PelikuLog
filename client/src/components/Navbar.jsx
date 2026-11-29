@@ -70,9 +70,7 @@ export default function Navbar() {
                   <Link to="/diary" className="block px-4 py-2 hover:bg-raised">Diary</Link>
                   <Link to="/watchlist" className="block px-4 py-2 hover:bg-raised">Watchlist</Link>
                   <Link to="/feed" className="block px-4 py-2 hover:bg-raised">Activity feed</Link>
-                  {user.role === "admin" && (
-                    <Link to="/admin" className="block px-4 py-2 text-gold hover:bg-raised">Admin</Link>
-                  )}
+
                   <button
                     type="button"
                     onClick={handleLogout}

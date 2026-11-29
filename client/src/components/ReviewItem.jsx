@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
 import StarRating from "./StarRating";
+import ReviewActions from "./ReviewActions";
 
 // One review: who wrote it, the stars and the text.
 // showTitle adds the title name (used on the home page and profiles).
@@ -35,7 +36,7 @@ export default function ReviewItem({ review, showTitle = false }) {
           <p className="mt-2 whitespace-pre-line text-sm leading-6">{review.body}</p>
         )}
 
-        {/* Likes, comments and report: added in Part 9 */}
+        <ReviewActions review={review} />
       </div>
     </article>
   );

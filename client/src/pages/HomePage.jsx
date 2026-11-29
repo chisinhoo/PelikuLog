@@ -4,6 +4,7 @@ import api from "../services/api";
 import PosterCard from "../components/PosterCard";
 import Icon from "../components/Icon";
 import { useAuth } from "../context/AuthContext";
+import RecentReviews from "../components/RecentReviews";
 
 // A heading with a link on the right, used by each home section
 function Section({ title, linkTo, linkText, children }) {
@@ -98,7 +99,9 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* Recent reviews: added in Part 8 */}
+      <Section title="Recent reviews" linkTo="/feed" linkText="Activity feed">
+        <RecentReviews />
+      </Section>
 
       <Section title="Top rated" linkTo="/browse?sort=rating" linkText="Browse top rated">
         <div className="grid grid-cols-6 gap-6">

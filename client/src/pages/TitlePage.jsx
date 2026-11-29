@@ -6,6 +6,7 @@ import StarRating from "../components/StarRating";
 import StatusBadge from "../components/StatusBadge";
 import LogModal from "../components/LogModal";
 import { formatRuntime } from "../utils/format";
+import TitleReviews from "../components/TitleReviews";
 
 export default function TitlePage() {
   const { id } = useParams();
@@ -129,7 +130,7 @@ export default function TitlePage() {
         </section>
       </div>
 
-      {/* Reviews: added in Part 8 */}
+      <TitleReviews titleId={title.id} onChange={loadTitle} />
 
       {showLog && (
         <LogModal

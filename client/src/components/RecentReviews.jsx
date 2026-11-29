@@ -1,0 +1,26 @@
+import { useEffect, useState } from "react";
+import api from "../services/api";
+import ReviewItem from "./ReviewItem";
+
+// The latest reviews from everyone, in two columns (home page)
+export default function RecentReviews() {
+  const [reviews, setReviews] = useState([]);
+
+  useEffect(() => {
+    api.get("/reviews/recent", { params: { limit: 4 } })
+      .then((response) => setReviews(response.data))
+      .catch(console.error);
+  }, []);
+
+  if (reviews.length === 0) {
+    return <p className="text-sm text-muted">No reviews yet.</p>;
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-x-10">
+      {reviews.map((review) => (
+        <ReviewItem key={review.id} review={review} showTitle />
+      ))}
+    </div>
+  );
+}

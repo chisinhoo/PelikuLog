@@ -87,15 +87,37 @@ button:disabled {
   }
 
   .admin-table {
-    @apply w-full text-left text-sm;
+    @apply w-full text-left text-base;
   }
 
   .admin-table th {
-    @apply bg-raised px-3 py-2 text-xs font-medium text-muted;
+    @apply bg-raised px-4 py-3 text-sm font-medium text-muted;
   }
 
   .admin-table td {
-    @apply border-b border-line px-3 py-3;
+    @apply border-b border-line px-4 py-4 align-middle;
+  }
+
+  /* Colored action buttons for the admin tables */
+  .btn-view {
+    @apply rounded-md border border-lavender px-3 py-1.5 text-sm font-semibold text-lavender transition-colors hover:bg-lavender hover:text-night disabled:opacity-40;
+  }
+
+  .btn-success {
+    @apply rounded-md bg-completed px-3 py-1.5 text-sm font-semibold text-night transition-colors hover:bg-[#5fe3b4] disabled:bg-raised disabled:text-muted;
+  }
+
+  .btn-warn {
+    @apply rounded-md bg-gold px-3 py-1.5 text-sm font-semibold text-night transition-colors hover:bg-[#ffd23f] disabled:bg-raised disabled:text-muted;
+  }
+
+  .btn-delete {
+    @apply rounded-md bg-danger px-3 py-1.5 text-sm font-semibold text-night transition-colors hover:bg-[#fb8b8b] disabled:bg-raised disabled:text-muted;
+  }
+
+  /* Small status labels, e.g. Open, Resolved, Suspended */
+  .pill {
+    @apply inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-sm;
   }
 }
 

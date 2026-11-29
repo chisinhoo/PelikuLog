@@ -246,13 +246,17 @@ router.post("/tmdb/add", async (req, res) => {
 
 /* ---------- DASHBOARD ---------- */
 
+// Each report also brings the review it is about, so the admin can read it
 const REPORT_SELECT = `
   SELECT rp.id, rp.reason, rp.status, rp.created_at, rp.review_id,
-         t.title, u.username AS reported_by
+         t.title, u.username AS reported_by,
+         r.body AS review_body, r.rating AS review_rating, r.has_spoilers,
+         author.username AS review_author
   FROM reports rp
   JOIN reviews r ON r.id = rp.review_id
   JOIN titles t ON t.id = r.title_id
   JOIN users u ON u.id = rp.reporter_id
+  JOIN users author ON author.id = r.user_id
 `;
 
 // GET: Totals and latest reports

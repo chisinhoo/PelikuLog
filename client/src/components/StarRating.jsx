@@ -1,12 +1,12 @@
-// Shows 5 stars (supports half stars like 4.5).
+// Shows 5 stars (or 10 with max={10}) and supports half stars like 4.5.
 // If you pass onChange, the stars become clickable:
 // the left half of a star picks .5 and the right half picks the whole number.
-export default function StarRating({ value = 0, onChange, size = "text-base" }) {
+export default function StarRating({ value = 0, max = 5, onChange, size = "text-base" }) {
   const rating = Number(value) || 0;
 
   return (
-    <div className={`inline-flex ${size}`} aria-label={`${rating} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((star) => {
+    <div className={`inline-flex ${size}`} aria-label={`${rating} out of ${max} stars`}>
+      {Array.from({ length: max }, (_, i) => i + 1).map((star) => {
         const fill = rating >= star ? 100 : rating >= star - 0.5 ? 50 : 0;
 
         return (
@@ -41,3 +41,4 @@ export default function StarRating({ value = 0, onChange, size = "text-base" }) 
     </div>
   );
 }
+

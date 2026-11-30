@@ -32,8 +32,8 @@ export default function FeaturedBanner({ title }) {
 
           {title.tmdb_rating && (
             <div className="mt-3 flex items-center gap-2 text-sm">
-              <StarRating value={title.tmdb_rating} />
-              <span>{title.tmdb_rating.toFixed(1)} on TMDB</span>
+              <StarRating value={title.tmdb_rating} max={10} />
+              <span>{title.tmdb_rating.toFixed(1)}/10 on TMDB</span>
             </div>
           )}
 

@@ -41,6 +41,11 @@ function toFiveStars(voteAverage) {
   return voteAverage ? Math.round(voteAverage * 5) / 10 : null;
 }
 
+// Keeps TMDB's own rating out of 10, with one decimal: 8.43 -> 8.4
+function toTen(voteAverage) {
+  return voteAverage ? Math.round(voteAverage * 10) / 10 : null;
+}
+
 // Saves TMDB results, then loads them from our database in TMDB's order.
 // Each title also gets its backdrop and TMDB rating.
 async function titlesFor(items, mediaType) {
@@ -62,7 +67,7 @@ async function titlesFor(items, mediaType) {
       return row && {
         ...row,
         backdrop_url: image(item.backdrop_path, "w1280"),
-        tmdb_rating: toFiveStars(item.vote_average)
+        tmdb_rating: toTen(item.vote_average)
       };
     })
     .filter(Boolean);

@@ -12,11 +12,16 @@ export default function PosterCard({ title, showRating = false }) {
       <p className="mt-2 truncate text-sm font-semibold">{title.title}</p>
       <div className="flex justify-between text-xs text-muted">
         <span>{title.year}</span>
-        {showRating && (title.avg_rating || title.tmdb_rating) && (
+        {showRating && title.avg_rating ? (
           <span>
-            <span className="text-gold">★</span> {Number(title.avg_rating || title.tmdb_rating).toFixed(1)}
+            <span className="text-gold">★</span> {Number(title.avg_rating).toFixed(1)}
           </span>
-        )}
+        ) : showRating && title.tmdb_rating ? (
+          <span title="TMDB rating out of 10">
+            <span className="text-gold">★</span> {Number(title.tmdb_rating).toFixed(1)}{" "}
+            <span className="text-[10px]">on TMDB</span>
+          </span>
+        ) : null}
       </div>
     </Link>
   );

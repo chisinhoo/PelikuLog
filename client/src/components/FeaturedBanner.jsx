@@ -4,7 +4,7 @@ import StarRating from "./StarRating";
 // The big cinematic banner at the top of the home page
 export default function FeaturedBanner({ title }) {
   if (!title) {
-    return <div className="h-[460px] animate-pulse rounded-2xl bg-surface" />;
+    return <div className="h-[520px] animate-pulse rounded-2xl bg-surface/60" />;
   }
 
   const meta = [title.year, title.type === "series" ? "Series" : "Film", title.genres]
@@ -12,17 +12,19 @@ export default function FeaturedBanner({ title }) {
     .join(", ");
 
   return (
-    <section className="relative min-h-[460px] overflow-hidden rounded-2xl border border-line">
+    <section className="relative min-h-[520px] overflow-hidden">
       {title.backdrop_url && (
         <img src={title.backdrop_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
       )}
       <div className="featured-shade absolute inset-0" />
+      {/* Fades every edge into the page, so the banner has no hard border */}
+      <div className="featured-edges absolute inset-0" />
 
-      <div className="relative flex min-h-[460px] items-end gap-8 p-10">
+      <div className="relative flex min-h-[520px] items-end gap-10 px-10 pb-12 pt-10">
         <img
           src={title.poster_url}
           alt={title.title}
-          className="w-40 shrink-0 rounded-lg shadow-2xl"
+          className="w-56 shrink-0 rounded-lg shadow-2xl ring-1 ring-white/10"
         />
 
         <div className="max-w-2xl">

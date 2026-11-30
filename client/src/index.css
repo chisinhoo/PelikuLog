@@ -314,3 +314,9 @@ select option {
     transparent 75%
   );
 }
+/* ---------- V2: Featured of the Day without hard edges ---------- */
+.featured-edges {
+  background:
+    linear-gradient(to right, var(--color-night) 0%, transparent 10%, transparent 90%, var(--color-night) 100%),
+    linear-gradient(to bottom, var(--color-night) 0%, transparent 12%, transparent 75%, var(--color-night) 100%);
+}

@@ -21,6 +21,8 @@ function ratingName(stars) {
   return `${stars} ${stars === 1 ? "star" : "stars"} and up`;
 }
 
+const PERIOD_NAMES = { all: "All time", year: "This year", month: "This month", week: "This week" };
+
 // Names shown on the filter chips
 const SORT_NAMES = {
   popular: "Most logged",
@@ -64,6 +66,7 @@ export default function BrowsePage() {
   const rating = searchParams.get("rating") || "";
   const type = searchParams.get("type") || "";
   const sort = searchParams.get("sort") || "";
+  const period = searchParams.get("period") || "";
   const page = Number(searchParams.get("page")) || 1;
 
   useEffect(() => {
@@ -72,14 +75,14 @@ export default function BrowsePage() {
     const request = COLLECTIONS.includes(sort)
       ? api.get(`/titles/collection/${sort}`, { params: { page } })
       : api.get("/titles", {
-          params: { q, genre, year, rating, type, sort: sort || "popular", page }
+          params: { q, genre, year, rating, type, period, sort: sort || "popular", page }
         });
 
     request
       .then((response) => setResult(response.data))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [q, genre, year, rating, type, sort, page]);
+  }, [q, genre, year, rating, type, sort, period, page]);
 
   // Changes one filter in the URL (and goes back to page 1)
   function setParam(key, value) {
@@ -98,12 +101,29 @@ export default function BrowsePage() {
     setSearchParams(next);
   }
 
+  // Changes several filters at once (and goes back to page 1)
+  function setParams(changes) {
+    const next = new URLSearchParams(searchParams);
+
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value) {
+        next.set(key, value);
+      } else {
+        next.delete(key);
+      }
+    });
+
+    next.delete("page");
+    setSearchParams(next);
+  }
+
   // The filters in use, shown as chips you can remove one by one
   const active = [
     q && { key: "q", label: `"${q}"` },
     genre && { key: "genre", label: genre },
     year && { key: "year", label: year },
     rating && { key: "rating", label: ratingName(Number(rating)) },
+    period && { key: "period", label: `Popular: ${PERIOD_NAMES[period] || period}` },
     type && { key: "type", label: type === "film" ? "Films" : "Series" },
     sort && { key: "sort", label: SORT_NAMES[sort] || sort }
   ].filter(Boolean);
@@ -134,7 +154,14 @@ export default function BrowsePage() {
           <option value="series">Series</option>
         </Filter>
 
-        <Filter label="Sort" value={sort} onChange={(v) => setParam("sort", v)}>
+        {/* Picking a period sorts by most logged in that period */}
+        <Filter label="Popular" value={period} onChange={(v) => setParams({ period: v, sort: "" })}>
+          {Object.entries(PERIOD_NAMES).map(([value, name]) => (
+            <option key={value} value={value}>{name}</option>
+          ))}
+        </Filter>
+
+        <Filter label="Sort" value={sort} onChange={(v) => setParams({ sort: v, period: "" })}>
           <option value="popular">Most logged</option>
           <option value="rating">Highest rated</option>
           <option value="lowest">Lowest rated</option>
@@ -219,3 +246,4 @@ export default function BrowsePage() {
     </div>
   );
 }
+

@@ -7,13 +7,23 @@ const { tmdb, image, typeOf, saveItems, GENRE_NAMES } = require("../utils/tmdb")
 // when nobody has reviewed it on PelikuLog yet
 const SCORE_SQL = "COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.title_id = t.id), t.tmdb_rating / 2)";
 
-// Average rating, review count and log count are worked out from other tables
-const TITLE_FIELDS = `
+// How far back "popular" looks: this week, this month or this year
+const PERIODS = { week: "7 DAY", month: "1 MONTH", year: "1 YEAR" };
+
+// Average rating, review count and log count are worked out from other tables.
+// With a period, only the logs from that period are counted.
+function titleFields(period) {
+  const since = PERIODS[period] ? ` AND d.created_at >= NOW() - INTERVAL ${PERIODS[period]}` : "";
+
+  return `
   t.*,
   (SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.title_id = t.id) AS avg_rating,
   (SELECT COUNT(*) FROM reviews r WHERE r.title_id = t.id) AS review_count,
-  (SELECT COUNT(*) FROM diary_entries d WHERE d.title_id = t.id) AS log_count
+  (SELECT COUNT(*) FROM diary_entries d WHERE d.title_id = t.id${since}) AS log_count
 `;
+}
+
+const TITLE_FIELDS = titleFields();
 
 const SORTS = {
   popular: "log_count DESC, t.id ASC",
@@ -80,7 +90,7 @@ async function titlesFor(items, mediaType) {
 // (year can also be a decade, like year=1990s)
 router.get("/", async (req, res) => {
   try {
-    const { q, genre, type, year, rating, sort = "popular" } = req.query;
+    const { q, genre, type, year, rating, period, sort = "popular" } = req.query;
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 18));
 
@@ -123,7 +133,7 @@ router.get("/", async (req, res) => {
     );
 
     const [titles] = await db.query(
-      `SELECT ${TITLE_FIELDS} FROM titles t ${where}
+      `SELECT ${titleFields(period)} FROM titles t ${where}
        ORDER BY ${SORTS[sort] || SORTS.popular}
        LIMIT ? OFFSET ?`,
       [...params, limit, (page - 1) * limit]

@@ -36,11 +36,6 @@ async function remember(key, hours, load) {
   return value;
 }
 
-// TMDB rates out of 10, we rate out of 5: 8.4 -> 4.2
-function toFiveStars(voteAverage) {
-  return voteAverage ? Math.round(voteAverage * 5) / 10 : null;
-}
-
 // Keeps TMDB's own rating out of 10, with one decimal: 8.43 -> 8.4
 function toTen(voteAverage) {
   return voteAverage ? Math.round(voteAverage * 10) / 10 : null;
@@ -301,7 +296,8 @@ router.get("/:id/details", async (req, res) => {
         directed_label: media === "tv" ? "Created by" : "Directed by",
         directors: media === "tv" ? (d.created_by || []).map((p) => p.name) : namesFor("Director"),
         runtime: d.runtime || (d.episode_run_time || [])[0] || null,
-        tmdb_rating: toFiveStars(d.vote_average),
+        tmdb_rating: toTen(d.vote_average),
+        tmdb_votes: d.vote_count || 0,
         genres: [...new Set((d.genres || [])
           .flatMap((g) => (GENRE_NAMES[g.name] || g.name).split(", ")))],
         cast: cast.slice(0, 24).map((p) => ({

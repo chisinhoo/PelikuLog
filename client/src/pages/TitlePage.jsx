@@ -279,10 +279,10 @@ export default function TitlePage() {
 
               {details && details.tmdb_rating && (
                 <>
-                  <p className="mt-4 text-xs text-muted">TMDB rating</p>
+                  <p className="mt-4 text-xs text-muted">TMDB rating from {details.tmdb_votes.toLocaleString()} votes</p>
                   <div className="mt-1 flex items-center gap-2">
-                    <StarRating value={details.tmdb_rating} />
-                    <span className="text-sm">{details.tmdb_rating.toFixed(1)}</span>
+                    <StarRating value={details.tmdb_rating} max={10} size="text-sm" />
+                    <span className="text-sm"><strong>{details.tmdb_rating.toFixed(1)}</strong>/10</span>
                   </div>
                 </>
               )}

@@ -4,6 +4,7 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import ReviewItem from "./ReviewItem";
 import ReviewModal from "./ReviewModal";
+import Toast from "./Toast";
 
 // The reviews section at the bottom of a title page
 export default function TitleReviews({ titleId, onChange }) {
@@ -12,6 +13,7 @@ export default function TitleReviews({ titleId, onChange }) {
 
   const [reviews, setReviews] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const [toast, setToast] = useState(null);
 
   async function loadReviews() {
     const response = await api.get(`/reviews/title/${titleId}`);
@@ -34,8 +36,9 @@ export default function TitleReviews({ titleId, onChange }) {
     setShowModal(true);
   }
 
-  async function handleSaved() {
+  async function handleSaved(message) {
     setShowModal(false);
+    setToast({ text: message });
     await loadReviews();
     onChange();
   }
@@ -63,6 +66,9 @@ export default function TitleReviews({ titleId, onChange }) {
           onSaved={handleSaved}
         />
       )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </section>
   );
 }
+

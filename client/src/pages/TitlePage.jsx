@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
-import Avatar from "../components/Avatar";
 import StarRating from "../components/StarRating";
 import StatusBadge from "../components/StatusBadge";
 import LogModal from "../components/LogModal";
@@ -187,19 +186,14 @@ export default function TitlePage() {
                   <p className="text-sm text-muted">No cast information for this title.</p>
                 ) : (
                   <>
-                    <div className="grid grid-cols-4 gap-x-4 gap-y-6">
+                    <div className="flex flex-wrap gap-2">
                       {shownCast.map((person, index) => (
-                        <div key={`${person.name}-${index}`} className="flex items-center gap-3">
-                          {person.photo ? (
-                            <img src={person.photo} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-line" />
-                          ) : (
-                            <Avatar name={person.name} size="h-14 w-14 text-lg" />
+                        <span key={`${person.name}-${index}`} className="rounded-md bg-raised px-2.5 py-1 text-sm">
+                          {person.name}
+                          {person.character && (
+                            <span className="ml-1.5 text-xs text-muted">as {person.character}</span>
                           )}
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold">{person.name}</p>
-                            <p className="truncate text-xs text-muted">{person.character}</p>
-                          </div>
-                        </div>
+                        </span>
                       ))}
                     </div>
                     {cast.length > 12 && (

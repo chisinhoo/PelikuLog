@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import StarRating from "./StarRating";
 
 // The big cinematic banner at the top of the home page
 export default function FeaturedBanner({ title }) {
@@ -33,10 +32,11 @@ export default function FeaturedBanner({ title }) {
           <p className="mt-2 text-muted">{meta}</p>
 
           {title.tmdb_rating && (
-            <div className="mt-3 flex items-center gap-2 text-sm">
-              <StarRating value={title.tmdb_rating} max={10} />
-              <span>{title.tmdb_rating.toFixed(1)}/10 on TMDB</span>
-            </div>
+            <p className="mt-3 flex items-center gap-1.5 text-sm">
+              <span className="text-lg leading-none text-gold">★</span>
+              <strong>{title.tmdb_rating.toFixed(1)}</strong>
+              <span className="text-muted">/10 on TMDB</span>
+            </p>
           )}
 
           <p className="mt-4 line-clamp-3 max-w-xl leading-7">{title.overview}</p>

@@ -13,6 +13,18 @@ const THIS_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: THIS_YEAR - 1999 }, (_, i) => String(THIS_YEAR - i));
 const DECADES = ["1990s", "1980s", "1970s", "1960s", "1950s", "1940s", "1930s", "1920s"];
 
+// Names shown on the filter chips
+const SORT_NAMES = {
+  popular: "Most logged",
+  rating: "Highest rated",
+  lowest: "Lowest rated",
+  "hidden-gems": "Hidden gems",
+  pinoy: "Pelikulang Pinoy",
+  newest: "Newest",
+  oldest: "Oldest",
+  title: "Title A to Z"
+};
+
 // These two sorts load a whole list from TMDB instead of our own catalog
 const COLLECTIONS = ["pinoy", "hidden-gems"];
 
@@ -25,7 +37,8 @@ function Filter({ label, value, onChange, children }) {
       aria-label={label}
       className="w-36 border-b border-line bg-transparent py-1 text-sm outline-none focus:border-lavender"
     >
-      <option value="">{label}</option>
+      {/* The name shows while nothing is picked, but it is not an option you can choose */}
+      <option value="" disabled hidden>{label}</option>
       {children}
     </select>
   );
@@ -77,6 +90,16 @@ export default function BrowsePage() {
     setSearchParams(next);
   }
 
+  // The filters in use, shown as chips you can remove one by one
+  const active = [
+    q && { key: "q", label: `"${q}"` },
+    genre && { key: "genre", label: genre },
+    year && { key: "year", label: year },
+    rating && { key: "rating", label: `${rating}+ stars` },
+    type && { key: "type", label: type === "film" ? "Films" : "Series" },
+    sort && { key: "sort", label: SORT_NAMES[sort] || sort }
+  ].filter(Boolean);
+
   return (
     <div className="page">
       <div className="flex items-baseline gap-3">
@@ -123,17 +146,17 @@ export default function BrowsePage() {
         </p>
       )}
 
-      {(q || genre || year || rating || type) && (
-        <div className="mt-4 flex items-center gap-3 border-b border-line pb-4">
-          {q && (
-            <span className="flex items-center gap-1 rounded-full bg-navy px-3 py-1 text-xs">
-              "{q}"
-              <button type="button" onClick={() => setParam("q", "")} aria-label="Remove search">
+      {active.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-line pb-4">
+          {active.map((chip) => (
+            <span key={chip.key} className="flex items-center gap-1 rounded-full bg-navy px-3 py-1 text-xs">
+              {chip.label}
+              <button type="button" onClick={() => setParam(chip.key, "")} aria-label={`Remove ${chip.label}`}>
                 <Icon name="x" size={12} />
               </button>
             </span>
-          )}
-          <button type="button" onClick={() => setSearchParams({})} className="btn-text">
+          ))}
+          <button type="button" onClick={() => setSearchParams({})} className="btn-text ml-2">
             Clear all
           </button>
         </div>

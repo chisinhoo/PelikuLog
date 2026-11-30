@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthShell from "../components/AuthShell";
+import PasswordInput from "../components/PasswordInput";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../services/api";
+
+// Shared sizes for the Log in and Create account forms
+const LABEL = "mb-1.5 block text-[13px] font-medium";
+const FIELD = "h-11 text-[15px]";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -34,10 +39,10 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthShell title="Log in">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <AuthShell title="Welcome back." subtitle="Log in to continue your film and series journey.">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label className="label" htmlFor="email">Email</label>
+          <label className={LABEL} htmlFor="email">Email</label>
           <input
             id="email"
             name="email"
@@ -45,32 +50,31 @@ export default function LoginPage() {
             value={form.email}
             onChange={handleChange}
             required
-            className="input"
+            className={`input ${FIELD}`}
           />
         </div>
 
         <div>
-          <label className="label" htmlFor="password">Password</label>
-          <input
+          <label className={LABEL} htmlFor="password">Password</label>
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             value={form.password}
             onChange={handleChange}
             required
-            className="input"
+            className={FIELD}
           />
         </div>
 
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
-        <button type="submit" disabled={saving} className="btn-primary w-full">
+        <button type="submit" disabled={saving} className="btn-primary h-11 w-full text-[15px] font-semibold">
           {saving ? "Logging in..." : "Log in"}
         </button>
 
-        <p className="text-sm text-muted">
+        <p className="text-center text-[13px] text-muted">
           New to PelikuLog?{" "}
-          <Link to="/register" className="text-snow underline">Create an account</Link>
+          <Link to="/register" className="font-semibold text-snow hover:underline">Create an account</Link>
         </p>
       </form>
     </AuthShell>

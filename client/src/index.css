@@ -201,3 +201,116 @@ select option {
 .admin-content .text-5xl {
   font-size: 2rem;
 }
+
+/* ---------- V2: log in posters, home rows and title backdrop ---------- */
+
+/* Poster columns that slowly move on the log in page */
+.poster-column {
+  animation: poster-up 90s linear infinite;
+}
+
+.poster-column-down {
+  animation-name: poster-down;
+}
+
+@keyframes poster-up {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+
+@keyframes poster-down {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-column {
+    animation: none;
+  }
+}
+
+/* Soft fade from the form side into the posters (no hard line) */
+.fade-into-form {
+  background: linear-gradient(
+    to left,
+    var(--color-night) 0%,
+    color-mix(in srgb, var(--color-night) 75%, transparent) 18%,
+    transparent 45%
+  ),
+  linear-gradient(to bottom, color-mix(in srgb, var(--color-night) 70%, transparent), transparent 15%, transparent 85%, color-mix(in srgb, var(--color-night) 70%, transparent));
+}
+
+/* Hides the scrollbar of the home page rows */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The round < and > buttons of the home page rows */
+.carousel-btn {
+  position: absolute;
+  top: 38%;
+  z-index: 10;
+  display: flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-raised);
+  color: var(--color-snow);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  transform: translateY(-50%);
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.carousel-btn:hover {
+  background: var(--color-garnet);
+}
+
+.carousel-btn:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Darkens the left side of the Featured of the Day banner so the text is readable */
+.featured-shade {
+  background: linear-gradient(
+    to right,
+    var(--color-night) 0%,
+    color-mix(in srgb, var(--color-night) 85%, transparent) 35%,
+    transparent 75%
+  ),
+  linear-gradient(to top, color-mix(in srgb, var(--color-night) 80%, transparent), transparent 50%);
+}
+
+/* The wide picture at the top of a title page, faded on the left, right and bottom */
+.backdrop-wrap {
+  position: relative;
+  height: 560px;
+  max-width: 1440px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.backdrop-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    var(--color-night) 0%,
+    transparent 25%,
+    transparent 75%,
+    var(--color-night) 100%
+  ),
+  linear-gradient(
+    to top,
+    var(--color-night) 0%,
+    color-mix(in srgb, var(--color-night) 55%, transparent) 40%,
+    transparent 75%
+  );
+}

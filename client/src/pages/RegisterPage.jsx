@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthShell from "../components/AuthShell";
+import PasswordInput from "../components/PasswordInput";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../services/api";
+
+// Shared sizes for the Log in and Create account forms
+const LABEL = "mb-1.5 block text-[13px] font-medium";
+const FIELD = "h-11 text-[15px]";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -48,22 +53,22 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthShell title="Create account">
+    <AuthShell title="Create account" subtitle="Start logging the films and series you watch.">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="label" htmlFor="username">Username</label>
+          <label className={LABEL} htmlFor="username">Username</label>
           <input
             id="username"
             name="username"
             value={form.username}
             onChange={handleChange}
             required
-            className="input"
+            className={`input ${FIELD}`}
           />
         </div>
 
         <div>
-          <label className="label" htmlFor="email">Email</label>
+          <label className={LABEL} htmlFor="email">Email</label>
           <input
             id="email"
             name="email"
@@ -71,51 +76,50 @@ export default function RegisterPage() {
             value={form.email}
             onChange={handleChange}
             required
-            className="input"
+            className={`input ${FIELD}`}
           />
         </div>
 
         <div>
-          <label className="label" htmlFor="password">Password</label>
-          <input
+          <label className={LABEL} htmlFor="password">Password</label>
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             minLength={8}
             value={form.password}
             onChange={handleChange}
             required
-            className="input"
+            className={FIELD}
           />
+          <p className="mt-1.5 text-xs text-muted">At least 8 characters.</p>
         </div>
 
         <div>
-          <label className="label" htmlFor="confirm">Confirm password</label>
-          <input
+          <label className={LABEL} htmlFor="confirm">Confirm password</label>
+          <PasswordInput
             id="confirm"
             name="confirm"
-            type="password"
             value={form.confirm}
             onChange={handleChange}
             required
-            className={`input ${passwordsMismatch ? "input-error" : ""}`}
+            className={`${FIELD} ${passwordsMismatch ? "input-error" : ""}`}
           />
           {passwordsMismatch && (
-            <p className="mt-1 text-sm text-danger">
+            <p className="mt-1.5 text-xs text-danger">
               Passwords don't match. Check both fields and try again.
             </p>
           )}
         </div>
 
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
-        <button type="submit" disabled={saving} className="btn-primary w-full">
+        <button type="submit" disabled={saving} className="btn-primary mt-1 h-11 w-full text-[15px] font-semibold">
           {saving ? "Creating account..." : "Create account"}
         </button>
 
-        <p className="text-sm text-muted">
+        <p className="text-center text-[13px] text-muted">
           Already have an account?{" "}
-          <Link to="/login" className="text-snow underline">Log in</Link>
+          <Link to="/login" className="font-semibold text-snow hover:underline">Log in</Link>
         </p>
       </form>
     </AuthShell>

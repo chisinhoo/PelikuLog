@@ -17,7 +17,22 @@ export default function Footer() {
 
           <div className="text-right text-xs leading-6 text-muted">
             <p>&copy; {new Date().getFullYear()} PelikuLog</p>
-            <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+
+            {/* TMDB attribution: smaller than the PelikuLog logo, as TMDB asks */}
+            <div className="mt-4 flex flex-col items-end gap-2">
+              <a
+                href="https://www.themoviedb.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="The Movie Database (TMDB)"
+              >
+                <img src="/tmdb-logo.svg" alt="TMDB" className="h-3 w-auto" />
+              </a>
+              <p className="leading-5">Movie and TV data and artwork powered by TMDB.</p>
+              <p className="whitespace-nowrap text-[11px] leading-5 text-muted/70">
+                This product uses the TMDB API but is not endorsed or certified by TMDB.
+              </p>
+            </div>
           </div>
         </div>
       </div>

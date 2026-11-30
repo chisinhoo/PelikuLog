@@ -1,5 +1,0 @@
-{
-  // Tailwind v4 uses @theme, @apply and similar at-rules that VS Code's
-  // built-in CSS linter doesn't recognize, so it flags them as warnings.
-  "css.lint.unknownAtRules": "ignore"
-}

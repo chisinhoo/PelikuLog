@@ -1,12 +1,22 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import Avatar from "../components/Avatar";
 import StarRating from "../components/StarRating";
 import StatusBadge from "../components/StatusBadge";
 import LogModal from "../components/LogModal";
-import { formatRuntime } from "../utils/format";
 import TitleReviews from "../components/TitleReviews";
+import Toast from "../components/Toast";
+import { formatDate, formatRuntime } from "../utils/format";
+
+const TABS = ["Cast", "Crew", "Details", "Genres"];
+
+// Friendlier names for some TMDB crew jobs
+const JOB_NAMES = {
+  "Original Music Composer": "Composer",
+  "Director of Photography": "Cinematography"
+};
 
 export default function TitlePage() {
   const { id } = useParams();
@@ -14,10 +24,13 @@ export default function TitlePage() {
   const navigate = useNavigate();
 
   const [title, setTitle] = useState(null);
+  const [details, setDetails] = useState(null);
   const [entry, setEntry] = useState(null);
+  const [tab, setTab] = useState("Cast");
+  const [showAllCast, setShowAllCast] = useState(false);
   const [showLog, setShowLog] = useState(false);
+  const [toast, setToast] = useState(null);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
   async function loadTitle() {
     try {
@@ -34,8 +47,20 @@ export default function TitlePage() {
     setEntry(response.data);
   }
 
+  // Title and TMDB details load when the page opens
   useEffect(() => {
+    setDetails(null);
+    setTab("Cast");
+    setShowAllCast(false);
     loadTitle();
+    api.get(`/titles/${id}/details`)
+      .then((response) => setDetails(response.data))
+      .catch(() => setDetails(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // Your diary entry loads again when you log in or out
+  useEffect(() => {
     loadEntry().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user]);
@@ -54,83 +79,251 @@ export default function TitlePage() {
 
     try {
       await api.post("/diary", { title_id: Number(id), status: "plan" });
-      setMessage("Added to your watchlist.");
+      setToast({ text: `${title.title} was added to your watchlist.` });
       await loadEntry();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to add to watchlist."));
+      setToast({ text: errorMessage(err, "Unable to add to watchlist."), error: true });
     }
   }
 
-  async function handleLogSaved() {
+  async function removeFromWatchlist() {
+    try {
+      await api.delete(`/diary/${entry.id}`);
+      setEntry(null);
+      setToast({ text: `${title.title} was removed from your watchlist.` });
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to remove from watchlist."), error: true });
+    }
+  }
+
+  async function handleLogSaved(message) {
     setShowLog(false);
-    setMessage("Diary updated.");
+    setToast({ text: message });
     await loadEntry();
   }
 
   if (error) return <p className="page text-danger">{error}</p>;
   if (!title) return <p className="page text-muted">Loading...</p>;
 
-  const meta = [
-    title.year,
-    title.type === "series" ? "Series" : null,
-    title.genres,
-    formatRuntime(title.runtime, title.type)
-  ].filter(Boolean).join(", ");
+  const backdrop = details && details.backdrop_url;
+  const runtime = formatRuntime((details && details.runtime) || title.runtime, title.type);
+  const genres = details && details.genres.length > 0
+    ? details.genres
+    : (title.genres ? title.genres.split(",").map((genre) => genre.trim()) : []);
+  const cast = details ? details.cast : [];
+  const shownCast = showAllCast ? cast : cast.slice(0, 12);
+  const onWatchlist = entry && entry.status === "plan";
 
   return (
-    <div className="page">
-      <div className="grid grid-cols-[300px_1fr] gap-10">
-        <img
-          src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
-          alt={title.title}
-          className="aspect-[2/3] w-full rounded object-cover"
-        />
+    <div>
+      {/* BACKDROP, faded on the left, right and bottom */}
+      {backdrop && (
+        <div className="backdrop-wrap">
+          <img src={backdrop} alt="" className="h-full w-full object-cover object-top" />
+          <div className="backdrop-fade" />
+        </div>
+      )}
 
-        <section>
-          <h1 className="heading">{title.title}</h1>
-          <p className="mt-2 text-muted">{meta}</p>
-
-          <div className="mt-3 flex items-center gap-2 text-sm">
-            <StarRating value={title.avg_rating} />
-            {title.avg_rating ? (
-              <span className="text-muted">
-                <strong className="text-snow">{Number(title.avg_rating).toFixed(1)}</strong>{" "}
-                from {title.review_count} ratings
-              </span>
-            ) : (
-              <span className="text-muted">No ratings yet</span>
-            )}
+      <div className={`page ${backdrop ? "relative -mt-72" : ""}`}>
+        <div className="grid grid-cols-[250px_minmax(0,1fr)_260px] gap-10">
+          {/* POSTER */}
+          <div>
+            <img
+              src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
+              alt={title.title}
+              className="aspect-[2/3] w-full rounded-lg object-cover shadow-2xl ring-1 ring-line"
+            />
+            <p className="mt-3 text-center text-sm text-muted">
+              {title.log_count} logs, {title.review_count} reviews
+            </p>
           </div>
 
-          <p className="mt-5 max-w-2xl leading-7">{title.overview}</p>
+          {/* TITLE, DIRECTOR, OVERVIEW AND TABS */}
+          <section className={backdrop ? "pt-24" : ""}>
+            <h1 className="font-display text-5xl font-semibold leading-tight">{title.title}</h1>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => requireLogin() && setShowLog(true)}
-              className="btn-primary"
-            >
-              {entry ? "Edit log" : "Log film"}
-            </button>
+            <p className="mt-3 text-lg text-muted">
+              <span className="text-snow">{title.year}</span>
+              {details && details.directors.length > 0 && (
+                <>
+                  <span className="mx-3">|</span>
+                  {details.directed_label}{" "}
+                  <span className="text-snow">{details.directors.join(", ")}</span>
+                </>
+              )}
+            </p>
 
-            {!entry && (
-              <button type="button" onClick={addToWatchlist} className="btn-secondary">
-                Add to watchlist
-              </button>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+              <span>{title.type === "series" ? "Series" : "Film"}</span>
+              {runtime && <span>{runtime}</span>}
+              {genres.length > 0 && <span>{genres.slice(0, 3).join(", ")}</span>}
+            </div>
+
+            {details && details.tagline && (
+              <p className="mt-6 font-display text-lg italic text-muted">{details.tagline}</p>
             )}
 
-            {entry && (
-              <span className="flex items-center gap-2 text-sm text-muted">
-                In your diary: <StatusBadge status={entry.status} />
-              </span>
-            )}
-          </div>
+            <p className="mt-3 max-w-2xl text-lg leading-8">{title.overview}</p>
 
-          {message && <p className="mt-3 text-sm text-lavender">{message}</p>}
-        </section>
+            {/* TABS */}
+            <div className="mt-10 flex gap-6 border-b border-line text-sm">
+              {TABS.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setTab(name)}
+                  className={`-mb-px border-b-2 pb-2 font-medium ${
+                    tab === name ? "border-garnet text-snow" : "border-transparent text-muted hover:text-snow"
+                  }`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-6">
+              {tab === "Cast" && (
+                cast.length === 0 ? (
+                  <p className="text-sm text-muted">No cast information for this title.</p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-4 gap-x-4 gap-y-6">
+                      {shownCast.map((person, index) => (
+                        <div key={`${person.name}-${index}`} className="flex items-center gap-3">
+                          {person.photo ? (
+                            <img src={person.photo} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-line" />
+                          ) : (
+                            <Avatar name={person.name} size="h-14 w-14 text-lg" />
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{person.name}</p>
+                            <p className="truncate text-xs text-muted">{person.character}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {cast.length > 12 && (
+                      <button type="button" onClick={() => setShowAllCast(!showAllCast)} className="link mt-5">
+                        {showAllCast ? "Show less" : `Show all ${cast.length} cast`}
+                      </button>
+                    )}
+                  </>
+                )
+              )}
+
+              {tab === "Crew" && (
+                !details || details.crew.length === 0 ? (
+                  <p className="text-sm text-muted">No crew information for this title.</p>
+                ) : (
+                  <dl className="divide-y divide-line">
+                    {details.crew.map((group) => (
+                      <div key={group.job} className="grid grid-cols-[180px_1fr] gap-4 py-3 text-sm">
+                        <dt className="text-muted">{JOB_NAMES[group.job] || group.job}</dt>
+                        <dd className="flex flex-wrap gap-2">
+                          {group.names.map((name) => (
+                            <span key={name} className="rounded-md bg-raised px-2.5 py-1">{name}</span>
+                          ))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )
+              )}
+
+              {tab === "Details" && (
+                <dl className="divide-y divide-line">
+                  {runtime && (
+                    <div className="grid grid-cols-[180px_1fr] gap-4 py-3 text-sm">
+                      <dt className="text-muted">Runtime</dt>
+                      <dd>{runtime}</dd>
+                    </div>
+                  )}
+                  {(details ? details.facts : []).map((fact) => (
+                    <div key={fact.label} className="grid grid-cols-[180px_1fr] gap-4 py-3 text-sm">
+                      <dt className="text-muted">{fact.label}</dt>
+                      <dd>{fact.label === "Release date" ? formatDate(fact.value) : fact.value}</dd>
+                    </div>
+                  ))}
+                  {!details && !runtime && (
+                    <p className="py-3 text-sm text-muted">No extra details for this title.</p>
+                  )}
+                </dl>
+              )}
+
+              {tab === "Genres" && (
+                genres.length === 0 ? (
+                  <p className="text-sm text-muted">No genres for this title.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {genres.map((genre) => (
+                      <Link
+                        key={genre}
+                        to={`/browse?genre=${encodeURIComponent(genre)}`}
+                        className="rounded-full border border-line px-4 py-1.5 text-sm hover:border-lavender hover:text-lavender"
+                      >
+                        {genre}
+                      </Link>
+                    ))}
+                  </div>
+                )
+              )}
+            </div>
+          </section>
+
+          {/* ACTION PANEL */}
+          <aside className={backdrop ? "pt-24" : ""}>
+            <div className="rounded-xl border border-line bg-surface p-5">
+              <p className="text-xs text-muted">PelikuLog rating</p>
+              <div className="mt-1 flex items-center gap-2">
+                <StarRating value={title.avg_rating} />
+                <span className="text-sm">
+                  {title.avg_rating ? Number(title.avg_rating).toFixed(1) : "No ratings yet"}
+                </span>
+              </div>
+
+              {details && details.tmdb_rating && (
+                <>
+                  <p className="mt-4 text-xs text-muted">TMDB rating</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <StarRating value={details.tmdb_rating} />
+                    <span className="text-sm">{details.tmdb_rating.toFixed(1)}</span>
+                  </div>
+                </>
+              )}
+
+              <div className="mt-5 space-y-3 border-t border-line pt-5">
+                {entry && !onWatchlist && (
+                  <p className="flex items-center gap-2 text-sm text-muted">
+                    In your diary: <StatusBadge status={entry.status} />
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => requireLogin() && setShowLog(true)}
+                  className="btn-primary w-full"
+                >
+                  {entry && !onWatchlist ? "Edit log" : "Log film"}
+                </button>
+
+                {!entry && (
+                  <button type="button" onClick={addToWatchlist} className="btn-secondary w-full">
+                    Add to watchlist
+                  </button>
+                )}
+
+                {onWatchlist && (
+                  <button type="button" onClick={removeFromWatchlist} className="btn-secondary w-full">
+                    Remove from watchlist
+                  </button>
+                )}
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <TitleReviews titleId={title.id} onChange={loadTitle} />
       </div>
-
-      <TitleReviews titleId={title.id} onChange={loadTitle} />
 
       {showLog && (
         <LogModal
@@ -141,6 +334,8 @@ export default function TitlePage() {
           onSaved={handleLogSaved}
         />
       )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

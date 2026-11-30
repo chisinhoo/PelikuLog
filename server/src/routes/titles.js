@@ -85,6 +85,24 @@ async function titlesFor(items, mediaType) {
 
 /* ---------- CATALOG ---------- */
 
+// Searches TMDB and saves the matches, so titles we don't have yet show up.
+// Each search is remembered for 6 hours. Without TMDB, we just search our own catalog.
+async function addFromTmdb(query) {
+  try {
+    await remember(`search-${query.toLowerCase()}`, 6, async () => {
+      const data = await tmdb("search/multi", { query });
+      const items = (data.results || [])
+        .filter((item) => ["movie", "tv"].includes(item.media_type) && item.poster_path)
+        .slice(0, 10);
+
+      await saveItems(items);
+      return true;
+    });
+  } catch (error) {
+    console.error("TMDB search skipped:", error.message);
+  }
+}
+
 // GET: Load titles with search, filters, sorting and pages
 // Example: /api/titles?q=dune&genre=Sci-Fi&type=film&year=2024&sort=rating&page=1
 // (year can also be a decade, like year=1990s)
@@ -93,6 +111,11 @@ router.get("/", async (req, res) => {
     const { q, genre, type, year, rating, period, sort = "popular" } = req.query;
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 18));
+
+    // Not in our catalog yet? Ask TMDB first and save what it finds
+    if (q && q.trim().length >= 2 && page === 1) {
+      await addFromTmdb(q.trim());
+    }
 
     let where = " WHERE 1 = 1";
     const params = [];

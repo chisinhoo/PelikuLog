@@ -21,6 +21,7 @@ export default function Navbar() {
   function handleSearch(event) {
     event.preventDefault();
     navigate(`/browse?q=${encodeURIComponent(search.trim())}`);
+    setSearch("");
   }
 
   function handleLogout() {
@@ -66,6 +67,7 @@ export default function Navbar() {
                   onClick={() => setMenuOpen(false)}
                 >
                   <p className="px-4 pb-2 text-xs text-muted">@{user.username}</p>
+                  <Link to="/" className="block px-4 py-2 hover:bg-raised">Home</Link>
                   <Link to="/profile" className="block px-4 py-2 hover:bg-raised">Profile</Link>
                   <Link to="/diary" className="block px-4 py-2 hover:bg-raised">Diary</Link>
                   <Link to="/watchlist" className="block px-4 py-2 hover:bg-raised">Watchlist</Link>

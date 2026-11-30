@@ -132,9 +132,6 @@ export default function TitlePage() {
               alt={title.title}
               className="aspect-[2/3] w-full rounded-lg object-cover shadow-2xl ring-1 ring-line"
             />
-            <p className="mt-3 text-center text-sm text-muted">
-              {title.log_count} logs, {title.review_count} reviews
-            </p>
           </div>
 
           {/* TITLE: spans the middle and right columns,
@@ -290,6 +287,11 @@ export default function TitlePage() {
                   </div>
                 </>
               )}
+
+              <div className="mt-4 flex gap-6 text-sm">
+                <p><strong>{title.log_count}</strong> <span className="text-muted">logs</span></p>
+                <p><strong>{title.review_count}</strong> <span className="text-muted">reviews</span></p>
+              </div>
 
               <div className="mt-5 space-y-3 border-t border-line pt-5">
                 {entry && !onWatchlist && (

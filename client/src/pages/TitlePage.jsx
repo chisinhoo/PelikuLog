@@ -123,7 +123,7 @@ export default function TitlePage() {
         </div>
       )}
 
-      <div className={`page ${backdrop ? "relative -mt-72" : ""}`}>
+      <div className={`page ${backdrop ? "relative -mt-44" : ""}`}>
         <div className="grid grid-cols-[250px_minmax(0,1fr)_260px] gap-10">
           {/* POSTER */}
           <div>
@@ -138,7 +138,7 @@ export default function TitlePage() {
           </div>
 
           {/* TITLE, DIRECTOR, OVERVIEW AND TABS */}
-          <section className={backdrop ? "pt-24" : ""}>
+          <section>
             <h1 className="font-display text-5xl font-semibold leading-tight">{title.title}</h1>
 
             <p className="mt-3 text-lg text-muted">
@@ -265,7 +265,7 @@ export default function TitlePage() {
           </section>
 
           {/* ACTION PANEL */}
-          <aside className={backdrop ? "pt-24" : ""}>
+          <aside>
             <div className="rounded-xl border border-line bg-surface p-5">
               <p className="text-xs text-muted">PelikuLog rating</p>
               <div className="mt-1 flex items-center gap-2">

@@ -8,7 +8,10 @@ const GENRES = [
   "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama",
   "Family", "Fantasy", "Horror", "Music", "Mystery", "Romance", "Sci-Fi", "Thriller"
 ];
-const DECADES = [2020, 2010, 2000, 1990, 1980, 1970];
+// Every year from now back to 2000, then older decades
+const THIS_YEAR = new Date().getFullYear();
+const YEARS = Array.from({ length: THIS_YEAR - 1999 }, (_, i) => String(THIS_YEAR - i));
+const DECADES = ["1990s", "1980s", "1970s", "1960s", "1950s", "1940s", "1930s", "1920s"];
 
 // These two sorts load a whole list from TMDB instead of our own catalog
 const COLLECTIONS = ["pinoy", "hidden-gems"];
@@ -36,7 +39,7 @@ export default function BrowsePage() {
 
   const q = searchParams.get("q") || "";
   const genre = searchParams.get("genre") || "";
-  const decade = searchParams.get("decade") || "";
+  const year = searchParams.get("year") || "";
   const rating = searchParams.get("rating") || "";
   const type = searchParams.get("type") || "";
   const sort = searchParams.get("sort") || "";
@@ -48,14 +51,14 @@ export default function BrowsePage() {
     const request = COLLECTIONS.includes(sort)
       ? api.get(`/titles/collection/${sort}`, { params: { page } })
       : api.get("/titles", {
-          params: { q, genre, decade, rating, type, sort: sort || "popular", page }
+          params: { q, genre, year, rating, type, sort: sort || "popular", page }
         });
 
     request
       .then((response) => setResult(response.data))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [q, genre, decade, rating, type, sort, page]);
+  }, [q, genre, year, rating, type, sort, page]);
 
   // Changes one filter in the URL (and goes back to page 1)
   function setParam(key, value) {
@@ -86,8 +89,9 @@ export default function BrowsePage() {
           {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
         </Filter>
 
-        <Filter label="Year" value={decade} onChange={(v) => setParam("decade", v)}>
-          {DECADES.map((d) => <option key={d} value={d}>{d}s</option>)}
+        <Filter label="Year" value={year} onChange={(v) => setParam("year", v)}>
+          {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+          {DECADES.map((d) => <option key={d} value={d}>{d}</option>)}
         </Filter>
 
         <Filter label="Rating" value={rating} onChange={(v) => setParam("rating", v)}>
@@ -119,7 +123,7 @@ export default function BrowsePage() {
         </p>
       )}
 
-      {(q || genre || decade || rating || type) && (
+      {(q || genre || year || rating || type) && (
         <div className="mt-4 flex items-center gap-3 border-b border-line pb-4">
           {q && (
             <span className="flex items-center gap-1 rounded-full bg-navy px-3 py-1 text-xs">

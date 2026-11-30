@@ -76,10 +76,11 @@ async function titlesFor(items, mediaType) {
 /* ---------- CATALOG ---------- */
 
 // GET: Load titles with search, filters, sorting and pages
-// Example: /api/titles?q=dune&genre=Sci-Fi&type=film&decade=2020&sort=rating&page=1
+// Example: /api/titles?q=dune&genre=Sci-Fi&type=film&year=2024&sort=rating&page=1
+// (year can also be a decade, like year=1990s)
 router.get("/", async (req, res) => {
   try {
-    const { q, genre, type, decade, rating, sort = "popular" } = req.query;
+    const { q, genre, type, year, rating, sort = "popular" } = req.query;
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 18));
 
@@ -101,9 +102,14 @@ router.get("/", async (req, res) => {
       params.push(type);
     }
 
-    if (decade) {
+    if (/^\d{4}s$/.test(year || "")) {
+      // A decade, e.g. 1990s
       where += " AND t.year BETWEEN ? AND ?";
-      params.push(Number(decade), Number(decade) + 9);
+      params.push(Number(year.slice(0, 4)), Number(year.slice(0, 4)) + 9);
+    } else if (/^\d{4}$/.test(year || "")) {
+      // One year, e.g. 2024
+      where += " AND t.year = ?";
+      params.push(Number(year));
     }
 
     if (rating) {

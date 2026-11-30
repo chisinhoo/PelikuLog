@@ -9,13 +9,13 @@ import RecentReviews from "../components/RecentReviews";
 const TOP_ROWS = [
   { key: "popular-films", title: "Popular films this week", linkTo: "/browse?type=film", linkText: "Browse films" },
   { key: "popular-series", title: "Popular series this week", linkTo: "/browse?type=series", linkText: "Browse series" },
-  { key: "pinoy", title: "Pelikulang Pinoy", subtitle: "The highest rated Filipino films on TMDB." }
+  { key: "pinoy", title: "Pelikulang Pinoy", subtitle: "The highest rated Filipino films on TMDB.", linkTo: "/browse?sort=pinoy", linkText: "Browse Pelikulang Pinoy" }
 ];
 
 const BOTTOM_ROWS = [
   { key: "top-films", title: "Top rated films", linkTo: "/browse?type=film&sort=rating", linkText: "Browse top rated" },
   { key: "top-series", title: "Top rated series", linkTo: "/browse?type=series&sort=rating", linkText: "Browse top rated" },
-  { key: "hidden-gems", title: "Hidden gems", subtitle: "Highly rated films that not many people have found yet." }
+  { key: "hidden-gems", title: "Hidden gems", subtitle: "Highly rated films that not many people have found yet.", linkTo: "/browse?sort=hidden-gems", linkText: "Browse hidden gems" }
 ];
 
 export default function HomePage() {

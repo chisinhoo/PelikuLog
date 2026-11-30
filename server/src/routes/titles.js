@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
-const { saveTmdbItem } = require("../utils/tmdb");
+const { tmdb, image, typeOf, saveItems, GENRE_NAMES } = require("../utils/tmdb");
 
 // Average rating, review count and log count are worked out from other tables
 const TITLE_FIELDS = `
@@ -19,77 +19,56 @@ const SORTS = {
   title: "t.title ASC"
 };
 
-// TMDB lists we show on the home page
-const TMDB_LISTS = {
-  popular: "trending/all/week",
-  top_rated: "movie/top_rated"
-};
+/* ---------- TMDB HELPERS ---------- */
 
-// Remembers each list for 6 hours so we don't call TMDB on every visit
-const cache = {};
-const SIX_HOURS = 6 * 60 * 60 * 1000;
+// Remembers TMDB answers for a few hours so pages stay fast
+const cache = new Map();
 
-// GET: Popular this week or top rated, from TMDB
-// Example: /api/titles/tmdb/popular
-router.get("/tmdb/:list", async (req, res) => {
-  try {
-    const listName = req.params.list;
-    const path = TMDB_LISTS[listName];
+async function remember(key, hours, load) {
+  const saved = cache.get(key);
 
-    if (!path) {
-      return res.status(404).json({ message: "Unknown list." });
-    }
-
-    if (!process.env.TMDB_API_KEY) {
-      return res.status(400).json({ message: "Add TMDB_API_KEY to server/.env first." });
-    }
-
-    const saved = cache[listName];
-    if (saved && Date.now() - saved.time < SIX_HOURS) {
-      return res.json(saved.titles);
-    }
-
-    const response = await fetch(
-      `https://api.themoviedb.org/3/${path}?api_key=${process.env.TMDB_API_KEY}`
-    );
-
-    if (!response.ok) {
-      return res.status(502).json({ message: "TMDB did not respond." });
-    }
-
-    const data = await response.json();
-
-    // Keep films and series only (trending can include people)
-    const items = (data.results || [])
-      .filter((item) => item.media_type !== "person")
-      .slice(0, 6);
-
-    // Save any titles we don't have yet
-    for (const item of items) {
-      await saveTmdbItem(item, item.media_type || "movie");
-    }
-
-    const tmdbIds = items.map((item) => item.id);
-
-    if (tmdbIds.length === 0) {
-      return res.json([]);
-    }
-
-    // Load them from our database, in TMDB's order
-    const [titles] = await db.query(
-      `SELECT ${TITLE_FIELDS} FROM titles t
-       WHERE t.tmdb_id IN (?)
-       ORDER BY FIELD(t.tmdb_id, ?)`,
-      [tmdbIds, tmdbIds]
-    );
-
-    cache[listName] = { time: Date.now(), titles };
-    res.json(titles);
-  } catch (error) {
-    console.error("Error loading TMDB list:", error);
-    res.status(500).json({ message: "Failed to load list from TMDB" });
+  if (saved && Date.now() - saved.time < hours * 60 * 60 * 1000) {
+    return saved.value;
   }
-});
+
+  const value = await load();
+  cache.set(key, { time: Date.now(), value });
+  return value;
+}
+
+// TMDB rates out of 10, we rate out of 5: 8.4 -> 4.2
+function toFiveStars(voteAverage) {
+  return voteAverage ? Math.round(voteAverage * 5) / 10 : null;
+}
+
+// Saves TMDB results, then loads them from our database in TMDB's order.
+// Each title also gets its backdrop and TMDB rating.
+async function titlesFor(items, mediaType) {
+  if (items.length === 0) return [];
+
+  await saveItems(items, mediaType);
+
+  const pairs = items.map((item) => [item.id, typeOf(item.media_type || mediaType)]);
+  const [rows] = await db.query(
+    `SELECT ${TITLE_FIELDS} FROM titles t WHERE (t.tmdb_id, t.type) IN (?)`,
+    [pairs]
+  );
+
+  return items
+    .map((item) => {
+      const type = typeOf(item.media_type || mediaType);
+      const row = rows.find((r) => r.tmdb_id === item.id && r.type === type);
+
+      return row && {
+        ...row,
+        backdrop_url: image(item.backdrop_path, "w1280"),
+        tmdb_rating: toFiveStars(item.vote_average)
+      };
+    })
+    .filter(Boolean);
+}
+
+/* ---------- CATALOG ---------- */
 
 // GET: Load titles with search, filters, sorting and pages
 // Example: /api/titles?q=dune&genre=Sci-Fi&type=film&decade=2020&sort=rating&page=1
@@ -153,6 +132,113 @@ router.get("/", async (req, res) => {
   }
 });
 
+/* ---------- HOME PAGE (from TMDB) ---------- */
+
+const HOME_LISTS = {
+  "popular-films": { path: "trending/movie/week", media: "movie" },
+  "popular-series": { path: "trending/tv/week", media: "tv" },
+  "top-films": { path: "movie/top_rated", media: "movie" },
+  "top-series": { path: "tv/top_rated", media: "tv" },
+  // Highly rated films that not many people have rated yet
+  "hidden-gems": {
+    path: "discover/movie",
+    media: "movie",
+    params: { sort_by: "vote_average.desc", "vote_average.gte": 7.3, "vote_count.gte": 300, "vote_count.lte": 2500 }
+  },
+  // The highest rated films made in the Philippines
+  "pinoy": {
+    path: "discover/movie",
+    media: "movie",
+    params: { with_origin_country: "PH", sort_by: "vote_average.desc", "vote_count.gte": 15 }
+  }
+};
+
+// GET: One home page list, 10 titles. Example: /api/titles/home/popular-films
+router.get("/home/:list", async (req, res) => {
+  try {
+    const list = HOME_LISTS[req.params.list];
+
+    if (!list) {
+      return res.status(404).json({ message: "Unknown list." });
+    }
+
+    const titles = await remember(req.params.list, 6, async () => {
+      const data = await tmdb(list.path, list.params);
+      const items = (data.results || []).filter((item) => item.poster_path).slice(0, 10);
+      return titlesFor(items, list.media);
+    });
+
+    res.json(titles);
+  } catch (error) {
+    console.error("Error loading home list:", error);
+    res.status(500).json({ message: error.message || "Failed to load list" });
+  }
+});
+
+// GET: Featured of the Day (a different trending title every day)
+router.get("/featured", async (req, res) => {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+
+    const featured = await remember(`featured-${today}`, 24, async () => {
+      const data = await tmdb("trending/all/day");
+      const items = (data.results || [])
+        .filter((item) => ["movie", "tv"].includes(item.media_type) && item.backdrop_path && item.overview)
+        .slice(0, 10);
+
+      if (items.length === 0) return null;
+
+      const dayNumber = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+      const [title] = await titlesFor([items[dayNumber % items.length]]);
+      return title || null;
+    });
+
+    res.json(featured);
+  } catch (error) {
+    console.error("Error loading featured title:", error);
+    res.status(500).json({ message: error.message || "Failed to load featured title" });
+  }
+});
+
+// GET: Posters for the log in and create account pages
+// (popular, new and top rated films mixed together)
+router.get("/showcase", async (req, res) => {
+  try {
+    const posters = await remember("showcase", 6, async () => {
+      const lists = await Promise.all(
+        ["movie/popular", "movie/now_playing", "movie/top_rated"].map((path) => tmdb(path))
+      );
+
+      const seen = new Set();
+      const result = [];
+
+      for (let i = 0; i < 20; i++) {
+        for (const list of lists) {
+          const item = (list.results || [])[i];
+
+          if (item && item.poster_path && !seen.has(item.id)) {
+            seen.add(item.id);
+            result.push(image(item.poster_path, "w342"));
+          }
+        }
+      }
+
+      return result.slice(0, 32);
+    });
+
+    res.json(posters);
+  } catch (error) {
+    // No TMDB? Use posters we already have.
+    console.error("Error loading showcase:", error.message);
+    const [rows] = await db.query(
+      "SELECT poster_url FROM titles WHERE poster_url IS NOT NULL ORDER BY RAND() LIMIT 32"
+    );
+    res.json(rows.map((row) => row.poster_url));
+  }
+});
+
+/* ---------- ONE TITLE ---------- */
+
 // GET: Load one title
 router.get("/:id", async (req, res) => {
   try {
@@ -169,6 +255,77 @@ router.get("/:id", async (req, res) => {
   } catch (error) {
     console.error("Error loading title:", error);
     res.status(500).json({ message: "Failed to load title" });
+  }
+});
+
+// Crew jobs shown on the title page, in this order
+const CREW_JOBS = [
+  "Director", "Screenplay", "Writer", "Story", "Novel", "Producer", "Executive Producer",
+  "Original Music Composer", "Director of Photography", "Editor", "Casting"
+];
+
+// GET: Backdrop, director, cast, crew and details from TMDB for the title page
+router.get("/:id/details", async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      "SELECT id, tmdb_id, type FROM titles WHERE id = ?",
+      [Number(req.params.id)]
+    );
+    const title = rows[0];
+
+    if (!title) {
+      return res.status(404).json({ message: "Title not found." });
+    }
+
+    // Titles added by hand have no TMDB details
+    if (!title.tmdb_id) {
+      return res.json(null);
+    }
+
+    const media = title.type === "series" ? "tv" : "movie";
+
+    const details = await remember(`details-${media}-${title.tmdb_id}`, 24, async () => {
+      const d = await tmdb(`${media}/${title.tmdb_id}`, { append_to_response: "credits" });
+      const crew = (d.credits && d.credits.crew) || [];
+      const cast = (d.credits && d.credits.cast) || [];
+      const namesFor = (job) => [...new Set(crew.filter((p) => p.job === job).map((p) => p.name))];
+
+      return {
+        backdrop_url: image(d.backdrop_path, "w1280"),
+        tagline: d.tagline || null,
+        directed_label: media === "tv" ? "Created by" : "Directed by",
+        directors: media === "tv" ? (d.created_by || []).map((p) => p.name) : namesFor("Director"),
+        runtime: d.runtime || (d.episode_run_time || [])[0] || null,
+        tmdb_rating: toFiveStars(d.vote_average),
+        genres: [...new Set((d.genres || [])
+          .flatMap((g) => (GENRE_NAMES[g.name] || g.name).split(", ")))],
+        cast: cast.slice(0, 24).map((p) => ({
+          name: p.name,
+          character: p.character || (p.roles && p.roles[0] && p.roles[0].character) || "",
+          photo: image(p.profile_path, "w185")
+        })),
+        crew: CREW_JOBS
+          .map((job) => ({ job, names: namesFor(job) }))
+          .filter((group) => group.names.length > 0),
+        facts: [
+          ["Release date", d.release_date || d.first_air_date],
+          ["Status", d.status],
+          ["Seasons", d.number_of_seasons],
+          ["Episodes", d.number_of_episodes],
+          ["Country", (d.production_countries || []).map((c) => c.name).join(", ")],
+          ["Language", (d.spoken_languages || []).map((l) => l.english_name).join(", ")],
+          ["Studio", (d.production_companies || []).slice(0, 3).map((c) => c.name).join(", ")],
+          ["Network", (d.networks || []).map((n) => n.name).join(", ")]
+        ]
+          .filter(([, value]) => value)
+          .map(([label, value]) => ({ label, value: String(value) }))
+      };
+    });
+
+    res.json(details);
+  } catch (error) {
+    console.error("Error loading title details:", error);
+    res.status(500).json({ message: error.message || "Failed to load details" });
   }
 });
 

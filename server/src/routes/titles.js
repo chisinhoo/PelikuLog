@@ -113,7 +113,7 @@ router.get("/", async (req, res) => {
     }
 
     if (rating) {
-      where += " AND (SELECT AVG(r.rating) FROM reviews r WHERE r.title_id = t.id) >= ?";
+      where += ` AND (${SCORE_SQL}) >= ?`;
       params.push(Number(rating));
     }
 

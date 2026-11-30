@@ -13,6 +13,14 @@ const THIS_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: THIS_YEAR - 1999 }, (_, i) => String(THIS_YEAR - i));
 const DECADES = ["1990s", "1980s", "1970s", "1960s", "1950s", "1940s", "1930s", "1920s"];
 
+// Every star rating, from 5 down to half a star
+const RATINGS = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5];
+
+function ratingName(stars) {
+  if (stars === 5) return "5 stars";
+  return `${stars} ${stars === 1 ? "star" : "stars"} and up`;
+}
+
 // Names shown on the filter chips
 const SORT_NAMES = {
   popular: "Most logged",
@@ -95,7 +103,7 @@ export default function BrowsePage() {
     q && { key: "q", label: `"${q}"` },
     genre && { key: "genre", label: genre },
     year && { key: "year", label: year },
-    rating && { key: "rating", label: `${rating}+ stars` },
+    rating && { key: "rating", label: ratingName(Number(rating)) },
     type && { key: "type", label: type === "film" ? "Films" : "Series" },
     sort && { key: "sort", label: SORT_NAMES[sort] || sort }
   ].filter(Boolean);
@@ -118,9 +126,7 @@ export default function BrowsePage() {
         </Filter>
 
         <Filter label="Rating" value={rating} onChange={(v) => setParam("rating", v)}>
-          <option value="4">4 stars and up</option>
-          <option value="3">3 stars and up</option>
-          <option value="2">2 stars and up</option>
+          {RATINGS.map((stars) => <option key={stars} value={stars}>{ratingName(stars)}</option>)}
         </Filter>
 
         <Filter label="Type" value={type} onChange={(v) => setParam("type", v)}>

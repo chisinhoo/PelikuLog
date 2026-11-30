@@ -6,8 +6,8 @@ import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../services/api";
 
 // Shared sizes for the Log in and Create account forms
-const LABEL = "mb-1.5 block text-[13px] font-medium";
-const FIELD = "h-11 text-[15px]";
+const LABEL = "mb-1.5 block text-[12.5px] font-medium";
+const FIELD = "h-11 text-[14px]";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -91,7 +91,7 @@ export default function RegisterPage() {
             required
             className={FIELD}
           />
-          <p className="mt-1.5 text-xs text-muted">At least 8 characters.</p>
+          <p className="mt-1.5 text-[11.5px] text-muted">At least 8 characters.</p>
         </div>
 
         <div>
@@ -105,7 +105,7 @@ export default function RegisterPage() {
             className={`${FIELD} ${passwordsMismatch ? "input-error" : ""}`}
           />
           {passwordsMismatch && (
-            <p className="mt-1.5 text-xs text-danger">
+            <p className="mt-1.5 text-[11.5px] text-danger">
               Passwords don't match. Check both fields and try again.
             </p>
           )}
@@ -113,11 +113,11 @@ export default function RegisterPage() {
 
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
-        <button type="submit" disabled={saving} className="btn-primary mt-1 h-11 w-full text-[15px] font-semibold">
+        <button type="submit" disabled={saving} className="btn-primary mt-1 h-11 w-full text-[14px] font-semibold">
           {saving ? "Creating account..." : "Create account"}
         </button>
 
-        <p className="text-center text-[13px] text-muted">
+        <p className="text-center text-[12.5px] text-muted">
           Already have an account?{" "}
           <Link to="/login" className="font-semibold text-snow hover:underline">Log in</Link>
         </p>

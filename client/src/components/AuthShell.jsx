@@ -51,26 +51,26 @@ export default function AuthShell({ title, subtitle, children }) {
         <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col">
           {/* Branding */}
           <header>
-            <Link to="/" className="inline-flex items-center gap-3.5">
-              <img src="/pelikulog-mark.svg" alt="" className="h-11 w-11" />
-              <span className="font-display text-[28px] font-semibold leading-none lg:text-[32px]">
+            <Link to="/" className="inline-flex items-center gap-4">
+              <img src="/pelikulog-mark.svg" alt="" className="h-14 w-14" />
+              <span className="font-display text-[34px] font-semibold leading-none lg:text-[42px]">
                 Peliku<span className="text-gold">Log</span>
               </span>
             </Link>
-            <p className="mt-3 text-[15px] font-medium text-muted">
+            <p className="mt-3 text-[14px] font-medium text-muted">
               Keep a diary of everything you watch.
             </p>
           </header>
 
           {/* Heading and form, centered in the space that is left */}
           <main className="flex flex-1 flex-col justify-center py-8">
-            <h1 className="font-display text-[30px] font-semibold leading-tight lg:text-[36px]">{title}</h1>
-            {subtitle && <p className="mt-2 text-[15px] leading-6 text-muted">{subtitle}</p>}
+            <h1 className="font-display text-[26px] font-semibold leading-tight lg:text-[30px]">{title}</h1>
+            {subtitle && <p className="mt-1.5 text-[14px] leading-6 text-muted">{subtitle}</p>}
             <div className="mt-7">{children}</div>
           </main>
 
           {/* TMDB notice (required) */}
-          <p className="text-[11px] leading-5 text-muted/70">
+          <p className="text-[10.5px] leading-5 text-muted/70">
             Posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
           </p>
         </div>

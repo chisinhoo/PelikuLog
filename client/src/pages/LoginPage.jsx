@@ -6,8 +6,8 @@ import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../services/api";
 
 // Shared sizes for the Log in and Create account forms
-const LABEL = "mb-1.5 block text-[13px] font-medium";
-const FIELD = "h-11 text-[15px]";
+const LABEL = "mb-1.5 block text-[12.5px] font-medium";
+const FIELD = "h-11 text-[14px]";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -68,11 +68,11 @@ export default function LoginPage() {
 
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
-        <button type="submit" disabled={saving} className="btn-primary h-11 w-full text-[15px] font-semibold">
+        <button type="submit" disabled={saving} className="btn-primary h-11 w-full text-[14px] font-semibold">
           {saving ? "Logging in..." : "Log in"}
         </button>
 
-        <p className="text-center text-[13px] text-muted">
+        <p className="text-center text-[12.5px] text-muted">
           New to PelikuLog?{" "}
           <Link to="/register" className="font-semibold text-snow hover:underline">Create an account</Link>
         </p>

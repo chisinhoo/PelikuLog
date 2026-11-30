@@ -27,10 +27,11 @@ export default function AdminTitles() {
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
 
-  // READ: load titles from MySQL
+  // READ: load titles from MySQL.
+  // "loading" is only true the first time, so the table stays on screen
+  // while it refreshes (otherwise the page jumps to the top after a delete).
   async function loadTitles() {
     try {
-      setLoading(true);
       const response = await api.get("/admin/titles", { params: { q: search } });
       setTitles(response.data);
     } catch (err) {

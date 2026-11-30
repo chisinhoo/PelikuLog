@@ -281,7 +281,11 @@ export default function TitlePage() {
                 <>
                   <p className="mt-4 text-xs text-muted">TMDB rating from {details.tmdb_votes.toLocaleString()} votes</p>
                   <div className="mt-1 flex items-center gap-2">
-                    <StarRating value={details.tmdb_rating} max={10} size="text-sm" />
+                    {/* 10 stars as two rows of 5: stars 1 to 5 on top, 6 to 10 below */}
+                    <div className="flex flex-col">
+                      <StarRating value={Math.min(details.tmdb_rating, 5)} />
+                      <StarRating value={Math.max(details.tmdb_rating - 5, 0)} />
+                    </div>
                     <span className="text-sm"><strong>{details.tmdb_rating.toFixed(1)}</strong>/10</span>
                   </div>
                 </>

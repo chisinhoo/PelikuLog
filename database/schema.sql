@@ -18,7 +18,7 @@ CREATE TABLE users (
 -- 2. Titles (films and series in the catalog)
 CREATE TABLE titles (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    tmdb_id INT UNIQUE,
+    tmdb_id INT,
     title VARCHAR(200) NOT NULL,
     type ENUM('film', 'series') NOT NULL DEFAULT 'film',
     year INT,
@@ -26,7 +26,8 @@ CREATE TABLE titles (
     runtime INT,
     overview TEXT,
     poster_url VARCHAR(500),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (tmdb_id, type)
 );
 
 -- 3. Diary entries (also used for the watchlist: status = 'plan')

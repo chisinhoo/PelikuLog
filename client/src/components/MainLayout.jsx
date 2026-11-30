@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import ScrollManager from "./ScrollManager";
 import { useAuth } from "../context/AuthContext";
 
 // Every member page: navbar on top, page in the middle, footer at the bottom.
@@ -14,6 +15,7 @@ export default function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <ScrollManager />
       <Navbar />
       <main className="flex-1">
         <Outlet />

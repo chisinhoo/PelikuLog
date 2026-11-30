@@ -8,14 +8,22 @@ import ReviewActions from "./ReviewActions";
 // a small poster and the title in bold with its year.
 export default function ReviewItem({ review, showTitle = false }) {
   const [showSpoiler, setShowSpoiler] = useState(false);
-  const hidden = review.has_spoilers && !showSpoiler;
+  const hasSpoilers = Boolean(review.has_spoilers);
+  const hidden = hasSpoilers && !showSpoiler;
 
   const body = hidden ? (
     <button type="button" onClick={() => setShowSpoiler(true)} className="mt-2 block text-sm text-lavender">
       Show spoiler
     </button>
   ) : (
-    <p className="mt-2 whitespace-pre-line text-sm leading-6">{review.body}</p>
+    <>
+      <p className="mt-2 whitespace-pre-line text-sm leading-6">{review.body}</p>
+      {hasSpoilers && (
+        <button type="button" onClick={() => setShowSpoiler(false)} className="mt-1 block text-sm text-lavender">
+          Hide spoiler
+        </button>
+      )}
+    </>
   );
 
   if (showTitle) {

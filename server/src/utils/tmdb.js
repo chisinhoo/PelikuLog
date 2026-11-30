@@ -44,7 +44,7 @@ function typeOf(mediaType) {
   return mediaType === "tv" ? "series" : "film";
 }
 
-// Saves TMDB results as titles. Titles we already have are skipped.
+// Saves TMDB results as titles. Titles we already have only get their TMDB rating updated.
 async function saveItems(items, mediaType) {
   for (const item of items) {
     const media = item.media_type || mediaType;
@@ -52,8 +52,9 @@ async function saveItems(items, mediaType) {
     const genres = [...new Set((item.genre_ids || []).map((id) => GENRES[id]).filter(Boolean))];
 
     await db.query(
-      `INSERT IGNORE INTO titles (tmdb_id, title, type, year, genres, overview, poster_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO titles (tmdb_id, title, type, year, genres, overview, poster_url, tmdb_rating)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE tmdb_rating = VALUES(tmdb_rating)`,
       [
         item.id,
         item.title || item.name,
@@ -61,7 +62,8 @@ async function saveItems(items, mediaType) {
         date ? Number(date.slice(0, 4)) : null,
         genres.join(", ") || null,
         item.overview || null,
-        image(item.poster_path)
+        image(item.poster_path),
+        item.vote_average ? Math.round(item.vote_average * 10) / 10 : null
       ]
     );
   }

@@ -26,6 +26,7 @@ CREATE TABLE titles (
     runtime INT,
     overview TEXT,
     poster_url VARCHAR(500),
+    tmdb_rating DECIMAL(3, 1),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (tmdb_id, type)
 );

@@ -10,6 +10,9 @@ const GENRES = [
 ];
 const DECADES = [2020, 2010, 2000, 1990, 1980, 1970];
 
+// These two sorts load a whole list from TMDB instead of our own catalog
+const COLLECTIONS = ["pinoy", "hidden-gems"];
+
 // One filter dropdown
 function Filter({ label, value, onChange, children }) {
   return (
@@ -42,9 +45,13 @@ export default function BrowsePage() {
   useEffect(() => {
     setLoading(true);
 
-    api.get("/titles", {
-      params: { q, genre, decade, rating, type, sort: sort || "popular", page }
-    })
+    const request = COLLECTIONS.includes(sort)
+      ? api.get(`/titles/collection/${sort}`, { params: { page } })
+      : api.get("/titles", {
+          params: { q, genre, decade, rating, type, sort: sort || "popular", page }
+        });
+
+    request
       .then((response) => setResult(response.data))
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -97,11 +104,20 @@ export default function BrowsePage() {
         <Filter label="Sort" value={sort} onChange={(v) => setParam("sort", v)}>
           <option value="popular">Most logged</option>
           <option value="rating">Highest rated</option>
+          <option value="lowest">Lowest rated</option>
+          <option value="hidden-gems">Hidden gems</option>
+          <option value="pinoy">Pelikulang Pinoy</option>
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
           <option value="title">Title A to Z</option>
         </Filter>
       </div>
+
+      {COLLECTIONS.includes(sort) && (
+        <p className="mt-3 text-sm text-muted">
+          This list comes straight from TMDB, so the other filters don't apply to it.
+        </p>
+      )}
 
       {(q || genre || decade || rating || type) && (
         <div className="mt-4 flex items-center gap-3 border-b border-line pb-4">

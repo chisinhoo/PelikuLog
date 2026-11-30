@@ -3,6 +3,10 @@ const router = express.Router();
 const db = require("../config/db");
 const { tmdb, image, typeOf, saveItems, GENRE_NAMES } = require("../utils/tmdb");
 
+// A title's score out of 5: its PelikuLog reviews, or half its TMDB rating
+// when nobody has reviewed it on PelikuLog yet
+const SCORE_SQL = "COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.title_id = t.id), t.tmdb_rating / 2)";
+
 // Average rating, review count and log count are worked out from other tables
 const TITLE_FIELDS = `
   t.*,
@@ -13,7 +17,8 @@ const TITLE_FIELDS = `
 
 const SORTS = {
   popular: "log_count DESC, t.id ASC",
-  rating: "avg_rating DESC, t.id ASC",
+  rating: `(${SCORE_SQL}) IS NULL, (${SCORE_SQL}) DESC, t.id ASC`,
+  lowest: `(${SCORE_SQL}) IS NULL, (${SCORE_SQL}) ASC, t.id ASC`,
   newest: "t.year DESC, t.id DESC",
   oldest: "t.year ASC, t.id ASC",
   title: "t.title ASC"
@@ -171,6 +176,35 @@ router.get("/home/:list", async (req, res) => {
     res.json(titles);
   } catch (error) {
     console.error("Error loading home list:", error);
+    res.status(500).json({ message: error.message || "Failed to load list" });
+  }
+});
+
+// GET: A whole TMDB list for the Browse page, 20 titles per page (up to 20 pages)
+// Example: /api/titles/collection/pinoy?page=2
+router.get("/collection/:name", async (req, res) => {
+  try {
+    const name = req.params.name;
+    const list = ["pinoy", "hidden-gems"].includes(name) ? HOME_LISTS[name] : null;
+
+    if (!list) {
+      return res.status(404).json({ message: "Unknown list." });
+    }
+
+    const page = Math.min(20, Math.max(1, Number(req.query.page) || 1));
+
+    const result = await remember(`collection-${name}-${page}`, 6, async () => {
+      const data = await tmdb(list.path, { ...list.params, page });
+      const items = (data.results || []).filter((item) => item.poster_path);
+      const titles = await titlesFor(items, list.media);
+      const pages = Math.max(1, Math.min(20, data.total_pages || 1));
+
+      return { titles, total: Math.min(data.total_results || 0, pages * 20), page, pages };
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error loading collection:", error);
     res.status(500).json({ message: error.message || "Failed to load list" });
   }
 });

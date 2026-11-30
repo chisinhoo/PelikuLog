@@ -124,9 +124,9 @@ export default function TitlePage() {
       )}
 
       <div className={`page ${backdrop ? "relative -mt-44" : ""}`}>
-        <div className="grid grid-cols-[250px_minmax(0,1fr)_260px] gap-10">
-          {/* POSTER */}
-          <div>
+        <div className="grid grid-cols-[250px_minmax(0,1fr)_260px] gap-x-10">
+          {/* POSTER: spans both rows */}
+          <div className="row-span-2">
             <img
               src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
               alt={title.title}
@@ -137,10 +137,12 @@ export default function TitlePage() {
             </p>
           </div>
 
-          {/* TITLE, DIRECTOR, OVERVIEW AND TABS */}
-          <section>
-            <h1 className="font-display text-5xl font-semibold leading-tight">{title.title}</h1>
+          {/* TITLE: spans the middle and right columns,
+              so the log box starts level with the director line */}
+          <h1 className="col-span-2 font-display text-5xl font-semibold leading-tight">{title.title}</h1>
 
+          {/* DIRECTOR, OVERVIEW AND TABS */}
+          <section>
             <p className="mt-3 text-lg text-muted">
               <span className="text-snow">{title.year}</span>
               {details && details.directors.length > 0 && (
@@ -265,7 +267,7 @@ export default function TitlePage() {
           </section>
 
           {/* ACTION PANEL */}
-          <aside>
+          <aside className="mt-3">
             <div className="rounded-xl border border-line bg-surface p-5">
               <p className="text-xs text-muted">PelikuLog rating</p>
               <div className="mt-1 flex items-center gap-2">

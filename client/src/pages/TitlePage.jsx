@@ -267,7 +267,7 @@ export default function TitlePage() {
           <aside className="mt-3">
             <div className="rounded-xl border border-line bg-surface p-5">
               <p className="text-xs text-muted">PelikuLog rating</p>
-              <div className="mt-1 flex items-center gap-2">
+              <div className="mt-1 flex items-center justify-between gap-2">
                 <StarRating value={title.avg_rating} />
                 <span className="text-sm">
                   {title.avg_rating ? Number(title.avg_rating).toFixed(1) : "No ratings yet"}
@@ -277,7 +277,7 @@ export default function TitlePage() {
               {details && details.tmdb_rating && (
                 <>
                   <p className="mt-4 text-xs text-muted">TMDB rating from {details.tmdb_votes.toLocaleString()} votes</p>
-                  <div className="mt-1 flex items-center gap-2">
+                  <div className="mt-1 flex items-center justify-between gap-2">
                     {/* 10 stars as two rows of 5: stars 1 to 5 on top, 6 to 10 below */}
                     <div className="flex flex-col">
                       <StarRating value={Math.min(details.tmdb_rating, 5)} />

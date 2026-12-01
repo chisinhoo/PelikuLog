@@ -31,13 +31,22 @@ export default function FeaturedBanner({ title }) {
           <h1 className="mt-2 font-display text-5xl font-semibold leading-tight">{title.title}</h1>
           <p className="mt-2 text-muted">{meta}</p>
 
-          {title.tmdb_rating && (
-            <p className="mt-3 flex items-center gap-1.5 text-sm">
-              <span className="text-lg leading-none text-gold">★</span>
-              <strong>{title.tmdb_rating.toFixed(1)}</strong>
-              <span className="text-muted">/10 on TMDB</span>
-            </p>
-          )}
+          <div className="mt-3 flex items-center gap-4 text-sm">
+            {/* Reviewed on PelikuLog: the garnet badge, out of 5 */}
+            {title.avg_rating && (
+              <span className="rounded-full bg-garnet px-3 py-1 font-semibold text-white">
+                ★ {Number(title.avg_rating).toFixed(1)} <span className="font-normal">PelikuLog</span>
+              </span>
+            )}
+
+            {title.tmdb_rating && (
+              <p className="flex items-center gap-1.5">
+                <span className="text-lg leading-none text-gold">★</span>
+                <strong>{title.tmdb_rating.toFixed(1)}</strong>
+                <span className="text-muted">/10 on TMDB</span>
+              </p>
+            )}
+          </div>
 
           <p className="mt-4 line-clamp-3 max-w-xl leading-7">{title.overview}</p>
 

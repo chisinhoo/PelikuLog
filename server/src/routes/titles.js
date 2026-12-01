@@ -56,12 +56,10 @@ function toTen(voteAverage) {
   return voteAverage ? Math.round(voteAverage * 10) / 10 : null;
 }
 
-// Saves TMDB results, then loads them from our database in TMDB's order.
-// Each title also gets its backdrop and TMDB rating.
-async function titlesFor(items, mediaType) {
+// Loads saved TMDB results from our database in TMDB's order. This runs every time,
+// so PelikuLog ratings are always up to date. Each title also gets its backdrop and TMDB rating.
+async function rowsFor(items, mediaType) {
   if (items.length === 0) return [];
-
-  await saveItems(items, mediaType);
 
   const pairs = items.map((item) => [item.id, typeOf(item.media_type || mediaType)]);
   const [rows] = await db.query(
@@ -206,13 +204,15 @@ router.get("/home/:list", async (req, res) => {
       return res.status(404).json({ message: "Unknown list." });
     }
 
-    const titles = await remember(req.params.list, 6, async () => {
+    const items = await remember(req.params.list, 6, async () => {
       const data = await tmdb(list.path, list.params);
-      const items = (data.results || []).filter((item) => item.poster_path).slice(0, 10);
-      return titlesFor(items, list.media);
+      const found = (data.results || []).filter((item) => item.poster_path).slice(0, 10);
+      await saveItems(found, list.media);
+      return found;
     });
 
-    res.json(titles);
+    // Loaded fresh every time, so new PelikuLog reviews show right away
+    res.json(await rowsFor(items, list.media));
   } catch (error) {
     console.error("Error loading home list:", error);
     res.status(500).json({ message: error.message || "Failed to load list" });
@@ -235,13 +235,16 @@ router.get("/collection/:name", async (req, res) => {
     const result = await remember(`collection-${name}-${page}`, 6, async () => {
       const data = await tmdb(list.path, { ...list.params, page });
       const items = (data.results || []).filter((item) => item.poster_path);
-      const titles = await titlesFor(items, list.media);
+      await saveItems(items, list.media);
       const pages = Math.max(1, Math.min(20, data.total_pages || 1));
 
-      return { titles, total: Math.min(data.total_results || 0, pages * 20), page, pages };
+      return { items, total: Math.min(data.total_results || 0, pages * 20), page, pages };
     });
 
-    res.json(result);
+    // Loaded fresh every time, so new PelikuLog reviews show right away
+    const titles = await rowsFor(result.items, list.media);
+
+    res.json({ titles, total: result.total, page: result.page, pages: result.pages });
   } catch (error) {
     console.error("Error loading collection:", error);
     res.status(500).json({ message: error.message || "Failed to load list" });
@@ -253,7 +256,7 @@ router.get("/featured", async (req, res) => {
   try {
     const today = new Date().toISOString().slice(0, 10);
 
-    const featured = await remember(`featured-${today}`, 24, async () => {
+    const item = await remember(`featured-${today}`, 24, async () => {
       const data = await tmdb("trending/all/day");
       const items = (data.results || [])
         .filter((item) => ["movie", "tv"].includes(item.media_type) && item.backdrop_path && item.overview)
@@ -262,11 +265,18 @@ router.get("/featured", async (req, res) => {
       if (items.length === 0) return null;
 
       const dayNumber = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
-      const [title] = await titlesFor([items[dayNumber % items.length]]);
-      return title || null;
+      const pick = items[dayNumber % items.length];
+      await saveItems([pick]);
+      return pick;
     });
 
-    res.json(featured);
+    if (!item) {
+      return res.json(null);
+    }
+
+    // Loaded fresh every time, so a new PelikuLog rating shows right away
+    const [title] = await rowsFor([item]);
+    res.json(title || null);
   } catch (error) {
     console.error("Error loading featured title:", error);
     res.status(500).json({ message: error.message || "Failed to load featured title" });

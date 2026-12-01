@@ -3,9 +3,24 @@ const router = express.Router();
 const db = require("../config/db");
 const { tmdb, image, typeOf, saveItems, GENRE_NAMES } = require("../utils/tmdb");
 
-// A title's score out of 5: its PelikuLog reviews, or half its TMDB rating
-// when nobody has reviewed it on PelikuLog yet
-const SCORE_SQL = "COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.title_id = t.id), t.tmdb_rating / 2)";
+// Ratings from logs where the member didn't also write a review
+// (when they did, their review's rating counts instead)
+const LOG_ONLY_SQL = `FROM diary_entries d
+  WHERE d.title_id = t.id AND d.rating IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM reviews r2 WHERE r2.title_id = d.title_id AND r2.user_id = d.user_id)`;
+
+// A title's PelikuLog rating out of 5. Every member's rating counts once:
+// their review's rating, or the rating they gave when they logged it.
+const RATING_SQL = `(
+  ((SELECT COALESCE(SUM(r.rating), 0) FROM reviews r WHERE r.title_id = t.id)
+    + (SELECT COALESCE(SUM(d.rating), 0) ${LOG_ONLY_SQL}))
+  / NULLIF((SELECT COUNT(*) FROM reviews r WHERE r.title_id = t.id)
+    + (SELECT COUNT(*) ${LOG_ONLY_SQL}), 0)
+)`;
+
+// A title's score out of 5: its PelikuLog rating, or half its TMDB rating
+// when nobody has rated it on PelikuLog yet
+const SCORE_SQL = `COALESCE(${RATING_SQL}, t.tmdb_rating / 2)`;
 
 // How far back "popular" looks: this week, this month or this year
 const PERIODS = { week: "7 DAY", month: "1 MONTH", year: "1 YEAR" };
@@ -17,7 +32,7 @@ function titleFields(period) {
 
   return `
   t.*,
-  (SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.title_id = t.id) AS avg_rating,
+  ROUND(${RATING_SQL}, 1) AS avg_rating,
   (SELECT COUNT(*) FROM reviews r WHERE r.title_id = t.id) AS review_count,
   (SELECT COUNT(*) FROM diary_entries d WHERE d.title_id = t.id${since}) AS log_count
 `;

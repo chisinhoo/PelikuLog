@@ -60,7 +60,7 @@ function pageNumbers(page, pages) {
 }
 
 // One filter dropdown
-function Filter({ label, value, onChange, children, width = "w-36", disabled = false }) {
+function Filter({ label, value, onChange, children, width = "w-32", disabled = false }) {
   return (
     <select
       value={value}
@@ -193,21 +193,23 @@ export default function BrowsePage() {
           ))}
         </Filter>
 
-        <Filter label="Sort" value={sort} onChange={pickSort} width="w-52">
+        <Filter label="Sort" value={isList ? "" : sort} onChange={pickSort}>
           <option value="popular">Most logged</option>
           <option value="rating">Highest rated</option>
           <option value="lowest">Lowest rated</option>
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
           <option value="title">Title A to Z</option>
-          <optgroup label="Lists from TMDB">
-            <option value="popular-films">Popular films this week</option>
-            <option value="popular-series">Popular series this week</option>
-            <option value="top-films">Top rated films</option>
-            <option value="top-series">Top rated series</option>
-            <option value="hidden-gems">Hidden gems</option>
-            <option value="pinoy">Pelikulang Pinoy</option>
-          </optgroup>
+        </Filter>
+
+        {/* The same lists as the home page rows, straight from TMDB */}
+        <Filter label="TMDB list" value={isList ? sort : ""} onChange={pickSort} width="w-52">
+          <option value="popular-films">Popular films this week</option>
+          <option value="popular-series">Popular series this week</option>
+          <option value="top-films">Top rated films</option>
+          <option value="top-series">Top rated series</option>
+          <option value="hidden-gems">Hidden gems</option>
+          <option value="pinoy">Pelikulang Pinoy</option>
         </Filter>
       </div>
 

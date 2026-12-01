@@ -267,7 +267,10 @@ router.get("/stats", async (req, res) => {
         (SELECT COUNT(*) FROM users) AS users,
         (SELECT COUNT(*) FROM titles) AS titles,
         (SELECT COUNT(*) FROM reviews) AS reviews,
-        (SELECT COUNT(*) FROM reports WHERE status = 'open') AS open_reports
+        (SELECT COUNT(*) FROM diary_entries WHERE status <> 'plan') AS diary_logs,
+        (SELECT COUNT(*) FROM lists) AS lists,
+        (SELECT COUNT(*) FROM reports WHERE status = 'open') AS open_reports,
+        (SELECT COUNT(*) FROM users WHERE status = 'suspended') AS suspended_users
     `);
 
     const [latestReports] = await db.query(

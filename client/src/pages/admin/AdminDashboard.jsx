@@ -43,17 +43,20 @@ export default function AdminDashboard() {
     { label: "Users", value: stats.counts.users },
     { label: "Titles", value: stats.counts.titles },
     { label: "Reviews", value: stats.counts.reviews },
-    { label: "Open reports", value: stats.counts.open_reports }
+    { label: "Diary logs", value: stats.counts.diary_logs },
+    { label: "Lists", value: stats.counts.lists },
+    { label: "Open reports", value: stats.counts.open_reports },
+    { label: "Suspended users", value: stats.counts.suspended_users }
   ];
 
   return (
     <div>
       <h1 className="heading border-b border-line pb-4">Dashboard</h1>
 
-      <div className="grid grid-cols-4 divide-x divide-line border-b border-line py-6">
+      <div className="grid grid-cols-7 divide-x divide-line border-b border-line py-6">
         {cards.map((card) => (
-          <div key={card.label} className="px-6 first:pl-0">
-            <p className="text-base text-muted">{card.label}</p>
+          <div key={card.label} className="px-4 first:pl-0">
+            <p className="whitespace-nowrap text-base text-muted">{card.label}</p>
             <p className="mt-1 font-display text-5xl font-semibold">{Number(card.value).toLocaleString()}</p>
           </div>
         ))}

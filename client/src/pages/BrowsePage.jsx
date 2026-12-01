@@ -78,7 +78,7 @@ export default function BrowsePage() {
     setLoading(true);
 
     const request = COLLECTIONS.includes(sort)
-      ? api.get(`/titles/collection/${sort}`, { params: { page } })
+      ? api.get(`/titles/collection/${sort}`, { params: { genre, year, page } })
       : api.get("/titles", {
           params: { q, genre, year, rating, type, period, sort: sort || "popular", page }
         });
@@ -186,7 +186,7 @@ export default function BrowsePage() {
 
       {COLLECTIONS.includes(sort) && (
         <p className="mt-3 text-sm text-muted">
-          This list comes straight from TMDB, so the other filters don't apply to it.
+          This list comes straight from TMDB, so only Genre and Year apply to it.
         </p>
       )}
 

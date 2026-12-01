@@ -234,6 +234,56 @@ router.get("/home/:list", async (req, res) => {
   }
 });
 
+// TMDB's genre numbers for the Browse genres (series use a few different ones,
+// and TMDB has no Horror, Music, Romance or Thriller for series)
+const TMDB_GENRES = {
+  movie: {
+    Action: 28, Adventure: 12, Animation: 16, Comedy: 35, Crime: 80, Documentary: 99,
+    Drama: 18, Family: 10751, Fantasy: 14, Horror: 27, Music: 10402, Mystery: 9648,
+    Romance: 10749, "Sci-Fi": 878, Thriller: 53
+  },
+  tv: {
+    Action: 10759, Adventure: 10759, Animation: 16, Comedy: 35, Crime: 80, Documentary: 99,
+    Drama: 18, Family: 10751, Fantasy: 10765, Mystery: 9648, "Sci-Fi": 10765
+  }
+};
+
+// Trending and top rated lists can't be filtered, so with a filter
+// we ask TMDB's discover search for the same kind of list
+const DISCOVER_SORTS = {
+  "popular-films": { sort_by: "popularity.desc" },
+  "popular-series": { sort_by: "popularity.desc" },
+  "top-films": { sort_by: "vote_average.desc", "vote_count.gte": 300 },
+  "top-series": { sort_by: "vote_average.desc", "vote_count.gte": 300 }
+};
+
+// The TMDB request for a list, with the Genre and Year filters added.
+// Returns null when the genre doesn't exist for that list (e.g. Horror series).
+function listRequest(name, list, genre, year) {
+  if (!genre && !year) {
+    return { path: list.path, params: list.params || {} };
+  }
+
+  const params = { ...(list.params || DISCOVER_SORTS[name]) };
+
+  if (genre) {
+    const id = TMDB_GENRES[list.media][genre];
+    if (!id) return null;
+    params.with_genres = id;
+  }
+
+  if (/^\d{4}s?$/.test(year)) {
+    // One year (2024) or a decade (1990s)
+    const from = Number(year.slice(0, 4));
+    const to = year.endsWith("s") ? from + 9 : from;
+    const field = list.media === "tv" ? "first_air_date" : "primary_release_date";
+    params[`${field}.gte`] = `${from}-01-01`;
+    params[`${field}.lte`] = `${to}-12-31`;
+  }
+
+  return { path: `discover/${list.media}`, params };
+}
+
 // GET: A whole home list for the Browse page, 20 titles per page (up to 20 pages)
 // Example: /api/titles/collection/top-films?page=2
 router.get("/collection/:name", async (req, res) => {
@@ -246,9 +296,17 @@ router.get("/collection/:name", async (req, res) => {
     }
 
     const page = Math.min(20, Math.max(1, Number(req.query.page) || 1));
+    const genre = String(req.query.genre || "");
+    const year = String(req.query.year || "");
+    const request = listRequest(name, list, genre, year);
 
-    const result = await remember(`collection-${name}-${page}`, 6, async () => {
-      const data = await tmdb(list.path, { ...list.params, page });
+    // A genre TMDB doesn't have for this list: nothing to show
+    if (!request) {
+      return res.json({ titles: [], total: 0, page: 1, pages: 1 });
+    }
+
+    const result = await remember(`collection-${name}-${genre}-${year}-${page}`, 6, async () => {
+      const data = await tmdb(request.path, { ...request.params, page });
       const items = (data.results || []).filter((item) => item.poster_path);
       await saveItems(items, list.media);
       const pages = Math.max(1, Math.min(20, data.total_pages || 1));

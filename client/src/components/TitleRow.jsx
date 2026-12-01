@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import PosterCard from "./PosterCard";
 import Icon from "./Icon";
+
+// How far each row was scrolled, for every visit of the page.
+// Pressing Back opens the same visit again, so the row returns to the same posters.
+const rowPositions = {};
 
 // A row of 10 posters that shows 5 at a time, with < and > buttons
 export default function TitleRow({ title, subtitle, linkTo, linkText, titles }) {
   const track = useRef(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
+  const location = useLocation();
+  const positionKey = `${location.key}-${title}`;
 
   // Hides < at the start and > at the end
   function updateButtons() {
@@ -17,7 +23,20 @@ export default function TitleRow({ title, subtitle, linkTo, linkText, titles }) 
     setAtEnd(row.scrollLeft + row.clientWidth >= row.scrollWidth - 4);
   }
 
-  useEffect(updateButtons, [titles]);
+  // When the posters arrive, scroll back to where this row was on this visit
+  useEffect(() => {
+    const row = track.current;
+    if (row && rowPositions[positionKey]) {
+      row.scrollLeft = rowPositions[positionKey];
+    }
+    updateButtons();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [titles]);
+
+  function handleScroll() {
+    rowPositions[positionKey] = track.current.scrollLeft;
+    updateButtons();
+  }
 
   // Moves the row by one poster (its width plus the 24px gap)
   function scroll(direction) {
@@ -51,7 +70,7 @@ export default function TitleRow({ title, subtitle, linkTo, linkText, titles }) 
 
         <div
           ref={track}
-          onScroll={updateButtons}
+          onScroll={handleScroll}
           className="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto"
         >
           {titles.map((item) => (

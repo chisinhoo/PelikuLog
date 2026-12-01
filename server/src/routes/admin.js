@@ -41,6 +41,13 @@ function cleanTitle(body) {
   };
 }
 
+// The admin titles sorts
+const TITLE_SORTS = {
+  newest: "id DESC",
+  title: "title ASC",
+  year: "year IS NULL, year DESC, title ASC"
+};
+
 // GET: Load titles (with optional search and type), plus how many there are of each type
 router.get("/titles", async (req, res) => {
   try {
@@ -56,7 +63,7 @@ router.get("/titles", async (req, res) => {
     }
 
     const [titles] = await db.query(
-      `SELECT * FROM titles ${where} ORDER BY id DESC`,
+      `SELECT * FROM titles ${where} ORDER BY ${TITLE_SORTS[req.query.sort] || TITLE_SORTS.newest}`,
       params
     );
 

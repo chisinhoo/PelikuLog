@@ -21,6 +21,7 @@ export default function AdminTitles() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [type, setType] = useState(""); // "", "film" or "series"
+  const [sort, setSort] = useState("newest");
   const [counts, setCounts] = useState({ all: 0, film: 0, series: 0 });
 
   const [form, setForm] = useState(EMPTY_FORM);
@@ -35,7 +36,7 @@ export default function AdminTitles() {
   // while it refreshes (otherwise the page jumps to the top after a delete).
   async function loadTitles() {
     try {
-      const response = await api.get("/admin/titles", { params: { q: search, type } });
+      const response = await api.get("/admin/titles", { params: { q: search, type, sort } });
       setTitles(response.data.titles);
       setCounts(response.data.counts);
     } catch (err) {
@@ -48,7 +49,7 @@ export default function AdminTitles() {
   useEffect(() => {
     loadTitles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, type]);
+  }, [search, type, sort]);
 
   function handleChange(event) {
     const { name, value } = event.target;

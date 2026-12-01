@@ -160,6 +160,26 @@ export default function AdminDashboard() {
             </ol>
           )}
         </Panel>
+
+        <Panel title="Highest rated on PelikuLog">
+          {stats.highestRated.length === 0 ? (
+            <p className="text-sm text-muted">No title has 2 reviews yet.</p>
+          ) : (
+            <ol className="divide-y divide-line">
+              {stats.highestRated.map((title, index) => (
+                <li key={title.id} className="flex items-center gap-3 py-2">
+                  <span className="w-5 text-sm text-muted">{index + 1}</span>
+                  <img src={title.poster_url} alt="" className="h-12 w-8 rounded object-cover" />
+                  <p className="min-w-0 flex-1 truncate font-semibold">{title.title}</p>
+                  <span className="text-sm">
+                    <span className="text-gold">★</span> {Number(title.avg_rating).toFixed(1)}
+                    <span className="text-muted"> · {title.review_count} reviews</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
       </div>
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

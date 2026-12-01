@@ -339,7 +339,18 @@ router.get("/stats", async (req, res) => {
       LIMIT 5
     `);
 
-    res.json({ counts, latestReports, activity, newestUsers, latestReviews, mostLogged });
+    // Only titles with 2 or more reviews, so a single review can't top the list
+    const [highestRated] = await db.query(`
+      SELECT t.id, t.title, t.poster_url, ROUND(AVG(r.rating), 1) AS avg_rating, COUNT(*) AS review_count
+      FROM reviews r
+      JOIN titles t ON t.id = r.title_id
+      GROUP BY t.id
+      HAVING review_count >= 2
+      ORDER BY avg_rating DESC, review_count DESC
+      LIMIT 5
+    `);
+
+    res.json({ counts, latestReports, activity, newestUsers, latestReviews, mostLogged, highestRated });
   } catch (error) {
     console.error("Error loading stats:", error);
     res.status(500).json({ message: "Failed to load dashboard" });

@@ -492,16 +492,21 @@ router.delete("/users/:id", async (req, res) => {
 
 /* ---------- REVIEWS ---------- */
 
-// GET: Load all reviews
+// GET: Load reviews (search by title, author or review text)
 router.get("/reviews", async (req, res) => {
   try {
+    const search = req.query.q ? `%${req.query.q}%` : "%";
+    let where = "WHERE (t.title LIKE ? OR u.username LIKE ? OR r.body LIKE ?)";
+    const params = [search, search, search];
+
     const [reviews] = await db.query(`
       SELECT r.id, r.rating, r.body, r.created_at, t.title, u.username
       FROM reviews r
       JOIN titles t ON t.id = r.title_id
       JOIN users u ON u.id = r.user_id
+      ${where}
       ORDER BY r.created_at DESC
-    `);
+    `, params);
 
     res.json(reviews);
   } catch (error) {

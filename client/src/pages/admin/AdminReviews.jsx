@@ -1,23 +1,26 @@
 import { useEffect, useState } from "react";
 import api, { errorMessage } from "../../services/api";
 import StarRating from "../../components/StarRating";
+import Icon from "../../components/Icon";
 import ConfirmModal from "../../components/ConfirmModal";
 import Toast from "../../components/Toast";
 import { formatDate } from "../../utils/format";
 
 export default function AdminReviews() {
   const [reviews, setReviews] = useState(null); // null = still loading
+  const [search, setSearch] = useState("");
   const [removing, setRemoving] = useState(null);
   const [toast, setToast] = useState(null);
 
   async function loadReviews() {
-    const response = await api.get("/admin/reviews");
+    const response = await api.get("/admin/reviews", { params: { q: search } });
     setReviews(response.data);
   }
 
   useEffect(() => {
     loadReviews().catch(console.error);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   async function confirmRemove() {
     try {
@@ -35,10 +38,24 @@ export default function AdminReviews() {
     <div>
       <h1 className="heading">Reviews</h1>
 
+      <div className="mt-6 flex items-center gap-4">
+        <div className="relative w-96">
+          <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by title, author or text"
+            className="input py-2.5 pl-9 text-base"
+          />
+        </div>
+      </div>
+
       {reviews === null ? (
         <p className="mt-6 text-base text-muted">Loading reviews...</p>
       ) : reviews.length === 0 ? (
-        <p className="mt-6 text-base text-muted">No reviews yet.</p>
+        <p className="mt-6 text-base text-muted">
+          {search ? "No reviews match your search." : "No reviews yet."}
+        </p>
       ) : (
         // table-fixed + the widths below give the Review column the most space
         <table className="admin-table mt-6 table-fixed">

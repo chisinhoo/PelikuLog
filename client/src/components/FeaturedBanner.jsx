@@ -35,7 +35,7 @@ export default function FeaturedBanner({ title }) {
             {/* Reviewed on PelikuLog: the garnet badge, out of 5 */}
             {title.avg_rating && (
               <span className="rounded-full bg-garnet px-3 py-1 font-semibold text-white">
-                ★ {Number(title.avg_rating).toFixed(1)} <span className="font-normal">PelikuLog</span>
+                <span className="text-gold">★</span> {Number(title.avg_rating).toFixed(1)} <span className="font-normal">PelikuLog</span>
               </span>
             )}
 

@@ -15,7 +15,7 @@ export default function PosterCard({ title, showRating = false }) {
         {showRating && title.avg_rating ? (
           // Reviewed on PelikuLog: a garnet badge, out of 5
           <span className="rounded-full bg-garnet px-2 py-0.5 text-[11px] font-semibold text-white">
-            ★ {Number(title.avg_rating).toFixed(1)} <span className="font-normal">PelikuLog</span>
+            <span className="text-gold">★</span> {Number(title.avg_rating).toFixed(1)} <span className="font-normal">PelikuLog</span>
           </span>
         ) : showRating && title.tmdb_rating ? (
           // No PelikuLog reviews yet: the TMDB rating in gray, out of 10

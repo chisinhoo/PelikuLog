@@ -20,6 +20,36 @@ function Panel({ title, linkTo, linkText, children }) {
   );
 }
 
+// One bar split into colored parts, with each part's number and share below it
+function SplitBar({ parts }) {
+  const total = parts.reduce((sum, part) => sum + part.value, 0);
+
+  if (total === 0) {
+    return <p className="text-sm text-muted">Nothing to show yet.</p>;
+  }
+
+  return (
+    <div>
+      <div className="flex h-4 overflow-hidden rounded-full bg-raised">
+        {parts.map((part) => (
+          <div key={part.label} className={part.color} style={{ width: `${(part.value / total) * 100}%` }} />
+        ))}
+      </div>
+
+      <ul className="mt-4 grid grid-cols-2 gap-3">
+        {parts.map((part) => (
+          <li key={part.label} className="flex items-center gap-2 text-sm">
+            <span className={`h-3 w-3 rounded-sm ${part.color}`} />
+            <span className="text-muted">{part.label}</span>
+            <span className="ml-auto font-semibold">{part.value.toLocaleString()}</span>
+            <span className="w-10 text-right text-muted">{Math.round((part.value / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [toast, setToast] = useState(null);
@@ -179,6 +209,19 @@ export default function AdminDashboard() {
               ))}
             </ol>
           )}
+        </Panel>
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-6">
+        <Panel title="Diary status">
+          <SplitBar
+            parts={[
+              { label: "Plan to watch", value: stats.diaryStatus.plan, color: "bg-plan" },
+              { label: "Watching", value: stats.diaryStatus.watching, color: "bg-watching" },
+              { label: "Completed", value: stats.diaryStatus.completed, color: "bg-completed" },
+              { label: "Dropped", value: stats.diaryStatus.dropped, color: "bg-dropped" }
+            ]}
+          />
         </Panel>
       </div>
 

@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import api, { errorMessage } from "../../services/api";
 import ReportsTable from "../../components/ReportsTable";
 import Toast from "../../components/Toast";
+import Tabs from "../../components/Tabs";
 
 export default function AdminReports() {
   const [reports, setReports] = useState(null); // null = still loading
   const [toast, setToast] = useState(null);
+  const [tab, setTab] = useState("open"); // "open", "resolved" or "all"
 
   async function loadReports() {
     const response = await api.get("/admin/reports");
@@ -36,19 +38,34 @@ export default function AdminReports() {
     }
   }
 
-  const openCount = reports ? reports.filter((report) => report.status === "open").length : 0;
+  const all = reports || [];
+  const counts = {
+    open: all.filter((report) => report.status === "open").length,
+    resolved: all.filter((report) => report.status === "resolved").length,
+    all: all.length
+  };
+  const shown = tab === "all" ? all : all.filter((report) => report.status === tab);
 
   return (
     <div>
-      <div className="mb-6 flex items-baseline gap-4">
-        <h1 className="heading">Reports</h1>
-        {reports && <span className="text-base text-muted">{openCount} open</span>}
+      <h1 className="heading">Reports</h1>
+
+      <div className="mb-6 mt-8">
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "open", label: "Open", count: counts.open },
+            { value: "resolved", label: "Resolved", count: counts.resolved },
+            { value: "all", label: "All", count: counts.all }
+          ]}
+        />
       </div>
 
       {reports === null ? (
         <p className="text-base text-muted">Loading reports...</p>
       ) : (
-        <ReportsTable reports={reports} onResolve={handleResolve} onRemoveReview={handleRemoveReview} />
+        <ReportsTable reports={shown} onResolve={handleResolve} onRemoveReview={handleRemoveReview} />
       )}
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

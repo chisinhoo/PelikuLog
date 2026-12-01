@@ -13,12 +13,13 @@ export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(""); // "", "active" or "suspended"
+  const [sort, setSort] = useState("newest");
   const [counts, setCounts] = useState({ all: 0, active: 0, suspended: 0 });
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
 
   async function loadUsers() {
-    const response = await api.get("/admin/users", { params: { q: search, status } });
+    const response = await api.get("/admin/users", { params: { q: search, status, sort } });
     setUsers(response.data.users);
     setCounts(response.data.counts);
   }
@@ -26,7 +27,7 @@ export default function AdminUsers() {
   useEffect(() => {
     loadUsers().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, status]);
+  }, [search, status, sort]);
 
   async function toggleStatus(user) {
     const status = user.status === "active" ? "suspended" : "active";
@@ -68,14 +69,22 @@ export default function AdminUsers() {
         />
       </div>
 
-      <div className="relative mt-6 w-96">
-        <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search users"
-          className="input py-2.5 pl-9 text-base"
-        />
+      <div className="mt-6 flex items-center gap-4">
+        <div className="relative w-96">
+          <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search users"
+            className="input py-2.5 pl-9 text-base"
+          />
+        </div>
+
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort users" className="input w-48 py-2.5">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="active">Most active</option>
+        </select>
       </div>
 
       <table className="admin-table mt-6">

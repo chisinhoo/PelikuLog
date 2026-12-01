@@ -420,9 +420,14 @@ router.get("/users", async (req, res) => {
          (SELECT COUNT(*) FROM reviews r WHERE r.user_id = users.id) AS review_count
        FROM users
        ${where}
-       ORDER BY id DESC`,
+       ORDER BY created_at ${req.query.sort === "oldest" ? "ASC" : "DESC"}, id`,
       params
     );
+
+    // Most active: the most logs and reviews together first
+    if (req.query.sort === "active") {
+      users.sort((a, b) => (b.log_count + b.review_count) - (a.log_count + a.review_count));
+    }
 
     // The numbers on the All, Active and Suspended tabs (for the same search)
     const [statusRows] = await db.query(

@@ -516,7 +516,7 @@ router.get("/reviews", async (req, res) => {
       JOIN titles t ON t.id = r.title_id
       JOIN users u ON u.id = r.user_id
       ${where}
-      ORDER BY r.created_at DESC
+      ORDER BY r.created_at ${req.query.sort === "oldest" ? "ASC" : "DESC"}, r.id
     `, params);
 
     res.json(reviews);

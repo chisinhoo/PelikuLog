@@ -10,18 +10,19 @@ export default function AdminReviews() {
   const [reviews, setReviews] = useState(null); // null = still loading
   const [search, setSearch] = useState("");
   const [rating, setRating] = useState("");
+  const [sort, setSort] = useState("newest");
   const [removing, setRemoving] = useState(null);
   const [toast, setToast] = useState(null);
 
   async function loadReviews() {
-    const response = await api.get("/admin/reviews", { params: { q: search, rating } });
+    const response = await api.get("/admin/reviews", { params: { q: search, rating, sort } });
     setReviews(response.data);
   }
 
   useEffect(() => {
     loadReviews().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, rating]);
+  }, [search, rating, sort]);
 
   async function confirmRemove() {
     try {
@@ -57,6 +58,11 @@ export default function AdminReviews() {
           <option value="3">3 to 3.5 stars</option>
           <option value="2">2 to 2.5 stars</option>
           <option value="1">Under 2 stars</option>
+        </select>
+
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort reviews" className="input w-44 py-2.5">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
         </select>
       </div>
 

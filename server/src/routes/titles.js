@@ -285,7 +285,12 @@ function listRequest(name, list, genre, year) {
   return { path: `discover/${list.media}`, params };
 }
 
-// GET: A whole home list for the Browse page, 20 titles per page (up to 20 pages)
+// Browse shows 18 titles per page (6 per row, 3 rows). TMDB pages have 20 and stop at page 20.
+const LIST_PAGE_SIZE = 18;
+const TMDB_PAGE_SIZE = 20;
+const TMDB_MAX_RESULTS = 400;
+
+// GET: A whole home list for the Browse page, 18 titles per page
 // Example: /api/titles/collection/top-films?page=2
 router.get("/collection/:name", async (req, res) => {
   try {
@@ -296,7 +301,8 @@ router.get("/collection/:name", async (req, res) => {
       return res.status(404).json({ message: "Unknown list." });
     }
 
-    const page = Math.min(20, Math.max(1, Number(req.query.page) || 1));
+    const maxPages = Math.ceil(TMDB_MAX_RESULTS / LIST_PAGE_SIZE);
+    const page = Math.min(maxPages, Math.max(1, Number(req.query.page) || 1));
     const genre = String(req.query.genre || "");
     const year = String(req.query.year || "");
     const request = listRequest(name, list, genre, year);
@@ -306,19 +312,40 @@ router.get("/collection/:name", async (req, res) => {
       return res.json({ titles: [], total: 0, page: 1, pages: 1 });
     }
 
-    const result = await remember(`collection-${name}-${genre}-${year}-${page}`, 6, async () => {
-      const data = await tmdb(request.path, { ...request.params, page });
-      const items = (data.results || []).filter((item) => item.poster_path);
-      await saveItems(items, list.media);
-      const pages = Math.max(1, Math.min(20, data.total_pages || 1));
+    // One TMDB page (20 results), remembered for 6 hours
+    function tmdbPage(number) {
+      return remember(`collection-${name}-${genre}-${year}-${number}`, 6, async () => {
+        const data = await tmdb(request.path, { ...request.params, page: number });
+        const results = data.results || [];
+        await saveItems(results.filter((item) => item.poster_path), list.media);
+        return { results, total: Math.min(data.total_results || 0, TMDB_MAX_RESULTS) };
+      });
+    }
 
-      return { items, total: Math.min(data.total_results || 0, pages * 20), page, pages };
-    });
+    // This page's 18 results can start on one TMDB page and end on the next
+    const start = (page - 1) * LIST_PAGE_SIZE;
+    const firstPage = Math.floor(start / TMDB_PAGE_SIZE) + 1;
+    const lastPage = Math.floor((start + LIST_PAGE_SIZE - 1) / TMDB_PAGE_SIZE) + 1;
+
+    const first = await tmdbPage(firstPage);
+    const second = lastPage !== firstPage && lastPage <= TMDB_MAX_RESULTS / TMDB_PAGE_SIZE
+      ? await tmdbPage(lastPage)
+      : { results: [] };
+
+    const offset = start - (firstPage - 1) * TMDB_PAGE_SIZE;
+    const items = [...first.results, ...second.results]
+      .slice(offset, offset + LIST_PAGE_SIZE)
+      .filter((item) => item.poster_path);
 
     // Loaded fresh every time, so new PelikuLog reviews show right away
-    const titles = await rowsFor(result.items, list.media);
+    const titles = await rowsFor(items, list.media);
 
-    res.json({ titles, total: result.total, page: result.page, pages: result.pages });
+    res.json({
+      titles,
+      total: first.total,
+      page,
+      pages: Math.max(1, Math.ceil(first.total / LIST_PAGE_SIZE))
+    });
   } catch (error) {
     console.error("Error loading collection:", error);
     res.status(500).json({ message: error.message || "Failed to load list" });

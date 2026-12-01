@@ -234,12 +234,12 @@ router.get("/home/:list", async (req, res) => {
   }
 });
 
-// GET: A whole TMDB list for the Browse page, 20 titles per page (up to 20 pages)
-// Example: /api/titles/collection/pinoy?page=2
+// GET: A whole home list for the Browse page, 20 titles per page (up to 20 pages)
+// Example: /api/titles/collection/top-films?page=2
 router.get("/collection/:name", async (req, res) => {
   try {
     const name = req.params.name;
-    const list = ["pinoy", "hidden-gems"].includes(name) ? HOME_LISTS[name] : null;
+    const list = HOME_LISTS[name];
 
     if (!list) {
       return res.status(404).json({ message: "Unknown list." });

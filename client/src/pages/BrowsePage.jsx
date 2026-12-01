@@ -28,24 +28,29 @@ const SORT_NAMES = {
   popular: "Most logged",
   rating: "Highest rated",
   lowest: "Lowest rated",
-  "hidden-gems": "Hidden gems",
-  pinoy: "Pelikulang Pinoy",
   newest: "Newest",
   oldest: "Oldest",
-  title: "Title A to Z"
+  title: "Title A to Z",
+  "popular-films": "Popular films this week",
+  "popular-series": "Popular series this week",
+  "top-films": "Top rated films",
+  "top-series": "Top rated series",
+  "hidden-gems": "Hidden gems",
+  pinoy: "Pelikulang Pinoy"
 };
 
-// These two sorts load a whole list from TMDB instead of our own catalog
-const COLLECTIONS = ["pinoy", "hidden-gems"];
+// These sorts load a whole list from TMDB instead of our own catalog
+// (the same lists as the home page rows)
+const COLLECTIONS = ["popular-films", "popular-series", "top-films", "top-series", "hidden-gems", "pinoy"];
 
 // One filter dropdown
-function Filter({ label, value, onChange, children }) {
+function Filter({ label, value, onChange, children, width = "w-36" }) {
   return (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className="w-36 border-b border-line bg-transparent py-1 text-sm outline-none focus:border-lavender"
+      className={`${width} border-b border-line bg-transparent py-1 text-sm outline-none focus:border-lavender`}
     >
       {/* The name shows while nothing is picked, but it is not an option you can choose */}
       <option value="" disabled hidden>{label}</option>
@@ -161,15 +166,21 @@ export default function BrowsePage() {
           ))}
         </Filter>
 
-        <Filter label="Sort" value={sort} onChange={(v) => setParams({ sort: v, period: "" })}>
+        <Filter label="Sort" value={sort} onChange={(v) => setParams({ sort: v, period: "" })} width="w-52">
           <option value="popular">Most logged</option>
           <option value="rating">Highest rated</option>
           <option value="lowest">Lowest rated</option>
-          <option value="hidden-gems">Hidden gems</option>
-          <option value="pinoy">Pelikulang Pinoy</option>
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
           <option value="title">Title A to Z</option>
+          <optgroup label="Lists from TMDB">
+            <option value="popular-films">Popular films this week</option>
+            <option value="popular-series">Popular series this week</option>
+            <option value="top-films">Top rated films</option>
+            <option value="top-series">Top rated series</option>
+            <option value="hidden-gems">Hidden gems</option>
+            <option value="pinoy">Pelikulang Pinoy</option>
+          </optgroup>
         </Filter>
       </div>
 

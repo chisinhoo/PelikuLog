@@ -6,6 +6,7 @@ import ActivityChart from "../../components/ActivityChart";
 import Avatar from "../../components/Avatar";
 import { formatDate } from "../../utils/format";
 import Toast from "../../components/Toast";
+import Tabs from "../../components/Tabs";
 
 // A box with a title and an optional "View all" link (the smaller dashboard sections use it)
 function Panel({ title, linkTo, linkText, children }) {

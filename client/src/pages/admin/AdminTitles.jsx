@@ -3,6 +3,7 @@ import api, { errorMessage } from "../../services/api";
 import Icon from "../../components/Icon";
 import ConfirmModal from "../../components/ConfirmModal";
 import Toast from "../../components/Toast";
+import Tabs from "../../components/Tabs";
 import TmdbImportPanel from "./TmdbImportPanel";
 
 const EMPTY_FORM = {
@@ -19,6 +20,8 @@ export default function AdminTitles() {
   const [titles, setTitles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [type, setType] = useState(""); // "", "film" or "series"
+  const [counts, setCounts] = useState({ all: 0, film: 0, series: 0 });
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [panel, setPanel] = useState(null); // null, "form" or "tmdb"
@@ -32,8 +35,9 @@ export default function AdminTitles() {
   // while it refreshes (otherwise the page jumps to the top after a delete).
   async function loadTitles() {
     try {
-      const response = await api.get("/admin/titles", { params: { q: search } });
-      setTitles(response.data);
+      const response = await api.get("/admin/titles", { params: { q: search, type } });
+      setTitles(response.data.titles);
+      setCounts(response.data.counts);
     } catch (err) {
       setToast({ text: errorMessage(err, "Unable to load titles."), error: true });
     } finally {
@@ -44,7 +48,7 @@ export default function AdminTitles() {
   useEffect(() => {
     loadTitles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, type]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -202,6 +206,18 @@ export default function AdminTitles() {
           </div>
         </form>
       )}
+
+      <div className="mt-8">
+        <Tabs
+          value={type}
+          onChange={setType}
+          tabs={[
+            { value: "", label: "All", count: counts.all },
+            { value: "film", label: "Films", count: counts.film },
+            { value: "series", label: "Series", count: counts.series }
+          ]}
+        />
+      </div>
 
       <div className="relative mt-6 w-96">
         <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />

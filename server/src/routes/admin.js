@@ -41,17 +41,37 @@ function cleanTitle(body) {
   };
 }
 
-// GET: Load all titles (with optional search)
+// GET: Load titles (with optional search and type), plus how many there are of each type
 router.get("/titles", async (req, res) => {
   try {
     const search = req.query.q ? `%${req.query.q}%` : "%";
+    const type = ["film", "series"].includes(req.query.type) ? req.query.type : null;
+
+    let where = "WHERE title LIKE ?";
+    const params = [search];
+
+    if (type) {
+      where += " AND type = ?";
+      params.push(type);
+    }
 
     const [titles] = await db.query(
-      "SELECT * FROM titles WHERE title LIKE ? ORDER BY id DESC",
-      [search]
+      `SELECT * FROM titles ${where} ORDER BY id DESC`,
+      params
     );
 
-    res.json(titles);
+    // The numbers on the All, Films and Series tabs (for the same search)
+    const [typeRows] = await db.query(
+      "SELECT type, COUNT(*) AS total FROM titles WHERE title LIKE ? GROUP BY type",
+      [search]
+    );
+    const counts = { all: 0, film: 0, series: 0 };
+    typeRows.forEach((row) => {
+      counts[row.type] = Number(row.total);
+      counts.all += Number(row.total);
+    });
+
+    res.json({ titles, counts });
   } catch (error) {
     console.error("Error loading titles:", error);
     res.status(500).json({ message: "Failed to load titles" });

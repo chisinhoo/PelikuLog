@@ -3,7 +3,22 @@ import { Link } from "react-router-dom";
 import api, { errorMessage } from "../../services/api";
 import ReportsTable from "../../components/ReportsTable";
 import ActivityChart from "../../components/ActivityChart";
+import Avatar from "../../components/Avatar";
+import { formatDate } from "../../utils/format";
 import Toast from "../../components/Toast";
+
+// A box with a title and an optional "View all" link (the smaller dashboard sections use it)
+function Panel({ title, linkTo, linkText, children }) {
+  return (
+    <section className="rounded-xl border border-line bg-surface p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="section-title">{title}</h2>
+        {linkTo && <Link to={linkTo} className="text-sm text-lavender hover:underline">{linkText}</Link>}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
@@ -86,6 +101,27 @@ export default function AdminDashboard() {
         onResolve={handleResolve}
         onRemoveReview={handleRemoveReview}
       />
+
+      <div className="mt-10 grid grid-cols-2 gap-6">
+        <Panel title="Newest users" linkTo="/admin/users" linkText="View all users">
+          {stats.newestUsers.length === 0 ? (
+            <p className="text-sm text-muted">No members yet.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {stats.newestUsers.map((member) => (
+                <li key={member.id} className="flex items-center gap-3 py-2.5">
+                  <Avatar name={member.display_name || member.username} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{member.display_name || member.username}</p>
+                    <p className="text-sm text-muted">@{member.username}</p>
+                  </div>
+                  <span className="text-sm text-muted">{formatDate(member.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>

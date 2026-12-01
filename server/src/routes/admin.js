@@ -312,7 +312,15 @@ router.get("/stats", async (req, res) => {
       });
     }
 
-    res.json({ counts, latestReports, activity });
+    const [newestUsers] = await db.query(`
+      SELECT id, username, display_name, created_at
+      FROM users
+      WHERE role = 'user'
+      ORDER BY created_at DESC, id DESC
+      LIMIT 5
+    `);
+
+    res.json({ counts, latestReports, activity, newestUsers });
   } catch (error) {
     console.error("Error loading stats:", error);
     res.status(500).json({ message: "Failed to load dashboard" });

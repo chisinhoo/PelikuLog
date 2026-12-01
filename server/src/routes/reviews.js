@@ -85,6 +85,17 @@ router.post("/", requireAuth, blockAdmin, async (req, res) => {
       return res.status(400).json({ message: error });
     }
 
+    // A title that comes out in a later year can't be reviewed yet
+    const [titleRows] = await db.query("SELECT year FROM titles WHERE id = ?", [titleId]);
+
+    if (titleRows.length === 0) {
+      return res.status(404).json({ message: "Title not found." });
+    }
+
+    if (titleRows[0].year && titleRows[0].year > new Date().getFullYear()) {
+      return res.status(400).json({ message: "You can review this once it comes out." });
+    }
+
     const [existing] = await db.query(
       "SELECT id FROM reviews WHERE user_id = ? AND title_id = ?",
       [req.user.id, titleId]

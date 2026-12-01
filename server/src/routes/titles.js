@@ -455,6 +455,7 @@ router.get("/:id/details", async (req, res) => {
         runtime: d.runtime || (d.episode_run_time || [])[0] || null,
         tmdb_rating: toTen(d.vote_average),
         tmdb_votes: d.vote_count || 0,
+        release_date: d.release_date || d.first_air_date || null,
         genres: [...new Set((d.genres || [])
           .flatMap((g) => (GENRE_NAMES[g.name] || g.name).split(", ")))],
         cast: cast.slice(0, 24).map((p) => ({

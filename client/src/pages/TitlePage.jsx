@@ -116,6 +116,12 @@ export default function TitlePage() {
   const shownCast = showAllCast ? cast : cast.slice(0, 12);
   const onWatchlist = entry && entry.status === "plan";
 
+  // Out yet? TMDB's release date if we have it, otherwise the year
+  const releaseDate = details && details.release_date;
+  const released = releaseDate
+    ? new Date(releaseDate) <= new Date()
+    : !(title.year > new Date().getFullYear());
+
   return (
     <div>
       {/* BACKDROP, faded on the left, right and bottom */}
@@ -331,6 +337,7 @@ export default function TitlePage() {
           titleId={title.id}
           logRating={entry && entry.rating}
           refreshKey={reviewsKey}
+          released={released}
           onChange={() => Promise.all([loadTitle(), loadEntry()])}
         />
       </div>

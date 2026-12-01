@@ -8,7 +8,7 @@ import Toast from "./Toast";
 
 // The reviews section at the bottom of a title page.
 // logRating: your log's stars. refreshKey: changes after you log, so the reviews load again.
-export default function TitleReviews({ titleId, onChange, logRating, refreshKey }) {
+export default function TitleReviews({ titleId, onChange, logRating, refreshKey, released = true }) {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -48,9 +48,13 @@ export default function TitleReviews({ titleId, onChange, logRating, refreshKey 
     <section className="mt-12">
       <div className="flex items-center justify-between border-b border-line pb-3">
         <h2 className="section-title">Reviews</h2>
-        <button type="button" onClick={openModal} className="btn-text">
-          {myReview ? "Edit your review" : "Write a review"}
-        </button>
+        {released || myReview ? (
+          <button type="button" onClick={openModal} className="btn-text">
+            {myReview ? "Edit your review" : "Write a review"}
+          </button>
+        ) : (
+          <span className="text-sm text-muted">You can review it once it comes out</span>
+        )}
       </div>
 
       {reviews.length === 0 ? (

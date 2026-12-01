@@ -44,13 +44,14 @@ const SORT_NAMES = {
 const COLLECTIONS = ["popular-films", "popular-series", "top-films", "top-series", "hidden-gems", "pinoy"];
 
 // One filter dropdown
-function Filter({ label, value, onChange, children, width = "w-36" }) {
+function Filter({ label, value, onChange, children, width = "w-36", disabled = false }) {
   return (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className={`${width} border-b border-line bg-transparent py-1 text-sm outline-none focus:border-lavender`}
+      disabled={disabled}
+      className={`${width} border-b border-line bg-transparent py-1 text-sm outline-none focus:border-lavender disabled:cursor-not-allowed disabled:opacity-40`}
     >
       {/* The name shows while nothing is picked, but it is not an option you can choose */}
       <option value="" disabled hidden>{label}</option>
@@ -73,6 +74,7 @@ export default function BrowsePage() {
   const sort = searchParams.get("sort") || "";
   const period = searchParams.get("period") || "";
   const page = Number(searchParams.get("page")) || 1;
+  const isList = COLLECTIONS.includes(sort);
 
   useEffect(() => {
     setLoading(true);
@@ -122,6 +124,15 @@ export default function BrowsePage() {
     setSearchParams(next);
   }
 
+  // Picks a sort. TMDB lists only use Genre and Year, so the other filters are cleared.
+  function pickSort(value) {
+    if (COLLECTIONS.includes(value)) {
+      setParams({ sort: value, period: "", q: "", type: "", rating: "" });
+    } else {
+      setParams({ sort: value, period: "" });
+    }
+  }
+
   // The filters in use, shown as chips you can remove one by one
   const active = [
     q && { key: "q", label: `"${q}"` },
@@ -150,11 +161,11 @@ export default function BrowsePage() {
           {DECADES.map((d) => <option key={d} value={d}>{d}</option>)}
         </Filter>
 
-        <Filter label="Rating" value={rating} onChange={(v) => setParam("rating", v)}>
+        <Filter label="Rating" value={rating} onChange={(v) => setParam("rating", v)} disabled={isList}>
           {RATINGS.map((stars) => <option key={stars} value={stars}>{ratingName(stars)}</option>)}
         </Filter>
 
-        <Filter label="Type" value={type} onChange={(v) => setParam("type", v)}>
+        <Filter label="Type" value={type} onChange={(v) => setParam("type", v)} disabled={isList}>
           <option value="film">Films</option>
           <option value="series">Series</option>
         </Filter>
@@ -166,7 +177,7 @@ export default function BrowsePage() {
           ))}
         </Filter>
 
-        <Filter label="Sort" value={sort} onChange={(v) => setParams({ sort: v, period: "" })} width="w-52">
+        <Filter label="Sort" value={sort} onChange={pickSort} width="w-52">
           <option value="popular">Most logged</option>
           <option value="rating">Highest rated</option>
           <option value="lowest">Lowest rated</option>
@@ -184,9 +195,9 @@ export default function BrowsePage() {
         </Filter>
       </div>
 
-      {COLLECTIONS.includes(sort) && (
+      {isList && (
         <p className="mt-3 text-sm text-muted">
-          This list comes straight from TMDB, so only Genre and Year apply to it.
+          This list comes straigh          This list comes straight from TMDB, so only Genre and Year apply to it.t from TMDB, so the other filters don't apply to it.
         </p>
       )}
 

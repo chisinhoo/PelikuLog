@@ -6,6 +6,7 @@ import Icon from "../../components/Icon";
 import ConfirmModal from "../../components/ConfirmModal";
 import Toast from "../../components/Toast";
 import Tabs from "../../components/Tabs";
+import { formatDate } from "../../utils/format";
 
 export default function AdminUsers() {
   const { user: me } = useAuth();
@@ -84,6 +85,7 @@ export default function AdminUsers() {
             <th>Username</th>
             <th>Role</th>
             <th>Status</th>
+            <th>Joined</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -111,6 +113,7 @@ export default function AdminUsers() {
                     {active ? "Active" : "Suspended"}
                   </span>
                 </td>
+                <td className="whitespace-nowrap">{formatDate(user.created_at)}</td>
                 <td>
                   <div className="flex gap-2">
                     <button

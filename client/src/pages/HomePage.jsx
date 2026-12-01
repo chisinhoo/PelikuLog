@@ -7,14 +7,14 @@ import RecentReviews from "../components/RecentReviews";
 
 // Each row comes from /api/titles/home/<key>
 const TOP_ROWS = [
-  { key: "popular-films", title: "Popular films this week", linkTo: "/browse?type=film", linkText: "Browse films" },
-  { key: "popular-series", title: "Popular series this week", linkTo: "/browse?type=series", linkText: "Browse series" },
+  { key: "popular-films", title: "Popular films this week", linkTo: "/browse?sort=popular-films", linkText: "Browse films" },
+  { key: "popular-series", title: "Popular series this week", linkTo: "/browse?sort=popular-series", linkText: "Browse series" },
   { key: "pinoy", title: "Pelikulang Pinoy", subtitle: "The highest rated Filipino films on TMDB.", linkTo: "/browse?sort=pinoy", linkText: "Browse Pelikulang Pinoy" }
 ];
 
 const BOTTOM_ROWS = [
-  { key: "top-films", title: "Top rated films", linkTo: "/browse?type=film&sort=rating", linkText: "Browse top rated" },
-  { key: "top-series", title: "Top rated series", linkTo: "/browse?type=series&sort=rating", linkText: "Browse top rated" },
+  { key: "top-films", title: "Top rated films", linkTo: "/browse?sort=top-films", linkText: "Browse top rated" },
+  { key: "top-series", title: "Top rated series", linkTo: "/browse?sort=top-series", linkText: "Browse top rated" },
   { key: "hidden-gems", title: "Hidden gems", subtitle: "Highly rated films that not many people have found yet.", linkTo: "/browse?sort=hidden-gems", linkText: "Browse hidden gems" }
 ];
 

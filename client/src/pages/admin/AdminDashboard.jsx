@@ -40,10 +40,10 @@ export default function AdminDashboard() {
   if (!stats) return <p className="text-base text-muted">Loading...</p>;
 
   const cards = [
-    { label: "Users", value: stats.counts.users },
+    { label: "Users", value: stats.counts.users, week: stats.counts.users_week },
     { label: "Titles", value: stats.counts.titles },
-    { label: "Reviews", value: stats.counts.reviews },
-    { label: "Diary logs", value: stats.counts.diary_logs },
+    { label: "Reviews", value: stats.counts.reviews, week: stats.counts.reviews_week },
+    { label: "Diary logs", value: stats.counts.diary_logs, week: stats.counts.diary_logs_week },
     { label: "Lists", value: stats.counts.lists },
     { label: "Open reports", value: stats.counts.open_reports },
     { label: "Suspended users", value: stats.counts.suspended_users }
@@ -58,6 +58,9 @@ export default function AdminDashboard() {
           <div key={card.label} className="px-4 first:pl-0">
             <p className="whitespace-nowrap text-base text-muted">{card.label}</p>
             <p className="mt-1 font-display text-5xl font-semibold">{Number(card.value).toLocaleString()}</p>
+            {card.week !== undefined && (
+              <p className="mt-1 text-sm text-completed">+{Number(card.week).toLocaleString()} this week</p>
+            )}
           </div>
         ))}
       </div>

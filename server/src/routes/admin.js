@@ -270,7 +270,10 @@ router.get("/stats", async (req, res) => {
         (SELECT COUNT(*) FROM diary_entries WHERE status <> 'plan') AS diary_logs,
         (SELECT COUNT(*) FROM lists) AS lists,
         (SELECT COUNT(*) FROM reports WHERE status = 'open') AS open_reports,
-        (SELECT COUNT(*) FROM users WHERE status = 'suspended') AS suspended_users
+        (SELECT COUNT(*) FROM users WHERE status = 'suspended') AS suspended_users,
+        (SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL 7 DAY) AS users_week,
+        (SELECT COUNT(*) FROM reviews WHERE created_at >= NOW() - INTERVAL 7 DAY) AS reviews_week,
+        (SELECT COUNT(*) FROM diary_entries WHERE status <> 'plan' AND created_at >= NOW() - INTERVAL 7 DAY) AS diary_logs_week
     `);
 
     const [latestReports] = await db.query(

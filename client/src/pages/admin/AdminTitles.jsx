@@ -16,12 +16,16 @@ const EMPTY_FORM = {
   overview: ""
 };
 
+// How many titles the table shows at first, and how many more each click loads
+const PAGE_SIZE = 50;
+
 export default function AdminTitles() {
   const [titles, setTitles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [type, setType] = useState(""); // "", "film" or "series"
   const [sort, setSort] = useState("newest");
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [counts, setCounts] = useState({ all: 0, film: 0, series: 0 });
 
   const [form, setForm] = useState(EMPTY_FORM);
@@ -36,7 +40,7 @@ export default function AdminTitles() {
   // while it refreshes (otherwise the page jumps to the top after a delete).
   async function loadTitles() {
     try {
-      const response = await api.get("/admin/titles", { params: { q: search, type, sort } });
+      const response = await api.get("/admin/titles", { params: { q: search, type, sort, limit } });
       setTitles(response.data.titles);
       setCounts(response.data.counts);
     } catch (err) {
@@ -49,7 +53,7 @@ export default function AdminTitles() {
   useEffect(() => {
     loadTitles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, type, sort]);
+  }, [search, type, sort, limit]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -211,7 +215,7 @@ export default function AdminTitles() {
       <div className="mt-8">
         <Tabs
           value={type}
-          onChange={setType}
+          onChange={(value) => { setType(value); setLimit(PAGE_SIZE); }}
           tabs={[
             { value: "", label: "All", count: counts.all },
             { value: "film", label: "Films", count: counts.film },
@@ -225,13 +229,18 @@ export default function AdminTitles() {
           <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setLimit(PAGE_SIZE); }}
             placeholder="Search titles"
             className="input py-2.5 pl-9 text-base"
           />
         </div>
 
-        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort titles" className="input w-56 py-2.5">
+        <select
+          value={sort}
+          onChange={(e) => { setSort(e.target.value); setLimit(PAGE_SIZE); }}
+          aria-label="Sort titles"
+          className="input w-56 py-2.5"
+        >
           <option value="newest">Newest added</option>
           <option value="title">Title A to Z</option>
           <option value="year">Year (newest first)</option>
@@ -284,6 +293,17 @@ export default function AdminTitles() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {!loading && titles.length < (type ? counts[type] : counts.all) && (
+        <div className="mt-6 flex items-center justify-center gap-4">
+          <span className="text-sm text-muted">
+            Showing {titles.length} of {(type ? counts[type] : counts.all).toLocaleString()}
+          </span>
+          <button type="button" onClick={() => setLimit(limit + PAGE_SIZE)} className="btn-secondary">
+            Load 50 more
+          </button>
+        </div>
       )}
 
       {deleting && (

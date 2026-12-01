@@ -53,6 +53,7 @@ router.get("/titles", async (req, res) => {
   try {
     const search = req.query.q ? `%${req.query.q}%` : "%";
     const type = ["film", "series"].includes(req.query.type) ? req.query.type : null;
+    const limit = Math.min(2000, Math.max(1, Number(req.query.limit) || 50));
 
     let where = "WHERE title LIKE ?";
     const params = [search];
@@ -63,8 +64,8 @@ router.get("/titles", async (req, res) => {
     }
 
     const [titles] = await db.query(
-      `SELECT * FROM titles ${where} ORDER BY ${TITLE_SORTS[req.query.sort] || TITLE_SORTS.newest}`,
-      params
+      `SELECT * FROM titles ${where} ORDER BY ${TITLE_SORTS[req.query.sort] || TITLE_SORTS.newest} LIMIT ?`,
+      [...params, limit]
     );
 
     // The numbers on the All, Films and Series tabs (for the same search)

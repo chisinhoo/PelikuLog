@@ -314,7 +314,7 @@ export default function TitlePage() {
                   onClick={() => requireLogin() && setShowLog(true)}
                   className="btn-primary w-full"
                 >
-                  {entry && !onWatchlist ? "Edit log" : "Log film"}
+                  {entry && !onWatchlist ? "Edit log" : title.type === "series" ? "Log series" : "Log film"}
                 </button>
 
                 {!entry && (

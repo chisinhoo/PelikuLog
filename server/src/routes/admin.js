@@ -415,7 +415,9 @@ router.get("/users", async (req, res) => {
     }
 
     const [users] = await db.query(
-      `SELECT id, username, email, display_name, role, status, created_at
+      `SELECT id, username, email, display_name, role, status, created_at,
+         (SELECT COUNT(*) FROM diary_entries d WHERE d.user_id = users.id AND d.status <> 'plan') AS log_count,
+         (SELECT COUNT(*) FROM reviews r WHERE r.user_id = users.id) AS review_count
        FROM users
        ${where}
        ORDER BY id DESC`,

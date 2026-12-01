@@ -86,6 +86,8 @@ export default function AdminUsers() {
             <th>Role</th>
             <th>Status</th>
             <th>Joined</th>
+            <th>Logs</th>
+            <th>Reviews</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -114,6 +116,8 @@ export default function AdminUsers() {
                   </span>
                 </td>
                 <td className="whitespace-nowrap">{formatDate(user.created_at)}</td>
+                <td>{user.log_count}</td>
+                <td>{user.review_count}</td>
                 <td>
                   <div className="flex gap-2">
                     <button

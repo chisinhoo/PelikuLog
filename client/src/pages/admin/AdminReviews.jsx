@@ -72,9 +72,10 @@ export default function AdminReviews() {
           <thead>
             <tr>
               <th className="w-[18%]">Title</th>
-              <th className="w-[13%]">Author</th>
-              <th className="w-[13%]">Rating</th>
+              <th className="w-[12%]">Author</th>
+              <th className="w-[12%]">Rating</th>
               <th>Review</th>
+              <th className="w-[11%]">Date</th>
               <th className="w-[11%]">Action</th>
             </tr>
           </thead>
@@ -89,8 +90,8 @@ export default function AdminReviews() {
                 </td>
                 <td>
                   <p className="line-clamp-3 leading-7" title={review.body}>{review.body}</p>
-                  <p className="mt-1 text-sm text-muted">{formatDate(review.created_at)}</p>
                 </td>
+                <td className="whitespace-nowrap text-muted">{formatDate(review.created_at)}</td>
                 <td>
                   <button type="button" onClick={() => setRemoving(review)} className="btn-delete">
                     Remove

@@ -19,10 +19,11 @@ export default function TitleRow({ title, subtitle, linkTo, linkText, titles }) 
 
   useEffect(updateButtons, [titles]);
 
-  // Moves the row by one screen of 5 posters
+  // Moves the row by one poster (its width plus the 24px gap)
   function scroll(direction) {
     const row = track.current;
-    row.scrollBy({ left: direction * (row.clientWidth + 24), behavior: "smooth" });
+    const poster = row.firstElementChild;
+    row.scrollBy({ left: direction * (poster.offsetWidth + 24), behavior: "smooth" });
   }
 
   if (!titles || titles.length === 0) return null;

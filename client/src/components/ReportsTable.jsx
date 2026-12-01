@@ -3,6 +3,11 @@ import ConfirmModal from "./ConfirmModal";
 import ReportViewModal from "./ReportViewModal";
 import { formatDate } from "../utils/format";
 
+// Whole days since a date, e.g. 3
+function daysSince(value) {
+  return Math.floor((Date.now() - new Date(value).getTime()) / (24 * 60 * 60 * 1000));
+}
+
 // Reports table used by the admin dashboard and the reports page.
 // onResolve(reportId) and onRemoveReview(reviewId) come from the page.
 export default function ReportsTable({ reports, onResolve, onRemoveReview }) {
@@ -27,7 +32,7 @@ export default function ReportsTable({ reports, onResolve, onRemoveReview }) {
             <th>Title</th>
             <th>Reason</th>
             <th>Reported by</th>
-            <th>Date</th>
+            <th>Reported</th>
             <th>Status</th>
             <th>Actions</th>
           </tr>
@@ -38,7 +43,16 @@ export default function ReportsTable({ reports, onResolve, onRemoveReview }) {
               <td className="font-semibold">{report.title}</td>
               <td>{report.reason}</td>
               <td>@{report.reported_by}</td>
-              <td className="whitespace-nowrap">{formatDate(report.created_at)}</td>
+              <td className="whitespace-nowrap">
+                {formatDate(report.created_at)}
+                {report.status === "open" && (
+                  <p className={`text-sm ${daysSince(report.created_at) >= 3 ? "text-gold" : "text-muted"}`}>
+                    {daysSince(report.created_at) < 1
+                      ? "Open since today"
+                      : `Open for ${daysSince(report.created_at)} ${daysSince(report.created_at) === 1 ? "day" : "days"}`}
+                  </p>
+                )}
+              </td>
               <td>
                 <span className="pill">
                   <span className={`h-2 w-2 rounded-full ${report.status === "open" ? "bg-gold" : "bg-completed"}`} />

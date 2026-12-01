@@ -5,23 +5,27 @@ import Avatar from "../../components/Avatar";
 import Icon from "../../components/Icon";
 import ConfirmModal from "../../components/ConfirmModal";
 import Toast from "../../components/Toast";
+import Tabs from "../../components/Tabs";
 
 export default function AdminUsers() {
   const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState(""); // "", "active" or "suspended"
+  const [counts, setCounts] = useState({ all: 0, active: 0, suspended: 0 });
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
 
   async function loadUsers() {
-    const response = await api.get("/admin/users", { params: { q: search } });
-    setUsers(response.data);
+    const response = await api.get("/admin/users", { params: { q: search, status } });
+    setUsers(response.data.users);
+    setCounts(response.data.counts);
   }
 
   useEffect(() => {
     loadUsers().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, status]);
 
   async function toggleStatus(user) {
     const status = user.status === "active" ? "suspended" : "active";
@@ -50,6 +54,18 @@ export default function AdminUsers() {
   return (
     <div>
       <h1 className="heading">Users</h1>
+
+      <div className="mt-8">
+        <Tabs
+          value={status}
+          onChange={setStatus}
+          tabs={[
+            { value: "", label: "All", count: counts.all },
+            { value: "active", label: "Active", count: counts.active },
+            { value: "suspended", label: "Suspended", count: counts.suspended }
+          ]}
+        />
+      </div>
 
       <div className="relative mt-6 w-96">
         <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />

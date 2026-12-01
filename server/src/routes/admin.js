@@ -400,20 +400,42 @@ router.get("/stats", async (req, res) => {
 
 /* ---------- USERS ---------- */
 
-// GET: Load users (with optional search)
+// GET: Load users (with optional search and status), plus how many are active and suspended
 router.get("/users", async (req, res) => {
   try {
     const search = req.query.q ? `%${req.query.q}%` : "%";
+    const status = ["active", "suspended"].includes(req.query.status) ? req.query.status : null;
+
+    let where = "WHERE (username LIKE ? OR display_name LIKE ? OR email LIKE ?)";
+    const params = [search, search, search];
+
+    if (status) {
+      where += " AND status = ?";
+      params.push(status);
+    }
 
     const [users] = await db.query(
       `SELECT id, username, email, display_name, role, status, created_at
        FROM users
-       WHERE username LIKE ? OR display_name LIKE ? OR email LIKE ?
+       ${where}
        ORDER BY id DESC`,
-      [search, search, search]
+      params
     );
 
-    res.json(users);
+    // The numbers on the All, Active and Suspended tabs (for the same search)
+    const [statusRows] = await db.query(
+      `SELECT status, COUNT(*) AS total FROM users
+       WHERE username LIKE ? OR display_name LIKE ? OR email LIKE ?
+       GROUP BY status`,
+      [search, search, search]
+    );
+    const counts = { all: 0, active: 0, suspended: 0 };
+    statusRows.forEach((row) => {
+      counts[row.status] = Number(row.total);
+      counts.all += Number(row.total);
+    });
+
+    res.json({ users, counts });
   } catch (error) {
     console.error("Error loading users:", error);
     res.status(500).json({ message: "Failed to load users" });

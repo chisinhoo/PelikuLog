@@ -197,7 +197,7 @@ export default function BrowsePage() {
 
       {isList && (
         <p className="mt-3 text-sm text-muted">
-          This list comes straigh          This list comes straight from TMDB, so only Genre and Year apply to it.t from TMDB, so the other filters don't apply to it.
+          This list comes straight from TMDB, so only Genre and Year apply to it.t from TMDB, so the other filters don't apply to it.
         </p>
       )}
 

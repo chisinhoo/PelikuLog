@@ -41,7 +41,8 @@ function titleFields(period) {
 const TITLE_FIELDS = titleFields();
 
 const SORTS = {
-  popular: "log_count DESC, t.id ASC",
+  // Titles with the same number of logs: the most popular on TMDB first
+  popular: "log_count DESC, t.tmdb_popularity IS NULL, t.tmdb_popularity DESC, t.id ASC",
   rating: `(${SCORE_SQL}) IS NULL, (${SCORE_SQL}) DESC, t.id ASC`,
   lowest: `(${SCORE_SQL}) IS NULL, (${SCORE_SQL}) ASC, t.id ASC`,
   newest: "t.year DESC, t.id DESC",

@@ -280,7 +280,39 @@ router.get("/stats", async (req, res) => {
       `${REPORT_SELECT} ORDER BY rp.created_at DESC LIMIT 5`
     );
 
-    res.json({ counts, latestReports });
+    // Reviews and diary logs for each of the last 7 days (today included)
+    const [dailyReviews] = await db.query(`
+      SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS total
+      FROM reviews
+      WHERE created_at >= CURDATE() - INTERVAL 6 DAY
+      GROUP BY day
+    `);
+
+    const [dailyLogs] = await db.query(`
+      SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS total
+      FROM diary_entries
+      WHERE status <> 'plan' AND created_at >= CURDATE() - INTERVAL 6 DAY
+      GROUP BY day
+    `);
+
+    // One entry per day, also for days with nothing (0)
+    const activity = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const day = date.toLocaleDateString("en-CA"); // e.g. 2026-12-01
+
+      const reviews = dailyReviews.find((row) => row.day === day);
+      const logs = dailyLogs.find((row) => row.day === day);
+
+      activity.push({
+        day,
+        reviews: reviews ? Number(reviews.total) : 0,
+        logs: logs ? Number(logs.total) : 0
+      });
+    }
+
+    res.json({ counts, latestReports, activity });
   } catch (error) {
     console.error("Error loading stats:", error);
     res.status(500).json({ message: "Failed to load dashboard" });

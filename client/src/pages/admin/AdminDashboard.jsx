@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { errorMessage } from "../../services/api";
 import ReportsTable from "../../components/ReportsTable";
+import ActivityChart from "../../components/ActivityChart";
 import Toast from "../../components/Toast";
 
 export default function AdminDashboard() {
@@ -64,6 +65,16 @@ export default function AdminDashboard() {
           </div>
         ))}
       </div>
+
+      <div className="mb-4 mt-10 flex items-center justify-between">
+        <h2 className="section-title text-3xl">Activity in the last 7 days</h2>
+        <div className="flex gap-5 text-sm text-muted">
+          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-garnet" /> Reviews</span>
+          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-lavender" /> Diary logs</span>
+        </div>
+      </div>
+
+      <ActivityChart days={stats.activity} />
 
       <div className="mb-4 mt-10 flex items-center justify-between">
         <h2 className="section-title text-3xl">Latest reports</h2>

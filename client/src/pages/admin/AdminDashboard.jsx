@@ -143,6 +143,25 @@ export default function AdminDashboard() {
         </Panel>
       </div>
 
+      <div className="mt-6 grid grid-cols-2 gap-6">
+        <Panel title="Most logged titles">
+          {stats.mostLogged.length === 0 ? (
+            <p className="text-sm text-muted">Nothing has been logged yet.</p>
+          ) : (
+            <ol className="divide-y divide-line">
+              {stats.mostLogged.map((title, index) => (
+                <li key={title.id} className="flex items-center gap-3 py-2">
+                  <span className="w-5 text-sm text-muted">{index + 1}</span>
+                  <img src={title.poster_url} alt="" className="h-12 w-8 rounded object-cover" />
+                  <p className="min-w-0 flex-1 truncate font-semibold">{title.title}</p>
+                  <span className="text-sm text-muted">{title.logs} {Number(title.logs) === 1 ? "log" : "logs"}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
+      </div>
+
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );

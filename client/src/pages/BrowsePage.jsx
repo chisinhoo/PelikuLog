@@ -43,6 +43,22 @@ const SORT_NAMES = {
 // (the same lists as the home page rows)
 const COLLECTIONS = ["popular-films", "popular-series", "top-films", "top-series", "hidden-gems", "pinoy"];
 
+// The page numbers to show: the first, the last and two on each side of this page.
+// The pages in between become "...". Example for page 6 of 40: 1 ... 4 5 6 7 8 ... 40
+function pageNumbers(page, pages) {
+  const numbers = [];
+
+  for (let number = 1; number <= pages; number += 1) {
+    if (number === 1 || number === pages || Math.abs(number - page) <= 2) {
+      numbers.push(number);
+    } else if (numbers[numbers.length - 1] !== "...") {
+      numbers.push("...");
+    }
+  }
+
+  return numbers;
+}
+
 // One filter dropdown
 function Filter({ label, value, onChange, children, width = "w-36", disabled = false }) {
   return (
@@ -242,7 +258,9 @@ export default function BrowsePage() {
                 Previous
               </button>
 
-              {Array.from({ length: result.pages }, (_, i) => i + 1).map((number) => (
+              {pageNumbers(page, result.pages).map((number, i) => number === "..." ? (
+                <span key={`gap-${i}`} className="text-muted">...</span>
+              ) : (
                 <button
                   key={number}
                   type="button"

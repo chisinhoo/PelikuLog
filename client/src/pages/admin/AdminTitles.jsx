@@ -258,6 +258,14 @@ export default function AdminTitles() {
                   <div className="flex items-center gap-3">
                     <img src={title.poster_url} alt="" className="h-14 w-10 rounded object-cover" />
                     <span className="font-semibold">{title.title}</span>
+                    {/* Where the title came from: imported from TMDB or added by hand */}
+                    <span
+                      className={`shrink-0 rounded border px-1.5 text-xs ${
+                        title.tmdb_id ? "border-line text-muted" : "border-gold/60 text-gold"
+                      }`}
+                    >
+                      {title.tmdb_id ? "TMDB" : "Manual"}
+                    </span>
                   </div>
                 </td>
                 <td>{title.year}</td>

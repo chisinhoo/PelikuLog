@@ -220,14 +220,22 @@ export default function AdminTitles() {
         />
       </div>
 
-      <div className="relative mt-6 w-96">
-        <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search titles"
-          className="input py-2.5 pl-9 text-base"
-        />
+      <div className="mt-6 flex items-center gap-4">
+        <div className="relative w-96">
+          <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search titles"
+            className="input py-2.5 pl-9 text-base"
+          />
+        </div>
+
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort titles" className="input w-56 py-2.5">
+          <option value="newest">Newest added</option>
+          <option value="title">Title A to Z</option>
+          <option value="year">Year (newest first)</option>
+        </select>
       </div>
 
       {loading ? (

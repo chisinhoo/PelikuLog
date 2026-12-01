@@ -6,6 +6,9 @@ import ConfirmModal from "../../components/ConfirmModal";
 import Toast from "../../components/Toast";
 import { formatDate } from "../../utils/format";
 
+// Every rating a review can have, from 5 stars down to half a star
+const RATINGS = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5];
+
 export default function AdminReviews() {
   const [reviews, setReviews] = useState(null); // null = still loading
   const [search, setSearch] = useState("");
@@ -53,11 +56,11 @@ export default function AdminReviews() {
 
         <select value={rating} onChange={(e) => setRating(e.target.value)} aria-label="Filter by rating" className="input w-52 py-2.5">
           <option value="">All ratings</option>
-          <option value="5">5 stars</option>
-          <option value="4">4 to 4.5 stars</option>
-          <option value="3">3 to 3.5 stars</option>
-          <option value="2">2 to 2.5 stars</option>
-          <option value="1">Under 2 stars</option>
+          {RATINGS.map((value) => (
+            <option key={value} value={value}>
+              {value} {value === 1 ? "star" : "stars"}
+            </option>
+          ))}
         </select>
 
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort reviews" className="input w-44 py-2.5">

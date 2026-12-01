@@ -10,16 +10,18 @@ export default function PosterCard({ title, showRating = false }) {
         className="aspect-[2/3] w-full rounded object-cover transition-transform duration-150 group-hover:-translate-y-1"
       />
       <p className="mt-2 truncate text-sm font-semibold">{title.title}</p>
-      <div className="flex justify-between text-xs text-muted">
+      <div className="mt-0.5 flex items-center justify-between text-xs text-muted">
         <span>{title.year}</span>
         {showRating && title.avg_rating ? (
-          <span>
-            <span className="text-gold">★</span> {Number(title.avg_rating).toFixed(1)}
+          // Reviewed on PelikuLog: a garnet badge, out of 5
+          <span className="rounded-full bg-garnet px-2 py-0.5 text-[11px] font-semibold text-white">
+            ★ {Number(title.avg_rating).toFixed(1)} <span className="font-normal">PelikuLog</span>
           </span>
         ) : showRating && title.tmdb_rating ? (
-          <span title="TMDB rating out of 10">
-            <span className="text-gold">★</span> {Number(title.tmdb_rating).toFixed(1)}{" "}
-            <span className="text-[10px]">on TMDB</span>
+          // No PelikuLog reviews yet: the TMDB rating in gray, out of 10
+          <span title="TMDB rating out of 10" className="flex items-center gap-1">
+            ★ {Number(title.tmdb_rating).toFixed(1)}/10
+            <span className="rounded border border-line px-1 text-[10px] leading-4">TMDB</span>
           </span>
         ) : null}
       </div>

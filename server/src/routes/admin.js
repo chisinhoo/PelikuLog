@@ -499,6 +499,17 @@ router.get("/reviews", async (req, res) => {
     let where = "WHERE (t.title LIKE ? OR u.username LIKE ? OR r.body LIKE ?)";
     const params = [search, search, search];
 
+    // Rating: 5 = exactly 5 stars, 4 = 4 to 4.5, 3 = 3 to 3.5, 2 = 2 to 2.5, 1 = under 2
+    const rating = Number(req.query.rating);
+    if (rating === 5) {
+      where += " AND r.rating = 5";
+    } else if (rating === 1) {
+      where += " AND r.rating < 2";
+    } else if ([2, 3, 4].includes(rating)) {
+      where += " AND r.rating >= ? AND r.rating < ?";
+      params.push(rating, rating + 1);
+    }
+
     const [reviews] = await db.query(`
       SELECT r.id, r.rating, r.body, r.created_at, t.title, u.username
       FROM reviews r

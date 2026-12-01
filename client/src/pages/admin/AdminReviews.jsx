@@ -9,18 +9,19 @@ import { formatDate } from "../../utils/format";
 export default function AdminReviews() {
   const [reviews, setReviews] = useState(null); // null = still loading
   const [search, setSearch] = useState("");
+  const [rating, setRating] = useState("");
   const [removing, setRemoving] = useState(null);
   const [toast, setToast] = useState(null);
 
   async function loadReviews() {
-    const response = await api.get("/admin/reviews", { params: { q: search } });
+    const response = await api.get("/admin/reviews", { params: { q: search, rating } });
     setReviews(response.data);
   }
 
   useEffect(() => {
     loadReviews().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, rating]);
 
   async function confirmRemove() {
     try {
@@ -48,13 +49,22 @@ export default function AdminReviews() {
             className="input py-2.5 pl-9 text-base"
           />
         </div>
+
+        <select value={rating} onChange={(e) => setRating(e.target.value)} aria-label="Filter by rating" className="input w-52 py-2.5">
+          <option value="">All ratings</option>
+          <option value="5">5 stars</option>
+          <option value="4">4 to 4.5 stars</option>
+          <option value="3">3 to 3.5 stars</option>
+          <option value="2">2 to 2.5 stars</option>
+          <option value="1">Under 2 stars</option>
+        </select>
       </div>
 
       {reviews === null ? (
         <p className="mt-6 text-base text-muted">Loading reviews...</p>
       ) : reviews.length === 0 ? (
         <p className="mt-6 text-base text-muted">
-          {search ? "No reviews match your search." : "No reviews yet."}
+          {search || rating ? "No reviews match these filters." : "No reviews yet."}
         </p>
       ) : (
         // table-fixed + the widths below give the Review column the most space

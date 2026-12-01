@@ -121,6 +121,26 @@ export default function AdminDashboard() {
             </ul>
           )}
         </Panel>
+
+        <Panel title="Latest reviews" linkTo="/admin/reviews" linkText="View all reviews">
+          {stats.latestReviews.length === 0 ? (
+            <p className="text-sm text-muted">No reviews yet.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {stats.latestReviews.map((review) => (
+                <li key={review.id} className="py-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="truncate font-semibold">{review.title}</p>
+                    <span className="shrink-0 text-sm">
+                      <span className="text-gold">★</span> {Number(review.rating).toFixed(1)}
+                    </span>
+                  </div>
+                  <p className="truncate text-sm text-muted">@{review.username}: {review.body}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       </div>
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

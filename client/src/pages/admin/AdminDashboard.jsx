@@ -223,6 +223,15 @@ export default function AdminDashboard() {
             ]}
           />
         </Panel>
+
+        <Panel title="Films and series">
+          <SplitBar
+            parts={[
+              { label: "Films", value: stats.titleTypes.film, color: "bg-lavender" },
+              { label: "Series", value: stats.titleTypes.series, color: "bg-gold" }
+            ]}
+          />
+        </Panel>
       </div>
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

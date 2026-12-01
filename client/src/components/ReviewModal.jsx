@@ -5,9 +5,10 @@ import StarRating from "./StarRating";
 import ConfirmModal from "./ConfirmModal";
 
 // Write a new review, or edit / delete your existing one
-export default function ReviewModal({ titleId, review, onClose, onSaved }) {
+// logRating: the stars from your log of this title, used to start a new review
+export default function ReviewModal({ titleId, review, logRating, onClose, onSaved }) {
   const [form, setForm] = useState({
-    rating: review ? Number(review.rating) : 0,
+    rating: review ? Number(review.rating) : Number(logRating) || 0,
     body: review ? review.body : "",
     has_spoilers: review ? Boolean(review.has_spoilers) : false
   });

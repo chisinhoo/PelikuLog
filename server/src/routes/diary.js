@@ -7,6 +7,17 @@ const { isValidRating, isValidDate, STATUSES } = require("../utils/validate");
 // Every diary route needs a logged-in user
 router.use(requireAuth, blockAdmin);
 
+// Gives your review of this title the same stars as your log (if you reviewed it).
+// A log without stars leaves the review as it is.
+async function syncReviewRating(userId, titleId, rating) {
+  if (!rating) return;
+
+  await db.query(
+    "UPDATE reviews SET rating = ? WHERE user_id = ? AND title_id = ?",
+    [rating, userId, titleId]
+  );
+}
+
 // Checks the log form and returns clean values or an error message
 function cleanEntry(body) {
   const { status, rating, watched_on } = body;
@@ -92,6 +103,8 @@ router.post("/", async (req, res) => {
       [req.user.id, titleId, data.status, data.rating, data.watched_on]
     );
 
+    await syncReviewRating(req.user.id, titleId, data.rating);
+
     res.status(201).json({ message: "Saved to your diary." });
   } catch (error) {
     console.error("Error saving entry:", error);
@@ -118,6 +131,9 @@ router.put("/:id", async (req, res) => {
     if (result.affectedRows === 0) {
       return res.status(404).json({ message: "Entry not found." });
     }
+
+    const [rows] = await db.query("SELECT title_id FROM diary_entries WHERE id = ?", [Number(req.params.id)]);
+    await syncReviewRating(req.user.id, rows[0].title_id, data.rating);
 
     res.json({ message: "Diary entry updated." });
   } catch (error) {

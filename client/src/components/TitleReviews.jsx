@@ -6,8 +6,9 @@ import ReviewItem from "./ReviewItem";
 import ReviewModal from "./ReviewModal";
 import Toast from "./Toast";
 
-// The reviews section at the bottom of a title page
-export default function TitleReviews({ titleId, onChange }) {
+// The reviews section at the bottom of a title page.
+// logRating: your log's stars. refreshKey: changes after you log, so the reviews load again.
+export default function TitleReviews({ titleId, onChange, logRating, refreshKey }) {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -23,7 +24,7 @@ export default function TitleReviews({ titleId, onChange }) {
   useEffect(() => {
     loadReviews().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [titleId, user]);
+  }, [titleId, user, refreshKey]);
 
   // If I already reviewed this title, the button edits that review
   const myReview = user ? reviews.find((review) => review.user_id === user.id) : null;
@@ -62,6 +63,7 @@ export default function TitleReviews({ titleId, onChange }) {
         <ReviewModal
           titleId={titleId}
           review={myReview}
+          logRating={logRating}
           onClose={() => setShowModal(false)}
           onSaved={handleSaved}
         />

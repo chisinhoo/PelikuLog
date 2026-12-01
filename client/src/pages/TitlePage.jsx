@@ -28,6 +28,7 @@ export default function TitlePage() {
   const [tab, setTab] = useState("Cast");
   const [showAllCast, setShowAllCast] = useState(false);
   const [showLog, setShowLog] = useState(false);
+  const [reviewsKey, setReviewsKey] = useState(0);
   const [toast, setToast] = useState(null);
   const [error, setError] = useState("");
 
@@ -100,6 +101,7 @@ export default function TitlePage() {
     setShowLog(false);
     setToast({ text: message });
     await Promise.all([loadEntry(), loadTitle()]);
+    setReviewsKey((key) => key + 1);
   }
 
   if (error) return <p className="page text-danger">{error}</p>;
@@ -325,7 +327,12 @@ export default function TitlePage() {
           </aside>
         </div>
 
-        <TitleReviews titleId={title.id} onChange={loadTitle} />
+        <TitleReviews
+          titleId={title.id}
+          logRating={entry && entry.rating}
+          refreshKey={reviewsKey}
+          onChange={() => Promise.all([loadTitle(), loadEntry()])}
+        />
       </div>
 
       {showLog && (

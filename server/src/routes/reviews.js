@@ -58,6 +58,19 @@ router.get("/title/:titleId", optionalAuth, async (req, res) => {
   }
 });
 
+// Puts a review's stars in the reviewer's diary, so the log box shows the same rating.
+// Not in the diary yet (or only on the watchlist): it becomes a completed log.
+async function syncDiaryRating(userId, titleId, rating) {
+  await db.query(
+    `INSERT INTO diary_entries (user_id, title_id, status, rating, watched_on)
+     VALUES (?, ?, 'completed', ?, CURDATE())
+     ON DUPLICATE KEY UPDATE
+       rating = VALUES(rating),
+       status = IF(status = 'plan', 'completed', status)`,
+    [userId, titleId, rating]
+  );
+}
+
 // POST: Write a review
 router.post("/", requireAuth, blockAdmin, async (req, res) => {
   try {
@@ -89,6 +102,8 @@ router.post("/", requireAuth, blockAdmin, async (req, res) => {
       [req.user.id, titleId, data.rating, data.body, data.has_spoilers]
     );
 
+    await syncDiaryRating(req.user.id, titleId, data.rating);
+
     res.status(201).json({ message: "Review saved.", id: result.insertId });
   } catch (error) {
     console.error("Error saving review:", error);
@@ -114,6 +129,9 @@ router.put("/:id", requireAuth, blockAdmin, async (req, res) => {
     if (result.affectedRows === 0) {
       return res.status(404).json({ message: "Review not found." });
     }
+
+    const [rows] = await db.query("SELECT title_id FROM reviews WHERE id = ?", [Number(req.params.id)]);
+    await syncDiaryRating(req.user.id, rows[0].title_id, data.rating);
 
     res.json({ message: "Review updated." });
   } catch (error) {

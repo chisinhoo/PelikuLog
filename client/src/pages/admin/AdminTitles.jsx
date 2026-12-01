@@ -242,8 +242,10 @@ export default function AdminTitles() {
           className="input w-56 py-2.5"
         >
           <option value="newest">Newest added</option>
+          <option value="oldest">Oldest added</option>
           <option value="title">Title A to Z</option>
           <option value="year">Year (newest first)</option>
+          <option value="year-oldest">Year (oldest first)</option>
         </select>
       </div>
 

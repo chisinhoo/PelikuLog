@@ -44,8 +44,10 @@ function cleanTitle(body) {
 // The admin titles sorts
 const TITLE_SORTS = {
   newest: "id DESC",
+  oldest: "id ASC",
   title: "title ASC",
-  year: "year IS NULL, year DESC, title ASC"
+  year: "year IS NULL, year DESC, title ASC",
+  "year-oldest": "year IS NULL, year ASC, title ASC"
 };
 
 // GET: Load titles (with optional search and type), plus how many there are of each type

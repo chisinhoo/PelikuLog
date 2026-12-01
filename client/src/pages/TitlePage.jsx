@@ -95,10 +95,11 @@ export default function TitlePage() {
     }
   }
 
+  // After a log is saved or removed: your entry and the PelikuLog rating load again
   async function handleLogSaved(message) {
     setShowLog(false);
     setToast({ text: message });
-    await loadEntry();
+    await Promise.all([loadEntry(), loadTitle()]);
   }
 
   if (error) return <p className="page text-danger">{error}</p>;

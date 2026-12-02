@@ -318,6 +318,7 @@ export default function TitlePage() {
               <div className="mt-4 flex gap-6 text-sm">
                 <p><strong>{title.log_count}</strong> <span className="text-muted">logs</span></p>
                 <p><strong>{title.review_count}</strong> <span className="text-muted">reviews</span></p>
+                <p><strong>{likes.like_count}</strong> <span className="text-muted">likes</span></p>
               </div>
 
               <div className="mt-5 space-y-3 border-t border-line pt-5">

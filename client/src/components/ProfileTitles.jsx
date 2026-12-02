@@ -44,7 +44,9 @@ export default function ProfileTitles({ username, type }) {
         <p className="text-sm text-muted">Loading...</p>
       ) : (
         <TitleGrid
+          key={`${type}-${sort}-${genre}-${rating}`}
           items={shown}
+          pageSize={40}
           empty={genre || rating ? `No ${word} match these filters.` : `No ${word} watched yet.`}
         />
       )}

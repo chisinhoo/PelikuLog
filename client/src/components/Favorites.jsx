@@ -33,7 +33,7 @@ export default function Favorites({ favorites, isMe, onChange }) {
 
   return (
     <section className="mt-10">
-      <div className="mb-5 flex items-center justify-center gap-4">
+      <div className="mx-auto mb-5 flex max-w-4xl items-center gap-4">
         <h2 className="section-title">Favorites</h2>
 
         <div className="flex rounded-full border border-line p-0.5 text-sm">

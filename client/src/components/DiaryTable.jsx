@@ -21,7 +21,7 @@ export default function DiaryTable({ entries, editable = false, onStatusChange, 
             <th className="p-3">Your rating</th>
             <th className="p-3 text-center">Liked</th>
             <th className="p-3">Watched on</th>
-            {editable && <th className="w-24 p-3"></th>}
+            {editable && <th className="w-24 p-3">Edit</th>}
           </tr>
         </thead>
 

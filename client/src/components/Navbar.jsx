@@ -19,6 +19,7 @@ const PROFILE_LINKS = [
   { to: "/profile/films", label: "Films" },
   { to: "/profile/series", label: "Series" },
   { to: "/profile/likes", label: "Likes" },
+  { to: "/profile/reviews", label: "Reviews" },
   { to: "/profile/watchlist", label: "Watchlist" },
   { to: "/profile/lists", label: "Lists" },
   { to: "/profile/community", label: "Community" }

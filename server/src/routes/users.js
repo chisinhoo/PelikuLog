@@ -15,29 +15,7 @@ async function findUser(username) {
   return users[0];
 }
 
-// GET: People to follow (put this BEFORE "/:username")
-router.get("/suggestions", optionalAuth, async (req, res) => {
-  try {
-    const viewerId = req.user ? req.user.id : 0;
 
-    const [users] = await db.query(
-      `SELECT u.id, u.username, u.display_name, u.avatar_url,
-         EXISTS (
-           SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.following_id = u.id
-         ) AS is_following
-       FROM users u
-       WHERE u.id <> ? AND u.status = 'active'
-       ORDER BY is_following ASC, u.created_at DESC
-       LIMIT 5`,
-      [viewerId, viewerId]
-    );
-
-    res.json(users);
-  } catch (error) {
-    console.error("Error loading suggestions:", error);
-    res.status(500).json({ message: "Failed to load suggestions" });
-  }
-});
 
 // PUT: Edit my profile
 router.put("/me", requireAuth, async (req, res) => {

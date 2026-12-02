@@ -137,7 +137,7 @@ export default function ProfilePage() {
       </div>
 
       <div className="mt-6">
-        {tab === "activity" && <ActivityTab username={username} />}
+        {tab === "activity" && <ActivityTab username={username} isMe={profile.is_me} />}
         {tab === "diary" && <DiaryTab username={username} isMe={profile.is_me} />}
 
         {tab === "films" && <ProfileTitles username={username} type="film" />}

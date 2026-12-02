@@ -14,7 +14,7 @@ import ListsPage from "./pages/ListsPage";
 import ListDetailPage from "./pages/ListDetailPage";
 import ListEditorPage from "./pages/ListEditorPage";
 import ProfilePage from "./pages/ProfilePage";
-import FeedPage from "./pages/FeedPage";
+
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminReviews from "./pages/admin/AdminReviews";
@@ -52,7 +52,7 @@ export default function App() {
             <Route path="/profile/:tab" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/u/:username" element={<ProfilePage />} />
             <Route path="/u/:username/:tab" element={<ProfilePage />} />
-            <Route path="/feed" element={<ProtectedRoute><FeedPage /></ProtectedRoute>} />
+            <Route path="/feed" element={<Navigate to="/profile/activity?show=following" replace />} />
           </Route>
 
           {/* Admin pages: admin navbar, no footer */}

@@ -15,6 +15,7 @@ import EditProfileModal from "../components/EditProfileModal";
 const TABS = [
   { key: "diary", label: "Diary" },
   { key: "films", label: "Films" },
+  { key: "series", label: "Series" },
   { key: "reviews", label: "Reviews" },
   { key: "watchlist", label: "Watchlist" },
   { key: "lists", label: "Lists" }
@@ -138,6 +139,7 @@ export default function ProfilePage() {
           (watched.length ? <DiaryTable entries={watched} /> : <p className="text-sm text-muted">Nothing logged yet.</p>)}
 
         {tab === "films" && <ProfileTitles username={username} type="film" />}
+        {tab === "series" && <ProfileTitles username={username} type="series" />}
 
         {tab === "watchlist" &&
           (watchlist.length ? <DiaryTable entries={watchlist} /> : <p className="text-sm text-muted">The watchlist is empty.</p>)}

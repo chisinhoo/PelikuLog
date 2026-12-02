@@ -65,7 +65,12 @@ export default function LikesTab({ username }) {
         />
       </ProfileFilters>
 
-      <TitleGrid items={shown} empty={`No liked ${type === "film" ? "films" : "series"} yet.`} />
+      <TitleGrid
+        key={`${type}-${sort}-${genre}-${rating}`}
+        items={shown}
+        pageSize={40}
+        empty={`No liked ${type === "film" ? "films" : "series"} yet.`}
+      />
     </div>
   );
 }

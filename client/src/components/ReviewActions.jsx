@@ -115,9 +115,12 @@ export default function ReviewActions({ review }) {
           <Icon name="comment" size={14} /> {commentCount}
         </button>
 
-        <button type="button" onClick={() => requireLogin() && setShowReport(!showReport)} className="hover:text-snow">
-          Report
-        </button>
+        {/* No Report button on your own review */}
+        {!(user && user.id === review.user_id) && (
+          <button type="button" onClick={() => requireLogin() && setShowReport(!showReport)} className="hover:text-snow">
+            Report
+          </button>
+        )}
       </div>
 
       {showReport && (

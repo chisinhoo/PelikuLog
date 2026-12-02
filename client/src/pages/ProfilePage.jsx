@@ -9,6 +9,7 @@ import DiaryTab from "../components/DiaryTab";
 import WatchlistTab from "../components/WatchlistTab";
 import LikesTab from "../components/LikesTab";
 import ActivityTab from "../components/ActivityTab";
+import CommunityTab from "../components/CommunityTab";
 import ReviewItem from "../components/ReviewItem";
 import ListRow from "../components/ListRow";
 import EditProfileModal from "../components/EditProfileModal";
@@ -23,7 +24,8 @@ const TABS = [
   { key: "likes", label: "Likes" },
   { key: "reviews", label: "Reviews" },
   { key: "watchlist", label: "Watchlist" },
-  { key: "lists", label: "Lists" }
+  { key: "lists", label: "Lists" },
+  { key: "community", label: "Community" }
 ];
 
 // /profile shows my own profile, /u/:username shows anyone's
@@ -155,6 +157,8 @@ export default function ProfilePage() {
           (lists.length
             ? lists.map((list) => <ListRow key={list.id} list={list} />)
             : <p className="text-sm text-muted">No lists yet.</p>)}
+
+        {tab === "community" && <CommunityTab username={username} profile={profile} onChange={loadProfile} />}
       </div>
 
       {showEdit && (

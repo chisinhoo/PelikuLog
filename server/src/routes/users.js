@@ -267,6 +267,37 @@ router.get("/:username/activity", async (req, res) => {
   }
 });
 
+// GET: Who a person follows (?show=following) or who follows them (?show=followers)
+router.get("/:username/follows", optionalAuth, async (req, res) => {
+  try {
+    const user = await findUser(req.params.username);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    const viewerId = req.user ? req.user.id : 0;
+    const followers = req.query.show === "followers";
+
+    const [people] = await db.query(
+      `SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio,
+         EXISTS (
+           SELECT 1 FROM follows mine WHERE mine.follower_id = ? AND mine.following_id = u.id
+         ) AS is_following
+       FROM follows f
+       JOIN users u ON u.id = ${followers ? "f.follower_id" : "f.following_id"}
+       WHERE ${followers ? "f.following_id" : "f.follower_id"} = ? AND u.status = 'active'
+       ORDER BY f.created_at DESC`,
+      [viewerId, user.id]
+    );
+
+    res.json(people);
+  } catch (error) {
+    console.error("Error loading community:", error);
+    res.status(500).json({ message: "Failed to load community" });
+  }
+});
+
 // POST: Follow or unfollow someone
 router.post("/:username/follow", requireAuth, blockAdmin, async (req, res) => {
   try {

@@ -103,12 +103,8 @@ export default function ProfilePage() {
             <p className="text-sm text-muted">@{profile.username}</p>
             {profile.bio && <p className="mt-2 max-w-md text-sm">{profile.bio}</p>}
 
-            <div className="mt-4">
-              {profile.is_me ? (
-                <button type="button" onClick={() => setShowEdit(true)} className="btn-secondary">
-                  Edit profile
-                </button>
-              ) : (
+            {!profile.is_me && (
+              <div className="mt-4">
                 <button
                   type="button"
                   onClick={handleFollow}
@@ -116,26 +112,34 @@ export default function ProfilePage() {
                 >
                   {profile.is_following ? "Following" : "Follow"}
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Each count opens its tab */}
-        <div className="flex divide-x divide-line">
-          {[
-            { label: "Films", value: profile.films, to: `${base}/films` },
-            { label: "Series", value: profile.series, to: `${base}/series` },
-            { label: "Following", value: profile.following, to: `${base}/community?show=following` },
-            { label: "Followers", value: profile.followers, to: `${base}/community?show=followers` }
-          ].map((stat) => (
-            <Link key={stat.label} to={stat.to} state={{ keepScroll: true }} className="group px-6 text-center last:pr-0">
-              <p className="font-display text-3xl font-semibold group-hover:text-lavender">
-                {Number(stat.value).toLocaleString()}
-              </p>
-              <p className="text-xs uppercase tracking-wide text-muted">{stat.label}</p>
-            </Link>
-          ))}
+        {/* Edit profile above the counts. Each count opens its tab. */}
+        <div className="flex flex-col items-end gap-5">
+          {profile.is_me && (
+            <button type="button" onClick={() => setShowEdit(true)} className="btn-secondary">
+              Edit profile
+            </button>
+          )}
+
+          <div className="flex divide-x divide-line">
+            {[
+              { label: "Films", value: profile.films, to: `${base}/films` },
+              { label: "Series", value: profile.series, to: `${base}/series` },
+              { label: "Following", value: profile.following, to: `${base}/community?show=following` },
+              { label: "Followers", value: profile.followers, to: `${base}/community?show=followers` }
+            ].map((stat) => (
+              <Link key={stat.label} to={stat.to} state={{ keepScroll: true }} className="group px-6 text-center last:pr-0">
+                <p className="font-display text-3xl font-semibold group-hover:text-lavender">
+                  {Number(stat.value).toLocaleString()}
+                </p>
+                <p className="text-xs uppercase tracking-wide text-muted">{stat.label}</p>
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
 

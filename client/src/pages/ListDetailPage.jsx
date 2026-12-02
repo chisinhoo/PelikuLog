@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import Avatar from "../components/Avatar";
 import PosterCard from "../components/PosterCard";
 import ConfirmModal from "../components/ConfirmModal";
 
@@ -34,28 +35,59 @@ export default function ListDetailPage() {
   if (!list) return <p className="page text-muted">Loading...</p>;
 
   const isOwner = user && user.id === list.user_id;
+  const owner = list.display_name || list.username;
 
   return (
     <div className="page">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="heading">{list.name}</h1>
-          {list.description && <p className="mt-2">{list.description}</p>}
-          <p className="mt-2 text-xs text-muted">
-            By {list.username}, {list.items.length} titles
-            {!list.is_public && " (private)"}
-          </p>
-        </div>
-
-        {isOwner && (
-          <div className="flex gap-3">
-            <Link to={`/lists/${list.id}/edit`} className="btn-secondary">Edit list</Link>
-            <button type="button" onClick={() => setConfirmingDelete(true)} className="btn-text text-danger">
-              Delete list
-            </button>
+      {/* HEADER: the name and description over a soft blur of the first posters */}
+      <header className="relative overflow-hidden rounded-2xl border border-line bg-surface">
+        {list.items.length > 0 && (
+          <div className="absolute inset-0 grid scale-110 grid-cols-6 opacity-30 blur-2xl" aria-hidden="true">
+            {list.items.slice(0, 6).map((title) => (
+              <img key={title.id} src={title.poster_url} alt="" className="h-full w-full object-cover" />
+            ))}
           </div>
         )}
-      </div>
+        <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/85 to-surface/40" />
+
+        <div className="relative p-10">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+            List{!list.is_public && " · Private"}
+          </p>
+          <h1 className="mt-3 max-w-3xl font-display text-5xl font-semibold leading-tight">{list.name}</h1>
+
+          {list.description && (
+            <p className="mt-5 max-w-2xl whitespace-pre-line border-l-2 border-garnet pl-4 text-lg leading-8 text-snow/90">
+              {list.description}
+            </p>
+          )}
+
+          <div className="mt-8 flex items-center justify-between gap-6">
+            <div className="flex items-center gap-3 text-sm">
+              <Avatar name={owner} src={list.avatar_url} size="h-9 w-9 text-sm" />
+              <p>
+                <span className="text-muted">List by </span>
+                <Link to={`/u/${list.username}`} className="font-semibold hover:underline">{owner}</Link>
+              </p>
+              <span className="text-muted">·</span>
+              <p className="text-muted">
+                {list.items.length} {list.items.length === 1 ? "title" : "titles"}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-4">
+              {isOwner && (
+                <>
+                  <Link to={`/lists/${list.id}/edit`} className="btn-secondary">Edit list</Link>
+                  <button type="button" onClick={() => setConfirmingDelete(true)} className="btn-text text-danger">
+                    Delete list
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
 
       {confirmingDelete && (
         <ConfirmModal

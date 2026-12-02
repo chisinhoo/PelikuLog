@@ -81,7 +81,7 @@ router.get("/", optionalAuth, async (req, res) => {
 router.get("/:id", optionalAuth, async (req, res) => {
   try {
     const [lists] = await db.query(
-      `SELECT l.*, u.username FROM lists l
+      `SELECT l.*, u.username, u.display_name, u.avatar_url FROM lists l
        JOIN users u ON u.id = l.user_id
        WHERE l.id = ?`,
       [Number(req.params.id)]

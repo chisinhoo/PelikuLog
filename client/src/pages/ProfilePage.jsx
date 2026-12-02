@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
@@ -33,6 +33,8 @@ export default function ProfilePage() {
   const params = useParams();
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const tabsRef = useRef(null);
   const username = params.username || user?.username;
 
   // The start of every tab's address: /profile for me, /u/name for anyone
@@ -40,6 +42,14 @@ export default function ProfilePage() {
   const tab = TABS.some((item) => item.key === params.tab) ? params.tab : TABS[0].key;
 
   const [profile, setProfile] = useState(null);
+  const loaded = Boolean(profile);
+
+  // A tab (or account menu link) was clicked: bring the tabs to the top of the screen
+  useEffect(() => {
+    if (loaded && location.state && location.state.focusTabs && tabsRef.current) {
+      tabsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [location.key, loaded, location.state]);
 
   const [reviews, setReviews] = useState([]);
   const [showEdit, setShowEdit] = useState(false);
@@ -144,12 +154,12 @@ export default function ProfilePage() {
       <Favorites favorites={profile.favorites} isMe={profile.is_me} onChange={loadProfile} />
 
       {/* TABS */}
-      <div className="mt-12 flex justify-center gap-10 border-b border-line text-sm">
+      <div ref={tabsRef} className="mt-12 flex scroll-mt-20 justify-center gap-10 border-b border-line text-sm">
         {TABS.map((item) => (
           <Link
             key={item.key}
             to={`${base}/${item.key}`}
-            state={{ keepScroll: true }}
+            state={{ keepScroll: true, focusTabs: true }}
             className={`-mb-px border-b-2 pb-2 ${
               tab === item.key ? "border-garnet text-snow" : "border-transparent text-muted hover:text-snow"
             }`}

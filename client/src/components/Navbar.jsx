@@ -111,7 +111,7 @@ export default function Navbar() {
                   <Link to="/profile" className="block px-4 py-2 hover:bg-raised">Profile</Link>
                   <div className="my-1 border-t border-line" />
                   {PROFILE_LINKS.map((link) => (
-                    <Link key={link.to} to={link.to} className="block px-4 py-2 hover:bg-raised">
+                    <Link key={link.to} to={link.to} state={{ focusTabs: true }} className="block px-4 py-2 hover:bg-raised">
                       {link.label}
                     </Link>
                   ))}

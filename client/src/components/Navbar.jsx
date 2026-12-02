@@ -130,7 +130,7 @@ export default function Navbar() {
           ) : (
             <>
               <Link to="/login" className="text-sm text-muted hover:text-snow">Log in</Link>
-              <Link to="/register" className="btn-secondary">Sign up</Link>
+              <Link to="/register" className="btn-primary">Sign up</Link>
             </>
           )}
         </nav>

@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require("../config/db");
 const { requireAuth, optionalAuth, blockAdmin } = require("../middleware/auth");
 const { REVIEW_SELECT } = require("../utils/reviewQuery");
+const { activitySql } = require("../utils/activityQuery");
 
 // Finds an active user by username (returns undefined if not found)
 async function findUser(username) {
@@ -268,6 +269,23 @@ router.get("/:username/likes", async (req, res) => {
   } catch (error) {
     console.error("Error loading likes:", error);
     res.status(500).json({ message: "Failed to load likes" });
+  }
+});
+
+// GET: What a person did lately (logs, reviews, likes, lists and follows)
+router.get("/:username/activity", async (req, res) => {
+  try {
+    const user = await findUser(req.params.username);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    const [activity] = await db.query(activitySql("= ?"), Array(5).fill(user.id));
+    res.json(activity);
+  } catch (error) {
+    console.error("Error loading activity:", error);
+    res.status(500).json({ message: "Failed to load activity" });
   }
 });
 

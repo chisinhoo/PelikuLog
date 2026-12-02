@@ -8,6 +8,7 @@ import ProfileTitles from "../components/ProfileTitles";
 import DiaryTab from "../components/DiaryTab";
 import WatchlistTab from "../components/WatchlistTab";
 import LikesTab from "../components/LikesTab";
+import ActivityTab from "../components/ActivityTab";
 import ReviewItem from "../components/ReviewItem";
 import ListRow from "../components/ListRow";
 import EditProfileModal from "../components/EditProfileModal";
@@ -15,6 +16,7 @@ import EditProfileModal from "../components/EditProfileModal";
 // The profile tabs, in order. Each tab has its own address (for example /profile/reviews),
 // so the browser's Back button returns to the tab you were on.
 const TABS = [
+  { key: "activity", label: "Activity" },
   { key: "diary", label: "Diary" },
   { key: "films", label: "Films" },
   { key: "series", label: "Series" },
@@ -135,6 +137,7 @@ export default function ProfilePage() {
       </div>
 
       <div className="mt-6">
+        {tab === "activity" && <ActivityTab username={username} />}
         {tab === "diary" && <DiaryTab username={username} isMe={profile.is_me} />}
 
         {tab === "films" && <ProfileTitles username={username} type="film" />}

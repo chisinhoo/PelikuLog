@@ -12,6 +12,18 @@ function navClass({ isActive }) {
   }`;
 }
 
+// The account menu's links to profile tabs, in the same order as the tabs
+const PROFILE_LINKS = [
+  { to: "/profile/activity", label: "Activity" },
+  { to: "/profile/diary", label: "Diary" },
+  { to: "/profile/films", label: "Films" },
+  { to: "/profile/series", label: "Series" },
+  { to: "/profile/likes", label: "Likes" },
+  { to: "/profile/watchlist", label: "Watchlist" },
+  { to: "/profile/lists", label: "Lists" },
+  { to: "/profile/community", label: "Community" }
+];
+
 export default function Navbar() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -69,9 +81,13 @@ export default function Navbar() {
                   <p className="px-4 pb-2 text-xs text-muted">@{user.username}</p>
                   <Link to="/" className="block px-4 py-2 hover:bg-raised">Home</Link>
                   <Link to="/profile" className="block px-4 py-2 hover:bg-raised">Profile</Link>
-                  <Link to="/diary" className="block px-4 py-2 hover:bg-raised">Diary</Link>
-                  <Link to="/watchlist" className="block px-4 py-2 hover:bg-raised">Watchlist</Link>
-                  <Link to="/feed" className="block px-4 py-2 hover:bg-raised">Activity feed</Link>
+                  <div className="my-1 border-t border-line" />
+                  {PROFILE_LINKS.map((link) => (
+                    <Link key={link.to} to={link.to} className="block px-4 py-2 hover:bg-raised">
+                      {link.label}
+                    </Link>
+                  ))}
+                  <div className="my-1 border-t border-line" />
 
                   <button
                     type="button"

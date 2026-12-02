@@ -2,13 +2,13 @@ const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
 const { requireAuth } = require("../middleware/auth");
-const { activitySql } = require("../utils/activityQuery");
+const { activityQuery } = require("../utils/activityQuery");
 
 // GET: What the people I follow did lately (logs, reviews, likes, lists and follows)
 router.get("/", requireAuth, async (req, res) => {
   try {
     const following = "IN (SELECT following_id FROM follows WHERE follower_id = ?)";
-    const [activity] = await db.query(activitySql(following), Array(5).fill(req.user.id));
+    const [activity] = await db.query(...activityQuery(following, req.user.id));
 
     res.json(activity);
   } catch (error) {

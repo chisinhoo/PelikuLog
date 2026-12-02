@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
+import { useAuth } from "../context/AuthContext";
 import { timeAgo } from "../utils/format";
 
-// The sentence for one activity, e.g. "rated Parasite 4.5 stars"
-function describe(item) {
+// The sentence for one activity, e.g. "rated Parasite 4.5 stars".
+// viewer is the logged-in username, so comments on your reviews say "your review".
+function describe(item, viewer) {
   const title = (
     <Link to={`/titles/${item.title_id}`} className="font-semibold hover:underline">{item.title}</Link>
   );
@@ -11,6 +13,15 @@ function describe(item) {
 
   if (item.kind === "review") return <>reviewed {title}{stars}</>;
   if (item.kind === "like") return <>liked {title}</>;
+
+  if (item.kind === "comment") {
+    const author = item.other_username === viewer ? "your" : (
+      <Link to={`/u/${item.other_username}`} className="font-semibold hover:underline">
+        {item.other_name || item.other_username}&apos;s
+      </Link>
+    );
+    return <>commented on {author} review of {title}</>;
+  }
 
   if (item.kind === "list") {
     return (
@@ -39,6 +50,7 @@ function describe(item) {
 
 // A list of activities, newest first
 export default function ActivityList({ items, empty }) {
+  const { user } = useAuth();
   if (items.length === 0) {
     return <p className="text-sm text-muted">{empty}</p>;
   }
@@ -57,7 +69,7 @@ export default function ActivityList({ items, empty }) {
               <Link to={`/u/${item.username}`} className="font-semibold hover:underline">
                 {item.display_name || item.username}
               </Link>{" "}
-              {describe(item)}
+              {describe(item, user && user.username)}
             </p>
             <p className="text-xs text-muted">{timeAgo(item.created_at)}</p>
           </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { useLikes } from "../context/LikesContext";
 import StarRating from "../components/StarRating";
 import StatusBadge from "../components/StatusBadge";
 import LogModal from "../components/LogModal";
@@ -21,6 +22,7 @@ const JOB_NAMES = {
 export default function TitlePage() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { setLiked } = useLikes();
   const navigate = useNavigate();
 
   const [title, setTitle] = useState(null);
@@ -106,6 +108,7 @@ export default function TitlePage() {
     try {
       const response = await api.post(`/likes/title/${id}`);
       setLikes(response.data);
+      setLiked(Number(id), response.data.liked);
     } catch (err) {
       setToast({ text: errorMessage(err, "Unable to like this title."), error: true });
     }

@@ -15,6 +15,17 @@ async function likeInfo(titleId, viewerId) {
   return { like_count: Number(info.like_count), liked: Boolean(info.liked) };
 }
 
+// GET: The ids of every film and series I liked (for the hearts on posters)
+router.get("/mine", requireAuth, async (req, res) => {
+  try {
+    const [rows] = await db.query("SELECT title_id FROM title_likes WHERE user_id = ?", [req.user.id]);
+    res.json(rows.map((row) => row.title_id));
+  } catch (error) {
+    console.error("Error loading my likes:", error);
+    res.status(500).json({ message: "Failed to load your likes" });
+  }
+});
+
 // GET: Likes of one film or series
 router.get("/title/:titleId", optionalAuth, async (req, res) => {
   try {

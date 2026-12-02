@@ -1,7 +1,11 @@
 import { Link } from "react-router-dom";
+import Icon from "./Icon";
+import { useLikes } from "../context/LikesContext";
 
 // The big cinematic banner at the top of the home page
 export default function FeaturedBanner({ title }) {
+  const { likedIds } = useLikes();
+
   if (!title) {
     return <div className="h-[520px] animate-pulse rounded-2xl bg-surface/60" />;
   }
@@ -45,6 +49,12 @@ export default function FeaturedBanner({ title }) {
                 <strong>{title.tmdb_rating.toFixed(1)}</strong>
                 <span className="text-muted">/10 on TMDB</span>
               </p>
+            )}
+
+            {likedIds.has(title.id) && (
+              <span className="flex items-center gap-1.5 text-garnet-hover">
+                <Icon name="heart" filled /> Liked
+              </span>
             )}
           </div>
 

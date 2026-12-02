@@ -1,14 +1,26 @@
 import { Link } from "react-router-dom";
+import Icon from "./Icon";
+import { useLikes } from "../context/LikesContext";
 
 // A poster with its title and year. Lifts up a little on hover.
+// Titles you liked get a small heart in the corner.
 export default function PosterCard({ title, showRating = false }) {
+  const { likedIds } = useLikes();
+
   return (
     <Link to={`/titles/${title.id}`} className="group block">
-      <img
-        src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
-        alt={title.title}
-        className="aspect-[2/3] w-full rounded object-cover transition-transform duration-150 group-hover:-translate-y-1"
-      />
+      <div className="relative transition-transform duration-150 group-hover:-translate-y-1">
+        <img
+          src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
+          alt={title.title}
+          className="aspect-[2/3] w-full rounded object-cover"
+        />
+        {likedIds.has(title.id) && (
+          <span title="You liked this" className="absolute right-1.5 top-1.5 rounded-full bg-black/75 p-1 text-garnet-hover">
+            <Icon name="heart" size={12} filled />
+          </span>
+        )}
+      </div>
       <p className="mt-2 truncate text-sm font-semibold">{title.title}</p>
       <div className="mt-0.5 flex items-center justify-between text-xs text-muted">
         <span>{title.year}</span>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import Icon from "../components/Icon";
+import CollaboratorsPanel from "../components/CollaboratorsPanel";
 
 const NO_POSTER = "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster";
 
@@ -164,6 +165,8 @@ export default function ListEditorPage() {
                 </label>
               </div>
             </div>
+
+            <CollaboratorsPanel listId={id} />
           </div>
 
           {/* RIGHT: find titles to add */}

@@ -118,9 +118,20 @@ router.get("/:id", optionalAuth, async (req, res) => {
       [list.id, req.user ? req.user.id : 0]
     );
 
+    // Friends invited to the list ("pending") or already adding titles ("accepted")
+    const [collaborators] = await db.query(
+      `SELECT u.username, u.display_name, u.avatar_url, c.status
+       FROM list_collaborators c
+       JOIN users u ON u.id = c.user_id
+       WHERE c.list_id = ?
+       ORDER BY c.created_at`,
+      [list.id]
+    );
+
     res.json({
       ...list,
       items,
+      collaborators,
       like_count: Number(likes.like_count),
       liked: Number(likes.liked) > 0,
       saved: Boolean(save.saved)
@@ -247,6 +258,66 @@ router.post("/:id/save", requireAuth, blockAdmin, async (req, res) => {
   } catch (error) {
     console.error("Error saving list:", error);
     res.status(500).json({ message: "Failed to save this list" });
+  }
+});
+
+/* ---------- COLLABORATORS ---------- */
+
+// POST: Invite a member to add titles to my list
+router.post("/:id/collaborators", requireAuth, blockAdmin, async (req, res) => {
+  try {
+    const listId = Number(req.params.id);
+
+    const [lists] = await db.query("SELECT id FROM lists WHERE id = ? AND user_id = ?", [listId, req.user.id]);
+
+    if (lists.length === 0) {
+      return res.status(404).json({ message: "List not found." });
+    }
+
+    const [users] = await db.query(
+      "SELECT id FROM users WHERE username = ? AND role = 'user' AND status = 'active'",
+      [String(req.body.username || "")]
+    );
+
+    if (users.length === 0) {
+      return res.status(404).json({ message: "Member not found." });
+    }
+
+    if (users[0].id === req.user.id) {
+      return res.status(400).json({ message: "This is already your list." });
+    }
+
+    await db.query(
+      "INSERT IGNORE INTO list_collaborators (list_id, user_id) VALUES (?, ?)",
+      [listId, users[0].id]
+    );
+
+    res.status(201).json({ message: "Invite sent." });
+  } catch (error) {
+    console.error("Error inviting collaborator:", error);
+    res.status(500).json({ message: "Failed to send the invite" });
+  }
+});
+
+// DELETE: Remove a collaborator (the list's owner), or leave a list (the collaborator)
+router.delete("/:id/collaborators/:username", requireAuth, async (req, res) => {
+  try {
+    const [result] = await db.query(
+      `DELETE c FROM list_collaborators c
+       JOIN users u ON u.id = c.user_id
+       JOIN lists l ON l.id = c.list_id
+       WHERE c.list_id = ? AND u.username = ? AND (l.user_id = ? OR c.user_id = ?)`,
+      [Number(req.params.id), req.params.username, req.user.id, req.user.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Collaborator not found." });
+    }
+
+    res.json({ message: "Collaborator removed." });
+  } catch (error) {
+    console.error("Error removing collaborator:", error);
+    res.status(500).json({ message: "Failed to remove the collaborator" });
   }
 });
 

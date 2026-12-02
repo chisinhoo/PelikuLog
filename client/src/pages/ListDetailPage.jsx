@@ -6,6 +6,7 @@ import Avatar from "../components/Avatar";
 import ConfirmModal from "../components/ConfirmModal";
 import Icon from "../components/Icon";
 import Toast from "../components/Toast";
+import ListComments from "../components/ListComments";
 import { GENRES } from "../utils/format";
 
 // How to sort a list's titles (the list's own order is the default)
@@ -239,6 +240,8 @@ export default function ListDetailPage() {
           </div>
         </>
       )}
+
+      <ListComments listId={list.id} ownerId={list.user_id} />
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>

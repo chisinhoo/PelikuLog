@@ -47,6 +47,7 @@ router.get("/", optionalAuth, async (req, res) => {
       SELECT l.id, l.name, l.description, l.is_public, l.created_at, u.username,
         (SELECT COUNT(*) FROM list_items li WHERE li.list_id = l.id) AS item_count,
         (SELECT COUNT(*) FROM list_likes ll WHERE ll.list_id = l.id) AS like_count,
+        (SELECT COUNT(*) FROM list_comments lc WHERE lc.list_id = l.id) AS comment_count,
         (SELECT GROUP_CONCAT(t.poster_url ORDER BY li.position SEPARATOR '|')
            FROM list_items li JOIN titles t ON t.id = li.title_id
            WHERE li.list_id = l.id) AS posters
@@ -245,6 +246,78 @@ router.post("/:id/save", requireAuth, blockAdmin, async (req, res) => {
   } catch (error) {
     console.error("Error saving list:", error);
     res.status(500).json({ message: "Failed to save this list" });
+  }
+});
+
+/* ---------- COMMENTS ---------- */
+
+// GET: Comments on a list, newest first
+router.get("/:id/comments", async (req, res) => {
+  try {
+    const [comments] = await db.query(
+      `SELECT c.id, c.body, c.created_at, u.id AS user_id, u.username, u.display_name, u.avatar_url
+       FROM list_comments c
+       JOIN users u ON u.id = c.user_id
+       WHERE c.list_id = ?
+       ORDER BY c.created_at DESC`,
+      [Number(req.params.id)]
+    );
+
+    res.json(comments);
+  } catch (error) {
+    console.error("Error loading list comments:", error);
+    res.status(500).json({ message: "Failed to load comments" });
+  }
+});
+
+// POST: Comment on a list you can see
+router.post("/:id/comments", requireAuth, blockAdmin, async (req, res) => {
+  try {
+    const listId = Number(req.params.id);
+    const body = String(req.body.body || "").trim();
+
+    if (!body || body.length > 500) {
+      return res.status(400).json({ message: "Comments must be 1 to 500 characters." });
+    }
+
+    const [lists] = await db.query(
+      "SELECT id FROM lists WHERE id = ? AND (is_public = 1 OR user_id = ?)",
+      [listId, req.user.id]
+    );
+
+    if (lists.length === 0) {
+      return res.status(404).json({ message: "List not found." });
+    }
+
+    await db.query(
+      "INSERT INTO list_comments (list_id, user_id, body) VALUES (?, ?, ?)",
+      [listId, req.user.id, body]
+    );
+
+    res.status(201).json({ message: "Comment posted." });
+  } catch (error) {
+    console.error("Error posting list comment:", error);
+    res.status(500).json({ message: "Failed to post comment" });
+  }
+});
+
+// DELETE: Remove a comment (its author or the list's owner)
+router.delete("/comments/:commentId", requireAuth, async (req, res) => {
+  try {
+    const [result] = await db.query(
+      `DELETE FROM list_comments
+       WHERE id = ? AND (user_id = ? OR list_id IN (SELECT id FROM lists WHERE user_id = ?))`,
+      [Number(req.params.commentId), req.user.id, req.user.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Comment not found." });
+    }
+
+    res.json({ message: "Comment deleted." });
+  } catch (error) {
+    console.error("Error deleting list comment:", error);
+    res.status(500).json({ message: "Failed to delete comment" });
   }
 });
 

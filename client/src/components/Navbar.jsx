@@ -3,6 +3,8 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
+import QuickLog from "./QuickLog";
+import Toast from "./Toast";
 import { useAuth } from "../context/AuthContext";
 
 // Active links get a garnet underline
@@ -31,6 +33,8 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeTimer = useRef(null);
+  const [quickLog, setQuickLog] = useState(false);
+  const [toast, setToast] = useState(null);
 
   // The menu opens when the mouse is over the picture...
   function openMenu() {
@@ -74,6 +78,16 @@ export default function Navbar() {
         <nav className="flex items-center gap-5">
           <NavLink to="/browse" className={navClass}>Browse</NavLink>
           <NavLink to="/lists" className={navClass}>Lists</NavLink>
+
+          {user && (
+            <button
+              type="button"
+              onClick={() => setQuickLog(true)}
+              className="btn-primary flex items-center gap-1.5 py-1.5"
+            >
+              <Icon name="plus" size={14} /> Log
+            </button>
+          )}
 
           {user ? (
             <div className="relative" onMouseEnter={openMenu} onMouseLeave={closeSoon}>
@@ -121,6 +135,18 @@ export default function Navbar() {
           )}
         </nav>
       </div>
+
+      {quickLog && (
+        <QuickLog
+          onClose={() => setQuickLog(false)}
+          onDone={(message) => {
+            setQuickLog(false);
+            setToast({ text: message });
+          }}
+        />
+      )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </header>
   );
 }

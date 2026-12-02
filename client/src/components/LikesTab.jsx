@@ -2,12 +2,32 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import TitleGrid from "./TitleGrid";
 import Tabs from "./Tabs";
+import ProfileFilters from "./ProfileFilters";
+
+const SORTS = [
+  { value: "liked", label: "Recently liked" },
+  { value: "rating", label: "Your rating" },
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "title", label: "Title A to Z" }
+];
+
+// How to compare two liked titles for each sort
+function compare(sort, a, b) {
+  if (sort === "rating") return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+  if (sort === "newest") return (b.year || 0) - (a.year || 0);
+  if (sort === "oldest") return (a.year || 9999) - (b.year || 9999);
+  if (sort === "title") return a.title.localeCompare(b.title);
+  return String(b.liked_at).localeCompare(String(a.liked_at));
+}
 
 // The Likes tab of a profile: liked films and series, 8 posters per row,
 // each with the person's stars and a heart
 export default function LikesTab({ username }) {
   const [titles, setTitles] = useState(null);
   const [type, setType] = useState("film"); // "film" or "series"
+  const [sort, setSort] = useState("liked");
+  const [genre, setGenre] = useState("");
 
   useEffect(() => {
     api.get(`/users/${username}/likes`)
@@ -17,11 +37,14 @@ export default function LikesTab({ username }) {
 
   if (!titles) return <p className="text-sm text-muted">Loading...</p>;
 
-  const shown = titles.filter((title) => title.type === type);
+  const shown = titles
+    .filter((title) => title.type === type)
+    .filter((title) => !genre || (title.genres || "").includes(genre))
+    .sort((a, b) => compare(sort, a, b));
 
   return (
     <div>
-      <div className="mb-6">
+      <ProfileFilters sorts={SORTS} sort={sort} onSort={setSort} genre={genre} onGenre={setGenre}>
         <Tabs
           value={type}
           onChange={setType}
@@ -30,7 +53,7 @@ export default function LikesTab({ username }) {
             { value: "series", label: "Series", count: titles.filter((t) => t.type === "series").length }
           ]}
         />
-      </div>
+      </ProfileFilters>
 
       <TitleGrid items={shown} empty={`No liked ${type === "film" ? "films" : "series"} yet.`} />
     </div>

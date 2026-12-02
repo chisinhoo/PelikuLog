@@ -19,6 +19,7 @@ export default function DiaryTable({ entries, editable = false, onStatusChange, 
             <th className="p-3">Year</th>
             <th className="p-3">Status</th>
             <th className="p-3">Your rating</th>
+            <th className="p-3 text-center">Liked</th>
             <th className="p-3">Watched on</th>
             {editable && <th className="w-24 p-3"></th>}
           </tr>
@@ -55,6 +56,15 @@ export default function DiaryTable({ entries, editable = false, onStatusChange, 
               </td>
               <td className="p-3">
                 {entry.rating ? <StarRating value={entry.rating} size="text-sm" /> : "—"}
+              </td>
+              <td className="p-3 text-center">
+                {entry.liked ? (
+                  <span className="inline-flex text-garnet-hover" aria-label="Liked">
+                    <Icon name="heart" size={14} filled />
+                  </span>
+                ) : (
+                  <span className="text-muted">—</span>
+                )}
               </td>
               <td className="p-3">{formatDate(entry.watched_on)}</td>
               {editable && (

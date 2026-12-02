@@ -158,7 +158,8 @@ router.get("/:username/diary", async (req, res) => {
     }
 
     const [entries] = await db.query(
-      `SELECT d.*, t.title, t.year, t.type, t.genres, t.poster_url
+      `SELECT d.*, t.title, t.year, t.type, t.genres, t.poster_url,
+         EXISTS (SELECT 1 FROM title_likes l WHERE l.user_id = d.user_id AND l.title_id = d.title_id) AS liked
        FROM diary_entries d
        JOIN titles t ON t.id = d.title_id
        WHERE d.user_id = ?

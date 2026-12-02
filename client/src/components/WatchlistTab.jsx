@@ -57,7 +57,12 @@ export default function WatchlistTab({ username }) {
         />
       </ProfileFilters>
 
-      <TitleGrid items={items} empty={`No ${type === "film" ? "films" : "series"} on the watchlist.`} />
+      <TitleGrid
+        key={`${type}-${sort}-${genre}`}
+        items={items}
+        pageSize={40}
+        empty={`No ${type === "film" ? "films" : "series"} on the watchlist.`}
+      />
     </div>
   );
 }

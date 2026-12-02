@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import Logo from "../../components/Logo";
 import Avatar from "../../components/Avatar";
 import Icon from "../../components/Icon";
+import EditProfileModal from "../../components/EditProfileModal";
 import { useAuth } from "../../context/AuthContext";
 
 const LINKS = [
@@ -16,9 +17,15 @@ const LINKS = [
 // Admin pages: navy navbar with the profile menu, sidebar on the left, page on the right.
 // There is no footer on admin pages.
 export default function AdminLayout() {
-  const { user, logout } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
+
+  function handleProfileSaved(data) {
+    setShowEdit(false);
+    setUser({ ...user, display_name: data.display_name, avatar_url: data.avatar_url });
+  }
 
   function handleLogout() {
     setMenuOpen(false);
@@ -41,8 +48,8 @@ export default function AdminLayout() {
             className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-white/10"
             aria-label="Profile menu"
           >
-            <Avatar name={user.display_name || user.username} />
-            <span className="text-sm font-medium">Profile</span>
+            <Avatar name={user.display_name || user.username} src={user.avatar_url} />
+            <span className="text-sm font-medium">{user.display_name || user.username}</span>
             <Icon name="chevron" className="text-muted" />
           </button>
 
@@ -51,6 +58,13 @@ export default function AdminLayout() {
               <p className="px-4 pb-2 text-xs text-muted">
                 Signed in as <span className="text-snow">@{user.username}</span>
               </p>
+              <button
+                type="button"
+                onClick={() => { setMenuOpen(false); setShowEdit(true); }}
+                className="block w-full px-4 py-2 text-left hover:bg-raised"
+              >
+                Edit profile
+              </button>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -87,6 +101,15 @@ export default function AdminLayout() {
           <Outlet />
         </main>
       </div>
+
+      {showEdit && (
+        <EditProfileModal
+          profile={user}
+          showBio={false}
+          onClose={() => setShowEdit(false)}
+          onSaved={handleProfileSaved}
+        />
+      )}
     </div>
   );
 }

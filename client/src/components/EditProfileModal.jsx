@@ -4,7 +4,8 @@ import Modal from "./Modal";
 import Avatar from "./Avatar";
 import { resizeImage } from "../utils/image";
 
-export default function EditProfileModal({ profile, onClose, onSaved }) {
+// showBio: false for the admin, who has no public profile
+export default function EditProfileModal({ profile, onClose, onSaved, showBio = true }) {
   const [form, setForm] = useState({
     display_name: profile.display_name || profile.username,
     bio: profile.bio || "",
@@ -81,17 +82,19 @@ export default function EditProfileModal({ profile, onClose, onSaved }) {
           />
         </div>
 
-        <div>
-          <label className="label" htmlFor="bio">Bio</label>
-          <textarea
-            id="bio"
-            rows="4"
-            value={form.bio}
-            onChange={(e) => setForm({ ...form, bio: e.target.value })}
-            maxLength={160}
-            className="input"
-          />
-        </div>
+        {showBio && (
+          <div>
+            <label className="label" htmlFor="bio">Bio</label>
+            <textarea
+              id="bio"
+              rows="4"
+              value={form.bio}
+              onChange={(e) => setForm({ ...form, bio: e.target.value })}
+              maxLength={160}
+              className="input"
+            />
+          </div>
+        )}
 
         {error && <p className="text-sm text-danger">{error}</p>}
 

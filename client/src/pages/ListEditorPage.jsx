@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import Icon from "../components/Icon";
 
+const NO_POSTER = "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster";
+
 // Used for both /lists/new (create) and /lists/:id/edit (edit)
 export default function ListEditorPage() {
   const { id } = useParams();
@@ -11,6 +13,7 @@ export default function ListEditorPage() {
 
   const [form, setForm] = useState({ name: "", description: "", is_public: true });
   const [added, setAdded] = useState([]);
+  const [dragIndex, setDragIndex] = useState(null); // the poster being dragged
   const [search, setSearch] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -68,15 +71,16 @@ export default function ListEditorPage() {
     setAdded(added.filter((title) => title.id !== titleId));
   }
 
-  // Moves a title up (-1) or down (+1) in the list
-  function moveTitle(index, direction) {
+  // Drops the dragged poster on a spot. Dropping on an empty spot moves it to the end.
+  function dropOn(target) {
+    if (dragIndex === null) return;
+
     const next = [...added];
-    const target = index + direction;
+    const [moved] = next.splice(dragIndex, 1);
+    next.splice(Math.min(target, next.length), 0, moved);
 
-    if (target < 0 || target >= next.length) return;
-
-    [next[index], next[target]] = [next[target], next[index]];
     setAdded(next);
+    setDragIndex(null);
   }
 
   async function handleSave(event) {
@@ -102,135 +106,174 @@ export default function ListEditorPage() {
     }
   }
 
+  // Full rows of 6: at least 2 rows, and always one empty spot to drop on
+  const slotCount = Math.max(12, Math.ceil((added.length + 1) / 6) * 6);
+
   return (
     <div className="page">
       <h1 className="heading">{isEditing ? "Edit list" : "Create list"}</h1>
 
-      <div className="mt-8 grid grid-cols-2 gap-10">
-        {/* LEFT: the list form */}
-        <form onSubmit={handleSave} className="space-y-5">
-          <div>
-            <label className="label" htmlFor="name">List name</label>
-            <input
-              id="name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Give your list a name"
-              required
-              className="input"
-            />
-          </div>
+      <form onSubmit={handleSave}>
+        <div className="mt-8 grid grid-cols-2 gap-10">
+          {/* LEFT: name, description and visibility */}
+          <div className="space-y-5">
+            <div>
+              <label className="label" htmlFor="name">List name</label>
+              <input
+                id="name"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Give your list a name"
+                required
+                className="input"
+              />
+            </div>
 
-          <div>
-            <label className="label" htmlFor="description">Description</label>
-            <textarea
-              id="description"
-              rows="3"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="What brings these titles together?"
-              className="input"
-            />
-          </div>
+            <div>
+              <label className="label" htmlFor="description">Description</label>
+              <textarea
+                id="description"
+                rows="3"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="What brings these titles together?"
+                className="input"
+              />
+            </div>
 
-          <div>
-            <span className="label">Visibility</span>
-            <div className="flex gap-5 text-sm">
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  checked={form.is_public}
-                  onChange={() => setForm({ ...form, is_public: true })}
-                  className="accent-garnet"
-                />
-                Public
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  checked={!form.is_public}
-                  onChange={() => setForm({ ...form, is_public: false })}
-                  className="accent-garnet"
-                />
-                Private
-              </label>
+            <div>
+              <span className="label">Visibility</span>
+              <div className="flex gap-5 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    checked={form.is_public}
+                    onChange={() => setForm({ ...form, is_public: true })}
+                    className="accent-garnet"
+                  />
+                  Public
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    checked={!form.is_public}
+                    onChange={() => setForm({ ...form, is_public: false })}
+                    className="accent-garnet"
+                  />
+                  Private
+                </label>
+              </div>
             </div>
           </div>
 
-          <div>
-            <h2 className="font-semibold">Added titles</h2>
-            {added.length === 0 ? (
-              <p className="mt-1 text-xs text-muted">Search for a title to add it to your list.</p>
-            ) : (
-              <ul className="mt-2">
-                {added.map((title, index) => (
-                  <li key={title.id} className="flex items-center gap-3 border-b border-line py-2">
-                    <div className="flex flex-col text-muted">
-                      <button type="button" onClick={() => moveTitle(index, -1)} aria-label="Move up" className="hover:text-snow">
-                        <Icon name="up" size={14} />
-                      </button>
-                      <button type="button" onClick={() => moveTitle(index, 1)} aria-label="Move down" className="hover:text-snow">
-                        <Icon name="down" size={14} />
-                      </button>
-                    </div>
-                    <img src={title.poster_url} alt="" className="h-10 w-7 rounded object-cover" />
-                    <div className="flex-1 text-sm">
-                      <p className="font-semibold">{title.title}</p>
-                      <p className="text-xs text-muted">{title.year}</p>
-                    </div>
-                    <button type="button" onClick={() => removeTitle(title.id)} aria-label="Remove" className="text-muted hover:text-danger">
-                      <Icon name="x" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+          {/* RIGHT: find titles to add */}
+          <section>
+            <span className="label">Find titles</span>
+            <div className="relative">
+              <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                placeholder="Search a film or series"
+                className="input pl-9"
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              {searching ? "Searching..." : "Titles not on PelikuLog yet are added from TMDB as you search."}
+            </p>
+
+            <ul className="mt-2 max-h-80 overflow-y-auto">
+              {results.map((title) => (
+                <li key={title.id} className="flex items-center gap-3 border-b border-line py-2">
+                  <img src={title.poster_url || NO_POSTER} alt="" className="h-10 w-7 rounded object-cover" />
+                  <div className="flex-1 text-sm">
+                    <p className="font-semibold">{title.title}</p>
+                    <p className="text-xs text-muted">{title.year}</p>
+                  </div>
+                  {isAdded(title.id) ? (
+                    <span className="text-xs text-muted">Added</span>
+                  ) : (
+                    <button type="button" onClick={() => addTitle(title)} className="btn-text">Add</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        {/* ADDED TITLES: drag a poster onto another spot to move it */}
+        <section className="mt-10">
+          <div className="flex items-baseline justify-between">
+            <h2 className="section-title">
+              Added titles <span className="ml-1 text-base font-normal text-muted">{added.length}</span>
+            </h2>
+            <p className="text-xs text-muted">
+              {added.length > 1 ? "Drag a poster to move it." : "Search for a title to add it to your list."}
+            </p>
           </div>
 
-          {error && <p className="text-sm text-danger">{error}</p>}
+          <div className="mt-4 grid grid-cols-6 gap-4">
+            {Array.from({ length: slotCount }, (_, index) => {
+              const title = added[index];
 
-          <div className="flex items-center gap-4">
-            <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? "Saving..." : isEditing ? "Save list" : "Create list"}
-            </button>
-            <button type="button" onClick={() => navigate(-1)} className="btn-text">Cancel</button>
-          </div>
-        </form>
+              if (!title) {
+                return (
+                  <div
+                    key={`empty-${index}`}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => dropOn(index)}
+                    className="aspect-[2/3] rounded border-2 border-dashed border-line"
+                  />
+                );
+              }
 
-        {/* RIGHT: find titles to add */}
-        <section>
-          <span className="label">Find titles</span>
-          <div className="relative">
-            <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search a film or series"
-              className="input pl-9"
-            />
-          </div>
-          <p className="mt-1 text-xs text-muted">
-            {searching ? "Searching..." : "Titles not on PelikuLog yet are added from TMDB as you search."}
-          </p>
-
-          <ul className="mt-2">
-            {results.map((title) => (
-              <li key={title.id} className="flex items-center gap-3 border-b border-line py-2">
-                <img src={title.poster_url} alt="" className="h-10 w-7 rounded object-cover" />
-                <div className="flex-1 text-sm">
-                  <p className="font-semibold">{title.title}</p>
-                  <p className="text-xs text-muted">{title.year}</p>
+              return (
+                <div
+                  key={title.id}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("text/plain", String(index));
+                    setDragIndex(index);
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => dropOn(index)}
+                  title={title.year ? `${title.title} (${title.year})` : title.title}
+                  className={`group relative cursor-grab active:cursor-grabbing ${dragIndex === index ? "opacity-40" : ""}`}
+                >
+                  <img
+                    src={title.poster_url || NO_POSTER}
+                    alt={title.title}
+                    draggable={false}
+                    className="aspect-[2/3] w-full rounded object-cover ring-1 ring-white/5"
+                  />
+                  <span className="absolute left-1.5 top-1.5 rounded bg-black/75 px-1.5 text-xs font-semibold">
+                    {index + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeTitle(title.id)}
+                    aria-label={`Remove ${title.title}`}
+                    className="absolute right-1.5 top-1.5 hidden rounded-full bg-black/80 p-1 text-snow hover:text-danger group-hover:block"
+                  >
+                    <Icon name="x" size={14} />
+                  </button>
                 </div>
-                {isAdded(title.id) ? (
-                  <span className="text-xs text-muted">Added</span>
-                ) : (
-                  <button type="button" onClick={() => addTitle(title)} className="btn-text">Add</button>
-                )}
-              </li>
-            ))}
-          </ul>
+              );
+            })}
+          </div>
         </section>
-      </div>
+
+        {error && <p className="mt-6 text-sm text-danger">{error}</p>}
+
+        <div className="mt-8 flex items-center gap-4">
+          <button type="submit" disabled={saving} className="btn-primary">
+            {saving ? "Saving..." : isEditing ? "Save list" : "Create list"}
+          </button>
+          <button type="button" onClick={() => navigate(-1)} className="btn-text">Cancel</button>
+        </div>
+      </form>
     </div>
   );
 }

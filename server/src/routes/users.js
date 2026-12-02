@@ -200,6 +200,38 @@ router.get("/:username/reviews", optionalAuth, async (req, res) => {
   }
 });
 
+// GET: The films or series a person watched or reviewed (?type=film or ?type=series),
+// with their stars and whether they reviewed and liked each one
+router.get("/:username/titles", async (req, res) => {
+  try {
+    const user = await findUser(req.params.username);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    const type = req.query.type === "series" ? "series" : "film";
+
+    const [titles] = await db.query(
+      `SELECT t.id, t.title, t.year, t.genres, t.poster_url, d.rating, d.updated_at AS logged_at,
+         EXISTS (SELECT 1 FROM reviews r WHERE r.user_id = ? AND r.title_id = t.id) AS reviewed,
+         EXISTS (SELECT 1 FROM title_likes l WHERE l.user_id = ? AND l.title_id = t.id) AS liked
+       FROM titles t
+       LEFT JOIN diary_entries d ON d.title_id = t.id AND d.user_id = ?
+       WHERE t.type = ?
+         AND ((d.id IS NOT NULL AND d.status <> 'plan')
+           OR EXISTS (SELECT 1 FROM reviews r2 WHERE r2.user_id = ? AND r2.title_id = t.id))
+       ORDER BY d.updated_at DESC`,
+      [user.id, user.id, user.id, type, user.id]
+    );
+
+    res.json(titles);
+  } catch (error) {
+    console.error("Error loading titles:", error);
+    res.status(500).json({ message: "Failed to load titles" });
+  }
+});
+
 // POST: Follow or unfollow someone
 router.post("/:username/follow", requireAuth, blockAdmin, async (req, res) => {
   try {

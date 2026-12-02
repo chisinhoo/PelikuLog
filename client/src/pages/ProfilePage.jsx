@@ -4,6 +4,7 @@ import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
 import Favorites from "../components/Favorites";
+import ProfileTitles from "../components/ProfileTitles";
 import DiaryTable from "../components/DiaryTable";
 import ReviewItem from "../components/ReviewItem";
 import ListRow from "../components/ListRow";
@@ -13,6 +14,7 @@ import EditProfileModal from "../components/EditProfileModal";
 // so the browser's Back button returns to the tab you were on.
 const TABS = [
   { key: "diary", label: "Diary" },
+  { key: "films", label: "Films" },
   { key: "reviews", label: "Reviews" },
   { key: "watchlist", label: "Watchlist" },
   { key: "lists", label: "Lists" }
@@ -134,6 +136,8 @@ export default function ProfilePage() {
       <div className="mt-6">
         {tab === "diary" &&
           (watched.length ? <DiaryTable entries={watched} /> : <p className="text-sm text-muted">Nothing logged yet.</p>)}
+
+        {tab === "films" && <ProfileTitles username={username} type="film" />}
 
         {tab === "watchlist" &&
           (watchlist.length ? <DiaryTable entries={watchlist} /> : <p className="text-sm text-muted">The watchlist is empty.</p>)}

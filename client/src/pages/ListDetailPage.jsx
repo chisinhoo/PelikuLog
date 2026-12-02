@@ -89,6 +89,7 @@ export default function ListDetailPage() {
 
   const isOwner = user && user.id === list.user_id;
   const owner = list.display_name || list.username;
+  const joined = (list.collaborators || []).filter((person) => person.status === "accepted");
 
   // The decades this list has titles from, newest first
   const decades = [...new Set(list.items.filter((t) => t.year).map((t) => Math.floor(t.year / 10) * 10))]
@@ -130,6 +131,11 @@ export default function ListDetailPage() {
               <p>
                 <span className="text-muted">List by </span>
                 <Link to={`/u/${list.username}`} className="font-semibold hover:underline">{owner}</Link>
+                {joined.length > 0 && (
+                  <span className="text-muted">
+                    {" "}with {joined.map((person) => person.display_name || person.username).join(", ")}
+                  </span>
+                )}
               </p>
               <span className="text-muted">·</span>
               <p className="text-muted">
@@ -163,13 +169,16 @@ export default function ListDetailPage() {
                 </button>
               )}
 
+              {list.can_edit && (
+                <Link to={`/lists/${list.id}/edit`} className="btn-secondary">
+                  {isOwner ? "Edit list" : "Add titles"}
+                </Link>
+              )}
+
               {isOwner && (
-                <>
-                  <Link to={`/lists/${list.id}/edit`} className="btn-secondary">Edit list</Link>
-                  <button type="button" onClick={() => setConfirmingDelete(true)} className="btn-text text-danger">
-                    Delete list
-                  </button>
-                </>
+                <button type="button" onClick={() => setConfirmingDelete(true)} className="btn-text text-danger">
+                  Delete list
+                </button>
               )}
             </div>
           </div>

@@ -20,6 +20,7 @@ export default function ListEditorPage() {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [isOwner, setIsOwner] = useState(true); // collaborators only change the titles
 
   // When editing, load the list into the form
   useEffect(() => {
@@ -34,6 +35,7 @@ export default function ListEditorPage() {
           is_public: Boolean(list.is_public)
         });
         setAdded(list.items);
+        setIsOwner(list.is_owner);
       })
       .catch((err) => setError(errorMessage(err, "Unable to load this list.")));
   }, [id, isEditing]);
@@ -112,7 +114,12 @@ export default function ListEditorPage() {
 
   return (
     <div className="page">
-      <h1 className="heading">{isEditing ? "Edit list" : "Create list"}</h1>
+      <h1 className="heading">
+        {!isEditing ? "Create list" : isOwner ? "Edit list" : `Add titles to ${form.name}`}
+      </h1>
+      {!isOwner && (
+        <p className="mt-1 text-sm text-muted">You're a collaborator: you can add, remove and move titles.</p>
+      )}
 
       <form onSubmit={handleSave}>
         <div className="mt-8 grid grid-cols-2 gap-10">
@@ -126,6 +133,7 @@ export default function ListEditorPage() {
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Give your list a name"
                 required
+                disabled={!isOwner}
                 className="input"
               />
             </div>
@@ -138,6 +146,7 @@ export default function ListEditorPage() {
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder="What brings these titles together?"
+                disabled={!isOwner}
                 className="input"
               />
             </div>
@@ -150,6 +159,7 @@ export default function ListEditorPage() {
                     type="radio"
                     checked={form.is_public}
                     onChange={() => setForm({ ...form, is_public: true })}
+                    disabled={!isOwner}
                     className="accent-garnet"
                   />
                   Public
@@ -159,6 +169,7 @@ export default function ListEditorPage() {
                     type="radio"
                     checked={!form.is_public}
                     onChange={() => setForm({ ...form, is_public: false })}
+                    disabled={!isOwner}
                     className="accent-garnet"
                   />
                   Private
@@ -166,7 +177,7 @@ export default function ListEditorPage() {
               </div>
             </div>
 
-            <CollaboratorsPanel listId={id} />
+            {isOwner && <CollaboratorsPanel listId={id} />}
           </div>
 
           {/* RIGHT: find titles to add */}

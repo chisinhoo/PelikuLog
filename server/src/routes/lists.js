@@ -54,9 +54,10 @@ router.get("/", optionalAuth, async (req, res) => {
            WHERE li.list_id = l.id) AS posters
       FROM lists l
       JOIN users u ON u.id = l.user_id
-      WHERE (l.is_public = 1 OR l.user_id = ?)
+      WHERE (l.is_public = 1 OR l.user_id = ?
+        OR l.id IN (SELECT list_id FROM list_collaborators WHERE user_id = ? AND status = 'accepted'))
     `;
-    const params = [viewerId];
+    const params = [viewerId, viewerId];
 
     if (req.query.user) {
       sql += " AND u.username = ?";
@@ -135,9 +136,19 @@ router.get("/:id", optionalAuth, async (req, res) => {
     );
 
     const list = lists[0];
-    const isOwner = req.user && list && req.user.id === list.user_id;
+    const viewerId = req.user ? req.user.id : 0;
+    const isOwner = Boolean(list) && viewerId === list.user_id;
 
-    if (!list || (!list.is_public && !isOwner)) {
+    // Friends who accepted an invite can see and edit the list too
+    const [joined] = list
+      ? await db.query(
+          "SELECT 1 FROM list_collaborators WHERE list_id = ? AND user_id = ? AND status = 'accepted'",
+          [list.id, viewerId]
+        )
+      : [[]];
+    const isCollaborator = joined.length > 0;
+
+    if (!list || (!list.is_public && !isOwner && !isCollaborator)) {
       return res.status(404).json({ message: "List not found." });
     }
 
@@ -176,6 +187,8 @@ router.get("/:id", optionalAuth, async (req, res) => {
       ...list,
       items,
       collaborators,
+      is_owner: isOwner,
+      can_edit: isOwner || isCollaborator,
       like_count: Number(likes.like_count),
       liked: Number(likes.liked) > 0,
       saved: Boolean(save.saved)
@@ -225,8 +238,16 @@ router.put("/:id", requireAuth, blockAdmin, async (req, res) => {
       [data.name, data.description, data.is_public, listId, req.user.id]
     );
 
+    // Not the owner: a collaborator who accepted can still change the titles
     if (result.affectedRows === 0) {
-      return res.status(404).json({ message: "List not found." });
+      const [joined] = await db.query(
+        "SELECT 1 FROM list_collaborators WHERE list_id = ? AND user_id = ? AND status = 'accepted'",
+        [listId, req.user.id]
+      );
+
+      if (joined.length === 0) {
+        return res.status(404).json({ message: "List not found." });
+      }
     }
 
     await saveItems(listId, data.titleIds);

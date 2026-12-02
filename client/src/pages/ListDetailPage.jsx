@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
-import PosterCard from "../components/PosterCard";
 import ConfirmModal from "../components/ConfirmModal";
 
 export default function ListDetailPage() {
@@ -102,9 +101,20 @@ export default function ListDetailPage() {
       {list.items.length === 0 ? (
         <p className="mt-8 text-sm text-muted">This list is empty.</p>
       ) : (
-        <div className="mt-8 grid grid-cols-6 gap-6">
+        <div className="mt-8 grid grid-cols-6 gap-4">
           {list.items.map((title) => (
-            <PosterCard key={title.id} title={title} />
+            <Link
+              key={title.id}
+              to={`/titles/${title.id}`}
+              title={title.year ? `${title.title} (${title.year})` : title.title}
+              className="group block"
+            >
+              <img
+                src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
+                alt={title.title}
+                className="aspect-[2/3] w-full rounded object-cover ring-1 ring-white/5 transition-transform duration-150 group-hover:-translate-y-1"
+              />
+            </Link>
           ))}
         </div>
       )}

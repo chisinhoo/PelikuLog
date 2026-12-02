@@ -81,7 +81,7 @@ export default function TmdbImportPanel({ onClose, onAdded }) {
       )}
 
       {results.length > 0 && (
-        <ul className="mt-4 max-h-[420px] divide-y divide-line overflow-y-auto">
+        <ul className="mt-4 max-h-[420px] divide-y divide-line overflow-y-auto pr-4">
           {results.map((item) => (
             <li key={`${item.media_type}-${item.tmdb_id}`} className="flex items-center gap-4 py-3">
               <img

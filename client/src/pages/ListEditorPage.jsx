@@ -197,7 +197,7 @@ export default function ListEditorPage() {
               {searching ? "Searching..." : "Titles not on PelikuLog yet are added from TMDB as you search."}
             </p>
 
-            <ul className="mt-2 max-h-80 overflow-y-auto">
+            <ul className="mt-2 max-h-80 overflow-y-auto pr-4">
               {results.map((title) => (
                 <li key={title.id} className="flex items-center gap-3 border-b border-line py-2">
                   <img src={title.poster_url || NO_POSTER} alt="" className="h-10 w-7 rounded object-cover" />

@@ -6,12 +6,34 @@ import LogModal from "./LogModal";
 import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
 import Tabs from "./Tabs";
+import ProfileFilters from "./ProfileFilters";
+
+const SORTS = [
+  { value: "recent", label: "Recently logged" },
+  { value: "watched", label: "Watch date" },
+  { value: "rating", label: "Your rating" },
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "title", label: "Title A to Z" }
+];
+
+// How to compare two entries for each sort (missing values go last)
+function compare(sort, a, b) {
+  if (sort === "watched") return String(b.watched_on || "").localeCompare(String(a.watched_on || ""));
+  if (sort === "rating") return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+  if (sort === "newest") return (b.year || 0) - (a.year || 0);
+  if (sort === "oldest") return (a.year || 9999) - (b.year || 9999);
+  if (sort === "title") return a.title.localeCompare(b.title);
+  return String(b.updated_at).localeCompare(String(a.updated_at));
+}
 
 // The Diary tab of a profile: the clapperboard table of what the person watched
 // (the watchlist has its own tab). On your own profile you can edit and remove entries.
 export default function DiaryTab({ username, isMe }) {
   const [entries, setEntries] = useState(null);
   const [status, setStatus] = useState(""); // "", "watching" or "completed"
+  const [sort, setSort] = useState("recent");
+  const [genre, setGenre] = useState("");
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
@@ -59,11 +81,14 @@ export default function DiaryTab({ username, isMe }) {
 
   if (!entries) return <p className="text-sm text-muted">Loading...</p>;
 
-  const shown = status ? entries.filter((entry) => entry.status === status) : entries;
+  const shown = entries
+    .filter((entry) => !status || entry.status === status)
+    .filter((entry) => !genre || (entry.genres || "").includes(genre))
+    .sort((a, b) => compare(sort, a, b));
 
   return (
     <div>
-      <div className="mb-6">
+      <ProfileFilters sorts={SORTS} sort={sort} onSort={setSort} genre={genre} onGenre={setGenre}>
         <Tabs
           value={status}
           onChange={setStatus}
@@ -73,7 +98,7 @@ export default function DiaryTab({ username, isMe }) {
             { value: "completed", label: "Completed", count: entries.filter((e) => e.status === "completed").length }
           ]}
         />
-      </div>
+      </ProfileFilters>
 
       {shown.length === 0 ? (
         <div>

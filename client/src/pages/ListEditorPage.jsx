@@ -13,6 +13,7 @@ export default function ListEditorPage() {
   const [added, setAdded] = useState([]);
   const [search, setSearch] = useState("");
   const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -33,11 +34,24 @@ export default function ListEditorPage() {
       .catch((err) => setError(errorMessage(err, "Unable to load this list.")));
   }, [id, isEditing]);
 
-  // Search titles to add (runs each time the search box changes)
+  // Search titles to add, 0.3 seconds after you stop typing. Like Browse, 2 or more
+  // letters also search TMDB and add titles we don't have yet. An empty box shows popular titles.
   useEffect(() => {
-    api.get("/titles", { params: { q: search, limit: 8 } })
-      .then((response) => setResults(response.data.titles))
-      .catch(console.error);
+    const q = search.trim();
+
+    if (q.length === 1) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      setSearching(true);
+      api.get("/titles", { params: { q, limit: 8, page: 1 } })
+        .then((response) => setResults(response.data.titles))
+        .catch(console.error)
+        .finally(() => setSearching(false));
+    }, q ? 300 : 0);
+
+    return () => clearTimeout(timer);
   }, [search]);
 
   function isAdded(titleId) {
@@ -195,6 +209,9 @@ export default function ListEditorPage() {
               className="input pl-9"
             />
           </div>
+          <p className="mt-1 text-xs text-muted">
+            {searching ? "Searching..." : "Titles not on PelikuLog yet are added from TMDB as you search."}
+          </p>
 
           <ul className="mt-2">
             {results.map((title) => (

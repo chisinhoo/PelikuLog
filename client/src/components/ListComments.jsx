@@ -7,8 +7,10 @@ import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
 import { timeAgo } from "../utils/format";
 
-// The comments under a list. Members write one at the top; the author of a comment
-// and the list's owner (ownerId) can delete it.
+const MAX_LENGTH = 500;
+
+// The comments under a list, in a card as wide as the page. Members write one at the top;
+// the author of a comment and the list's owner (ownerId) can delete it.
 export default function ListComments({ listId, ownerId }) {
   const { user } = useAuth();
   const [comments, setComments] = useState([]);
@@ -57,24 +59,25 @@ export default function ListComments({ listId, ownerId }) {
   }
 
   return (
-    <section className="mt-14 max-w-3xl">
+    <section className="mt-14 rounded-xl border border-line bg-surface/60 p-6">
       <h2 className="section-title">
         Comments <span className="ml-1 text-base font-normal text-muted">{comments.length}</span>
       </h2>
 
       {user ? (
-        <form onSubmit={handleSubmit} className="mt-4 flex gap-3">
-          <Avatar name={user.display_name || user.username} src={user.avatar_url} size="h-9 w-9 text-sm" />
+        <form onSubmit={handleSubmit} className="mt-5 flex gap-4">
+          <Avatar name={user.display_name || user.username} src={user.avatar_url} size="h-10 w-10 text-base" />
           <div className="flex-1">
             <textarea
-              rows="2"
-              maxLength={500}
+              rows="3"
+              maxLength={MAX_LENGTH}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Say something about this list"
-              className="input"
+              className="input resize-y text-base leading-7"
             />
-            <div className="mt-2 flex justify-end">
+            <div className="mt-2 flex items-center justify-between">
+              <span className="text-xs text-muted">{body.length}/{MAX_LENGTH}</span>
               <button type="submit" disabled={posting || !body.trim()} className="btn-primary">
                 {posting ? "Posting..." : "Post comment"}
               </button>
@@ -87,20 +90,20 @@ export default function ListComments({ listId, ownerId }) {
         </p>
       )}
 
-      <div className="mt-6">
-        {comments.length === 0 && <p className="text-sm text-muted">No comments yet.</p>}
+      <div className="mt-6 border-t border-line">
+        {comments.length === 0 && <p className="pt-5 text-sm text-muted">No comments yet. Be the first.</p>}
 
         {comments.map((comment) => (
-          <article key={comment.id} className="flex gap-3 border-b border-line py-4">
-            <Avatar name={comment.display_name || comment.username} src={comment.avatar_url} size="h-9 w-9 text-sm" />
-            <div className="flex-1 text-sm">
-              <p>
+          <article key={comment.id} className="flex gap-4 border-b border-line py-5 last:border-0 last:pb-0">
+            <Avatar name={comment.display_name || comment.username} src={comment.avatar_url} size="h-10 w-10 text-base" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm">
                 <Link to={`/u/${comment.username}`} className="font-semibold hover:underline">
                   {comment.display_name || comment.username}
                 </Link>
                 <span className="ml-2 text-xs text-muted">{timeAgo(comment.created_at)}</span>
               </p>
-              <p className="mt-1 whitespace-pre-line leading-6">{comment.body}</p>
+              <p className="mt-1.5 whitespace-pre-line break-words leading-7">{comment.body}</p>
             </div>
             {user && (user.id === comment.user_id || user.id === ownerId) && (
               <button type="button" onClick={() => setDeleting(comment)} className="self-start text-xs text-muted hover:text-danger">

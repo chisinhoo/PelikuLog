@@ -28,6 +28,7 @@ export default function LikesTab({ username }) {
   const [type, setType] = useState("film"); // "film" or "series"
   const [sort, setSort] = useState("liked");
   const [genre, setGenre] = useState("");
+  const [rating, setRating] = useState(0); // 0 means every rating
 
   useEffect(() => {
     api.get(`/users/${username}/likes`)
@@ -40,11 +41,20 @@ export default function LikesTab({ username }) {
   const shown = titles
     .filter((title) => title.type === type)
     .filter((title) => !genre || (title.genres || "").includes(genre))
+    .filter((title) => !rating || Number(title.rating) === rating)
     .sort((a, b) => compare(sort, a, b));
 
   return (
     <div>
-      <ProfileFilters sorts={SORTS} sort={sort} onSort={setSort} genre={genre} onGenre={setGenre}>
+      <ProfileFilters
+        sorts={SORTS}
+        sort={sort}
+        onSort={setSort}
+        genre={genre}
+        onGenre={setGenre}
+        rating={rating}
+        onRating={setRating}
+      >
         <Tabs
           value={type}
           onChange={setType}

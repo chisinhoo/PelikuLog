@@ -12,7 +12,7 @@ router.get("/", requireAuth, async (req, res) => {
 
     const [activity] = await db.query(
       `SELECT 'review' AS kind, r.id, r.created_at, r.rating, NULL AS status,
-              u.username, u.display_name, t.id AS title_id, t.title, t.poster_url,
+              u.username, u.display_name, u.avatar_url, t.id AS title_id, t.title, t.poster_url,
               NULL AS list_id, NULL AS list_name
        FROM reviews r
        JOIN users u ON u.id = r.user_id
@@ -22,7 +22,7 @@ router.get("/", requireAuth, async (req, res) => {
        UNION ALL
 
        SELECT 'log', d.id, d.updated_at, d.rating, d.status,
-              u.username, u.display_name, t.id, t.title, t.poster_url,
+              u.username, u.display_name, u.avatar_url, t.id, t.title, t.poster_url,
               NULL, NULL
        FROM diary_entries d
        JOIN users u ON u.id = d.user_id
@@ -32,7 +32,7 @@ router.get("/", requireAuth, async (req, res) => {
        UNION ALL
 
        SELECT 'list', li.id, l.created_at, NULL, NULL,
-              u.username, u.display_name, t.id, t.title, t.poster_url,
+              u.username, u.display_name, u.avatar_url, t.id, t.title, t.poster_url,
               l.id, l.name
        FROM list_items li
        JOIN lists l ON l.id = li.list_id

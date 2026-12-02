@@ -61,7 +61,7 @@ export default function FeedPage() {
         ) : (
           activity.map((item) => (
             <article key={`${item.kind}-${item.id}`} className="flex items-center gap-3 border-b border-line py-4">
-              <Avatar name={item.display_name || item.username} />
+              <Avatar name={item.display_name || item.username} src={item.avatar_url} />
               <div className="flex-1 text-sm">
                 <p>
                   <Link to={`/u/${item.username}`} className="font-semibold hover:underline">
@@ -82,7 +82,7 @@ export default function FeedPage() {
         <ul className="mt-3">
           {people.map((person) => (
             <li key={person.id} className="flex items-center gap-3 border-b border-line py-2 text-sm">
-              <Avatar name={person.display_name || person.username} size="h-6 w-6 text-xs" />
+              <Avatar name={person.display_name || person.username} src={person.avatar_url} size="h-6 w-6 text-xs" />
               <Link to={`/u/${person.username}`} className="flex-1 hover:underline">
                 {person.display_name || person.username}
               </Link>

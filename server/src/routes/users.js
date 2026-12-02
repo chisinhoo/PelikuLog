@@ -7,7 +7,7 @@ const { REVIEW_SELECT } = require("../utils/reviewQuery");
 // Finds an active user by username (returns undefined if not found)
 async function findUser(username) {
   const [users] = await db.query(
-    "SELECT id, username, display_name, bio, created_at FROM users WHERE username = ? AND status = 'active'",
+    "SELECT id, username, display_name, bio, avatar_url, created_at FROM users WHERE username = ? AND status = 'active'",
     [username]
   );
 
@@ -20,7 +20,7 @@ router.get("/suggestions", optionalAuth, async (req, res) => {
     const viewerId = req.user ? req.user.id : 0;
 
     const [users] = await db.query(
-      `SELECT u.id, u.username, u.display_name,
+      `SELECT u.id, u.username, u.display_name, u.avatar_url,
          EXISTS (
            SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.following_id = u.id
          ) AS is_following
@@ -52,12 +52,19 @@ router.put("/me", requireAuth, async (req, res) => {
       return res.status(400).json({ message: "Bio must be 160 characters or less." });
     }
 
+    // The picture is a small JPEG made by the browser, or null to remove it
+    const avatar = req.body.avatar_url || null;
+
+    if (avatar && (!String(avatar).startsWith("data:image/") || avatar.length > 500000)) {
+      return res.status(400).json({ message: "That picture can't be used. Try a smaller image." });
+    }
+
     await db.query(
-      "UPDATE users SET display_name = ?, bio = ? WHERE id = ?",
-      [displayName, bio || null, req.user.id]
+      "UPDATE users SET display_name = ?, bio = ?, avatar_url = ? WHERE id = ?",
+      [displayName, bio || null, avatar, req.user.id]
     );
 
-    res.json({ message: "Profile saved.", display_name: displayName, bio });
+    res.json({ message: "Profile saved.", display_name: displayName, bio, avatar_url: avatar });
   } catch (error) {
     console.error("Error saving profile:", error);
     res.status(500).json({ message: "Failed to save profile" });

@@ -9,7 +9,8 @@ app.use(cors({
   origin: "http://localhost:5173"
 }));
 
-app.use(express.json());
+// 1mb so a profile picture fits in the request
+app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", (req, res) => {
   res.json({ message: "PelikuLog API is running" });

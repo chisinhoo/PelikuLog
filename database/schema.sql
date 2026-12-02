@@ -10,6 +10,7 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     display_name VARCHAR(80),
     bio VARCHAR(160),
+    avatar_url MEDIUMTEXT,
     role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
     status ENUM('active', 'suspended') NOT NULL DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

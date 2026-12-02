@@ -1,14 +1,32 @@
 import { useState } from "react";
 import api, { errorMessage } from "../services/api";
 import Modal from "./Modal";
+import Avatar from "./Avatar";
+import { resizeImage } from "../utils/image";
 
 export default function EditProfileModal({ profile, onClose, onSaved }) {
   const [form, setForm] = useState({
     display_name: profile.display_name || profile.username,
-    bio: profile.bio || ""
+    bio: profile.bio || "",
+    avatar_url: profile.avatar_url || null
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Shrinks the picked picture and shows it right away
+  async function handlePicture(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      setError("");
+      const picture = await resizeImage(file);
+      setForm({ ...form, avatar_url: picture });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   async function handleSave(event) {
     event.preventDefault();
@@ -28,6 +46,29 @@ export default function EditProfileModal({ profile, onClose, onSaved }) {
   return (
     <Modal title="Edit profile" onClose={onClose}>
       <form onSubmit={handleSave} className="space-y-4">
+        <div className="flex items-center gap-4">
+          <Avatar
+            name={form.display_name || profile.username}
+            src={form.avatar_url}
+            size="h-20 w-20 text-3xl"
+          />
+          <div className="flex flex-col items-start gap-2">
+            <label className="btn-secondary cursor-pointer">
+              Upload picture
+              <input type="file" accept="image/*" onChange={handlePicture} className="hidden" />
+            </label>
+            {form.avatar_url && (
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, avatar_url: null })}
+                className="btn-text text-danger"
+              >
+                Remove picture
+              </button>
+            )}
+          </div>
+        </div>
+
         <div>
           <label className="label" htmlFor="display_name">Display name</label>
           <input

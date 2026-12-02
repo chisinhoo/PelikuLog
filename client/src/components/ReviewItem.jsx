@@ -39,7 +39,7 @@ export default function ReviewItem({ review, showTitle = false }) {
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Avatar name={review.display_name || review.username} size="h-6 w-6 text-xs" />
+            <Avatar name={review.display_name || review.username} src={review.avatar_url} size="h-6 w-6 text-xs" />
             <Link to={`/u/${review.username}`} className="text-sm text-muted hover:text-snow">
               {review.username}
             </Link>
@@ -63,7 +63,7 @@ export default function ReviewItem({ review, showTitle = false }) {
 
   return (
     <article className="flex gap-3 border-b border-line py-5">
-      <Avatar name={review.display_name || review.username} />
+      <Avatar name={review.display_name || review.username} src={review.avatar_url} />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3">

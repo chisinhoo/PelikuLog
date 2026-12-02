@@ -62,8 +62,8 @@ export default function ProfilePage() {
 
   function handleProfileSaved(data) {
     setShowEdit(false);
-    setProfile({ ...profile, display_name: data.display_name, bio: data.bio });
-    setUser({ ...user, display_name: data.display_name });
+    setProfile({ ...profile, display_name: data.display_name, bio: data.bio, avatar_url: data.avatar_url });
+    setUser({ ...user, display_name: data.display_name, avatar_url: data.avatar_url });
   }
 
   if (error) return <p className="page text-danger">{error}</p>;
@@ -77,7 +77,7 @@ export default function ProfilePage() {
       {/* HEADER */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-5">
-          <Avatar name={profile.display_name || profile.username} size="h-20 w-20 text-3xl" />
+          <Avatar name={profile.display_name || profile.username} src={profile.avatar_url} size="h-20 w-20 text-3xl" />
           <div>
             <h1 className="heading">{profile.display_name || profile.username}</h1>
             <p className="text-sm text-muted">@{profile.username}</p>

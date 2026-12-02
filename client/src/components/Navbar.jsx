@@ -57,7 +57,7 @@ export default function Navbar() {
                 className="flex items-center gap-1"
                 aria-label="Account menu"
               >
-                <Avatar name={user.display_name || user.username} />
+                <Avatar name={user.display_name || user.username} src={user.avatar_url} />
                 <Icon name="chevron" className="text-muted" />
               </button>
 

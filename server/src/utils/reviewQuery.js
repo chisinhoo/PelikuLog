@@ -2,7 +2,7 @@
 // (0 when logged out) so we can tell if they already liked the review.
 const REVIEW_SELECT = `
   SELECT r.id, r.title_id, r.rating, r.body, r.has_spoilers, r.created_at,
-         u.id AS user_id, u.username, u.display_name,
+         u.id AS user_id, u.username, u.display_name, u.avatar_url,
          t.title, t.year, t.poster_url,
          (SELECT COUNT(*) FROM likes l WHERE l.review_id = r.id) AS like_count,
          (SELECT COUNT(*) FROM comments c WHERE c.review_id = r.id) AS comment_count,

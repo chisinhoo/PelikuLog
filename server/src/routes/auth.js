@@ -18,6 +18,7 @@ function publicUser(user) {
     id: user.id,
     username: user.username,
     display_name: user.display_name,
+    avatar_url: user.avatar_url || null,
     role: user.role
   };
 }
@@ -109,7 +110,7 @@ router.post("/login", async (req, res) => {
 router.get("/me", requireAuth, async (req, res) => {
   try {
     const [users] = await db.query(
-      "SELECT id, username, display_name, role FROM users WHERE id = ?",
+      "SELECT id, username, display_name, avatar_url, role FROM users WHERE id = ?",
       [req.user.id]
     );
 

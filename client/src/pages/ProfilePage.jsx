@@ -11,7 +11,7 @@ import LikesTab from "../components/LikesTab";
 import ActivityTab from "../components/ActivityTab";
 import CommunityTab from "../components/CommunityTab";
 import ReviewItem from "../components/ReviewItem";
-import ListCard from "../components/ListCard";
+import ListsTab from "../components/ListsTab";
 import EditProfileModal from "../components/EditProfileModal";
 
 // The profile tabs, in order. Each tab has its own address (for example /profile/reviews),
@@ -42,7 +42,6 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
 
   const [reviews, setReviews] = useState([]);
-  const [lists, setLists] = useState([]);
   const [showEdit, setShowEdit] = useState(false);
   const [error, setError] = useState("");
 
@@ -61,7 +60,6 @@ export default function ProfilePage() {
     loadProfile();
 
     api.get(`/users/${username}/reviews`).then((r) => setReviews(r.data)).catch(console.error);
-    api.get("/lists", { params: { user: username } }).then((r) => setLists(r.data)).catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username]);
 
@@ -176,14 +174,7 @@ export default function ProfilePage() {
             ? reviews.map((review) => <ReviewItem key={review.id} review={review} showTitle />)
             : <p className="text-sm text-muted">No reviews yet.</p>)}
 
-        {tab === "lists" &&
-          (lists.length ? (
-            <div className="grid grid-cols-2 gap-6">
-              {lists.map((list) => <ListCard key={list.id} list={list} />)}
-            </div>
-          ) : (
-            <p className="text-sm text-muted">No lists yet.</p>
-          ))}
+        {tab === "lists" && <ListsTab username={username} isMe={profile.is_me} />}
 
         {tab === "community" && <CommunityTab username={username} profile={profile} onChange={loadProfile} />}
       </div>

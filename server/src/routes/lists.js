@@ -39,7 +39,8 @@ async function saveItems(listId, titleIds) {
   }
 }
 
-// GET: Public lists (add ?user=username for one person's lists)
+// GET: Public lists. Add ?user=username for one person's lists,
+// ?shared=username for lists they collaborate on, or ?saved=username for lists they saved.
 router.get("/", optionalAuth, async (req, res) => {
   try {
     const viewerId = req.user ? req.user.id : 0;
@@ -62,6 +63,20 @@ router.get("/", optionalAuth, async (req, res) => {
     if (req.query.user) {
       sql += " AND u.username = ?";
       params.push(req.query.user);
+    }
+
+    // ?shared=username: lists the person collaborates on
+    if (req.query.shared) {
+      sql += ` AND l.id IN (SELECT c.list_id FROM list_collaborators c
+        JOIN users cu ON cu.id = c.user_id WHERE cu.username = ? AND c.status = 'accepted')`;
+      params.push(req.query.shared);
+    }
+
+    // ?saved=username: lists the person saved
+    if (req.query.saved) {
+      sql += ` AND l.id IN (SELECT s.list_id FROM list_saves s
+        JOIN users su ON su.id = s.user_id WHERE su.username = ?)`;
+      params.push(req.query.saved);
     }
 
     sql += " ORDER BY l.created_at DESC";

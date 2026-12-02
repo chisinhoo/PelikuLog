@@ -1,3 +1,5 @@
+-- PelikuLog database. Run this file first, then seed.sql for the sample titles.
+-- It creates every table, so a fresh setup needs nothing else.
 CREATE DATABASE IF NOT EXISTS pelikulog_db;
 
 USE pelikulog_db;

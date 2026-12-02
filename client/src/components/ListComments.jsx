@@ -8,6 +8,7 @@ import Toast from "./Toast";
 import { timeAgo } from "../utils/format";
 
 const MAX_LENGTH = 500;
+const COUNTER_FROM = 400; // the counter only shows once a comment gets this long
 
 // The comments under a list, in a card as wide as the page. Members write one at the top;
 // the author of a comment and the list's owner (ownerId) can delete it.
@@ -77,7 +78,9 @@ export default function ListComments({ listId, ownerId }) {
               className="input resize-y text-base leading-7"
             />
             <div className="mt-2 flex items-center justify-between">
-              <span className="text-xs text-muted">{body.length}/{MAX_LENGTH}</span>
+              <span className={`text-xs ${body.length >= MAX_LENGTH - 20 ? "text-danger" : "text-muted"}`}>
+                {body.length >= COUNTER_FROM ? `${body.length}/${MAX_LENGTH}` : ""}
+              </span>
               <button type="submit" disabled={posting || !body.trim()} className="btn-primary">
                 {posting ? "Posting..." : "Post comment"}
               </button>

@@ -11,7 +11,7 @@ import LikesTab from "../components/LikesTab";
 import ActivityTab from "../components/ActivityTab";
 import CommunityTab from "../components/CommunityTab";
 import ReviewItem from "../components/ReviewItem";
-import ListRow from "../components/ListRow";
+import ListCard from "../components/ListCard";
 import EditProfileModal from "../components/EditProfileModal";
 
 // The profile tabs, in order. Each tab has its own address (for example /profile/reviews),
@@ -177,9 +177,13 @@ export default function ProfilePage() {
             : <p className="text-sm text-muted">No reviews yet.</p>)}
 
         {tab === "lists" &&
-          (lists.length
-            ? lists.map((list) => <ListRow key={list.id} list={list} />)
-            : <p className="text-sm text-muted">No lists yet.</p>)}
+          (lists.length ? (
+            <div className="grid grid-cols-2 gap-6">
+              {lists.map((list) => <ListCard key={list.id} list={list} />)}
+            </div>
+          ) : (
+            <p className="text-sm text-muted">No lists yet.</p>
+          ))}
 
         {tab === "community" && <CommunityTab username={username} profile={profile} onChange={loadProfile} />}
       </div>

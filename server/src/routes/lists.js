@@ -44,7 +44,8 @@ router.get("/", optionalAuth, async (req, res) => {
   try {
     const viewerId = req.user ? req.user.id : 0;
     let sql = `
-      SELECT l.id, l.name, l.description, l.is_public, l.created_at, u.username,
+      SELECT l.id, l.name, l.description, l.is_public, l.created_at,
+        u.username, u.display_name, u.avatar_url,
         (SELECT COUNT(*) FROM list_items li WHERE li.list_id = l.id) AS item_count,
         (SELECT COUNT(*) FROM list_likes ll WHERE ll.list_id = l.id) AS like_count,
         (SELECT COUNT(*) FROM list_comments lc WHERE lc.list_id = l.id) AS comment_count,
@@ -66,10 +67,10 @@ router.get("/", optionalAuth, async (req, res) => {
 
     const [lists] = await db.query(sql, params);
 
-    // Turn "url1|url2|url3" into an array of the first 4 posters
+    // Turn "url1|url2|url3" into an array of the first 5 posters
     const result = lists.map((list) => ({
       ...list,
-      posters: list.posters ? list.posters.split("|").slice(0, 4) : []
+      posters: list.posters ? list.posters.split("|").slice(0, 5) : []
     }));
 
     res.json(result);

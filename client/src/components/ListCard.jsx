@@ -1,0 +1,57 @@
+import { Link } from "react-router-dom";
+import Avatar from "./Avatar";
+import Icon from "./Icon";
+
+// One list as a card: the first poster big in front with the next 4 stacked behind it,
+// then the name, the owner, the description and the counts.
+// Lists with fewer than 5 titles get empty spots so every stack is the same size.
+export default function ListCard({ list }) {
+  const owner = list.display_name || list.username;
+  const posters = [...list.posters, null, null, null, null, null].slice(0, 5);
+
+  return (
+    <article className="flex gap-6 rounded-xl border border-line bg-surface/60 p-5 transition-colors hover:border-lavender/50">
+      <Link to={`/lists/${list.id}`} aria-label={list.name} className="flex shrink-0 items-end">
+        {posters.map((poster, index) => {
+          const size = index === 0 ? "h-48 w-32" : "-ml-16 h-40 w-[107px]";
+
+          return poster ? (
+            <img
+              key={index}
+              src={poster}
+              alt=""
+              style={{ zIndex: 5 - index }}
+              className={`${size} rounded-md object-cover shadow-2xl ring-1 ring-black/60`}
+            />
+          ) : (
+            <div key={index} style={{ zIndex: 5 - index }} className={`${size} rounded-md bg-raised ring-1 ring-black/60`} />
+          );
+        })}
+      </Link>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Link to={`/lists/${list.id}`} className="font-display text-2xl font-semibold leading-tight hover:text-lavender">
+          {list.name}
+        </Link>
+        {!list.is_public && <span className="mt-1 text-xs text-muted">Private</span>}
+
+        <Link to={`/u/${list.username}`} className="mt-3 flex items-center gap-2 text-sm hover:underline">
+          <Avatar name={owner} src={list.avatar_url} size="h-6 w-6 text-xs" />
+          {owner}
+        </Link>
+
+        {list.description && <p className="mt-3 line-clamp-3 text-sm leading-6 text-muted">{list.description}</p>}
+
+        <div className="mt-auto flex items-center gap-5 pt-4 text-sm text-muted">
+          <span>{list.item_count} {Number(list.item_count) === 1 ? "title" : "titles"}</span>
+          <span className="flex items-center gap-1.5">
+            <Icon name="heart" size={14} /> {list.like_count}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Icon name="comment" size={14} /> {list.comment_count}
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}

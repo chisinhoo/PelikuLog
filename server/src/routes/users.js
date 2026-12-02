@@ -200,6 +200,15 @@ router.get("/:username/reviews", optionalAuth, async (req, res) => {
   }
 });
 
+// Sorts for a person's films and series
+const TITLE_SORTS = {
+  recent: "d.updated_at DESC",
+  rating: "d.rating IS NULL, d.rating DESC, d.updated_at DESC",
+  newest: "t.year IS NULL, t.year DESC, t.title",
+  oldest: "t.year IS NULL, t.year ASC, t.title",
+  title: "t.title ASC"
+};
+
 // GET: The films or series a person watched or reviewed (?type=film or ?type=series),
 // with their stars and whether they reviewed and liked each one
 router.get("/:username/titles", async (req, res) => {
@@ -211,6 +220,7 @@ router.get("/:username/titles", async (req, res) => {
     }
 
     const type = req.query.type === "series" ? "series" : "film";
+    const genre = req.query.genre ? `%${req.query.genre}%` : "%";
 
     const [titles] = await db.query(
       `SELECT t.id, t.title, t.year, t.genres, t.poster_url, d.rating, d.updated_at AS logged_at,
@@ -221,8 +231,9 @@ router.get("/:username/titles", async (req, res) => {
        WHERE t.type = ?
          AND ((d.id IS NOT NULL AND d.status <> 'plan')
            OR EXISTS (SELECT 1 FROM reviews r2 WHERE r2.user_id = ? AND r2.title_id = t.id))
-       ORDER BY d.updated_at DESC`,
-      [user.id, user.id, user.id, type, user.id]
+         AND COALESCE(t.genres, '') LIKE ?
+       ORDER BY ${TITLE_SORTS[req.query.sort] || TITLE_SORTS.recent}`,
+      [user.id, user.id, user.id, type, user.id, genre]
     );
 
     res.json(titles);

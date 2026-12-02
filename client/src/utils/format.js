@@ -1,3 +1,9 @@
+// The genres used by the genre filters
+export const GENRES = [
+  "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama",
+  "Family", "Fantasy", "Horror", "Music", "Mystery", "Romance", "Sci-Fi", "Thriller"
+];
+
 // Watch statuses with their labels and badge colors
 export const STATUSES = [
   { value: "plan", label: "Plan to watch", color: "bg-plan" },

@@ -95,7 +95,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
     }
 
     const [items] = await db.query(
-      `SELECT t.id, t.title, t.year, t.poster_url
+      `SELECT t.id, t.title, t.year, t.type, t.genres, t.poster_url
        FROM list_items li
        JOIN titles t ON t.id = li.title_id
        WHERE li.list_id = ?

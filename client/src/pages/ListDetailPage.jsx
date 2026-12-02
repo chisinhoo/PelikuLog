@@ -4,6 +4,22 @@ import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
 import ConfirmModal from "../components/ConfirmModal";
+import { GENRES } from "../utils/format";
+
+// How to sort a list's titles (the list's own order is the default)
+const SORTS = [
+  { value: "list", label: "List order" },
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "title", label: "Title A to Z" }
+];
+
+function compare(sort, a, b) {
+  if (sort === "newest") return (b.year || 0) - (a.year || 0);
+  if (sort === "oldest") return (a.year || 9999) - (b.year || 9999);
+  if (sort === "title") return a.title.localeCompare(b.title);
+  return 0; // list order: keep the order the titles came in
+}
 
 export default function ListDetailPage() {
   const { id } = useParams();
@@ -13,6 +29,9 @@ export default function ListDetailPage() {
   const [list, setList] = useState(null);
   const [error, setError] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [sort, setSort] = useState("list");
+  const [genre, setGenre] = useState("");
+  const [decade, setDecade] = useState(""); // e.g. "1990"
 
   useEffect(() => {
     api.get(`/lists/${id}`)
@@ -35,6 +54,15 @@ export default function ListDetailPage() {
 
   const isOwner = user && user.id === list.user_id;
   const owner = list.display_name || list.username;
+
+  // The decades this list has titles from, newest first
+  const decades = [...new Set(list.items.filter((t) => t.year).map((t) => Math.floor(t.year / 10) * 10))]
+    .sort((a, b) => b - a);
+
+  const shown = list.items
+    .filter((title) => !genre || (title.genres || "").includes(genre))
+    .filter((title) => !decade || Math.floor(title.year / 10) * 10 === Number(decade))
+    .sort((a, b) => compare(sort, a, b));
 
   return (
     <div className="page">
@@ -101,22 +129,56 @@ export default function ListDetailPage() {
       {list.items.length === 0 ? (
         <p className="mt-8 text-sm text-muted">This list is empty.</p>
       ) : (
-        <div className="mt-8 grid grid-cols-6 gap-4">
-          {list.items.map((title) => (
-            <Link
-              key={title.id}
-              to={`/titles/${title.id}`}
-              title={title.year ? `${title.title} (${title.year})` : title.title}
-              className="group block"
-            >
-              <img
-                src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
-                alt={title.title}
-                className="aspect-[2/3] w-full rounded object-cover ring-1 ring-white/5 transition-transform duration-150 group-hover:-translate-y-1"
-              />
-            </Link>
-          ))}
-        </div>
+        <>
+          <div className="mt-8 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted">
+              {shown.length === list.items.length
+                ? `${list.items.length} titles`
+                : `${shown.length} of ${list.items.length} titles`}
+            </p>
+
+            <div className="flex gap-3">
+              <select value={decade} onChange={(e) => setDecade(e.target.value)} aria-label="Year" className="input w-36 py-1.5">
+                <option value="">All years</option>
+                {decades.map((value) => (
+                  <option key={value} value={value}>{value}s</option>
+                ))}
+              </select>
+
+              <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="Genre" className="input w-40 py-1.5">
+                <option value="">All genres</option>
+                {GENRES.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+
+              <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort" className="input w-44 py-1.5">
+                {SORTS.map((item) => (
+                  <option key={item.value} value={item.value}>{item.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {shown.length === 0 && <p className="mt-6 text-sm text-muted">No titles match these filters.</p>}
+
+          <div className="mt-6 grid grid-cols-6 gap-4">
+            {shown.map((title) => (
+              <Link
+                key={title.id}
+                to={`/titles/${title.id}`}
+                title={title.year ? `${title.title} (${title.year})` : title.title}
+                className="group block"
+              >
+                <img
+                  src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
+                  alt={title.title}
+                  className="aspect-[2/3] w-full rounded object-cover ring-1 ring-white/5 transition-transform duration-150 group-hover:-translate-y-1"
+                />
+              </Link>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

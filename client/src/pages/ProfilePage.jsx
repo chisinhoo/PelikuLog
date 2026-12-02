@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
 import Favorites from "../components/Favorites";
 import ProfileTitles from "../components/ProfileTitles";
+import DiaryTab from "../components/DiaryTab";
 import DiaryTable from "../components/DiaryTable";
 import ReviewItem from "../components/ReviewItem";
 import ListRow from "../components/ListRow";
@@ -81,7 +82,7 @@ export default function ProfilePage() {
   if (error) return <p className="page text-danger">{error}</p>;
   if (!profile) return <p className="page text-muted">Loading...</p>;
 
-  const watched = diary.filter((entry) => entry.status !== "plan");
+
   const watchlist = diary.filter((entry) => entry.status === "plan");
 
   return (
@@ -135,8 +136,7 @@ export default function ProfilePage() {
       </div>
 
       <div className="mt-6">
-        {tab === "diary" &&
-          (watched.length ? <DiaryTable entries={watched} /> : <p className="text-sm text-muted">Nothing logged yet.</p>)}
+        {tab === "diary" && <DiaryTab username={username} isMe={profile.is_me} />}
 
         {tab === "films" && <ProfileTitles username={username} type="film" />}
         {tab === "series" && <ProfileTitles username={username} type="series" />}

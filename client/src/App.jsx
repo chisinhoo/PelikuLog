@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import MainLayout from "./components/MainLayout";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -9,7 +9,7 @@ import BrowsePage from "./pages/BrowsePage";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminTitles from "./pages/admin/AdminTitles";
 import TitlePage from "./pages/TitlePage";
-import DiaryPage from "./pages/DiaryPage";
+
 import ListsPage from "./pages/ListsPage";
 import ListDetailPage from "./pages/ListDetailPage";
 import ListEditorPage from "./pages/ListEditorPage";
@@ -42,8 +42,8 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/browse" element={<BrowsePage />} />
             <Route path="/titles/:id" element={<TitlePage />} />
-            <Route path="/diary" element={<ProtectedRoute><DiaryPage mode="diary" /></ProtectedRoute>} />
-            <Route path="/watchlist" element={<ProtectedRoute><DiaryPage mode="watchlist" /></ProtectedRoute>} />
+            <Route path="/diary" element={<Navigate to="/profile/diary" replace />} />
+            <Route path="/watchlist" element={<Navigate to="/profile/watchlist" replace />} />
             <Route path="/lists" element={<ListsPage />} />
             <Route path="/lists/new" element={<ProtectedRoute><ListEditorPage /></ProtectedRoute>} />
             <Route path="/lists/:id" element={<ListDetailPage />} />

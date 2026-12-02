@@ -57,6 +57,22 @@ export default function ListDetailPage() {
     }
   }
 
+  // Saves the list, or unsaves it (guests are sent to log in)
+  async function toggleSave() {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      const response = await api.post(`/lists/${id}/save`);
+      setList({ ...list, saved: response.data.saved });
+      setToast({ text: response.data.saved ? "List saved. Find it under Lists on your profile." : "List unsaved." });
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to save this list."), error: true });
+    }
+  }
+
   // Runs after "Delete list" is clicked in the pop-up
   async function handleDelete() {
     try {
@@ -132,6 +148,19 @@ export default function ListDetailPage() {
                 <Icon name="heart" size={20} filled={list.liked} />
                 {list.like_count}
               </button>
+
+              {!isOwner && (
+                <button
+                  type="button"
+                  onClick={toggleSave}
+                  className={`flex items-center gap-1.5 text-sm ${
+                    list.saved ? "text-gold" : "text-muted hover:text-snow"
+                  }`}
+                >
+                  <Icon name="bookmark" size={20} filled={list.saved} />
+                  {list.saved ? "Saved" : "Save"}
+                </button>
+              )}
 
               {isOwner && (
                 <>

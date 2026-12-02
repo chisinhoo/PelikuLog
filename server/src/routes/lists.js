@@ -111,11 +111,17 @@ router.get("/:id", optionalAuth, async (req, res) => {
       [req.user ? req.user.id : 0, list.id]
     );
 
+    const [[save]] = await db.query(
+      "SELECT EXISTS (SELECT 1 FROM list_saves WHERE list_id = ? AND user_id = ?) AS saved",
+      [list.id, req.user ? req.user.id : 0]
+    );
+
     res.json({
       ...list,
       items,
       like_count: Number(likes.like_count),
-      liked: Number(likes.liked) > 0
+      liked: Number(likes.liked) > 0,
+      saved: Boolean(save.saved)
     });
   } catch (error) {
     console.error("Error loading list:", error);
@@ -218,6 +224,27 @@ router.post("/:id/like", requireAuth, blockAdmin, async (req, res) => {
   } catch (error) {
     console.error("Error liking list:", error);
     res.status(500).json({ message: "Failed to like this list" });
+  }
+});
+
+// POST: Save a list, or unsave it when you already did
+router.post("/:id/save", requireAuth, blockAdmin, async (req, res) => {
+  try {
+    const listId = Number(req.params.id);
+
+    const [result] = await db.query(
+      "DELETE FROM list_saves WHERE user_id = ? AND list_id = ?",
+      [req.user.id, listId]
+    );
+
+    if (result.affectedRows === 0) {
+      await db.query("INSERT INTO list_saves (user_id, list_id) VALUES (?, ?)", [req.user.id, listId]);
+    }
+
+    res.json({ saved: result.affectedRows === 0 });
+  } catch (error) {
+    console.error("Error saving list:", error);
+    res.status(500).json({ message: "Failed to save this list" });
   }
 });
 

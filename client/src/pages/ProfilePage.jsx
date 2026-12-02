@@ -90,33 +90,53 @@ export default function ProfilePage() {
 
   return (
     <div className="page">
-      {/* HEADER */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-5">
-          <Avatar name={profile.display_name || profile.username} src={profile.avatar_url} size="h-20 w-20 text-3xl" />
+      {/* HEADER: picture, name, bio and button on the left; counts on the right */}
+      <div className="flex items-center justify-between gap-10">
+        <div className="flex items-center gap-6">
+          <Avatar
+            name={profile.display_name || profile.username}
+            src={profile.avatar_url}
+            size="h-28 w-28 text-5xl"
+          />
           <div>
             <h1 className="heading">{profile.display_name || profile.username}</h1>
             <p className="text-sm text-muted">@{profile.username}</p>
-            {profile.bio && <p className="mt-2 text-sm">{profile.bio}</p>}
-            <p className="mt-1 text-xs text-muted">
-              {profile.films} films, {profile.followers} followers, {profile.following} following
-            </p>
+            {profile.bio && <p className="mt-2 max-w-md text-sm">{profile.bio}</p>}
+
+            <div className="mt-4">
+              {profile.is_me ? (
+                <button type="button" onClick={() => setShowEdit(true)} className="btn-secondary">
+                  Edit profile
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleFollow}
+                  className={profile.is_following ? "btn-secondary" : "btn-primary"}
+                >
+                  {profile.is_following ? "Following" : "Follow"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {profile.is_me ? (
-          <button type="button" onClick={() => setShowEdit(true)} className="btn-secondary">
-            Edit profile
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleFollow}
-            className={profile.is_following ? "btn-secondary" : "btn-primary"}
-          >
-            {profile.is_following ? "Following" : "Follow"}
-          </button>
-        )}
+        {/* Each count opens its tab */}
+        <div className="flex divide-x divide-line">
+          {[
+            { label: "Films", value: profile.films, to: `${base}/films` },
+            { label: "Series", value: profile.series, to: `${base}/series` },
+            { label: "Following", value: profile.following, to: `${base}/community?show=following` },
+            { label: "Followers", value: profile.followers, to: `${base}/community?show=followers` }
+          ].map((stat) => (
+            <Link key={stat.label} to={stat.to} state={{ keepScroll: true }} className="group px-6 text-center last:pr-0">
+              <p className="font-display text-3xl font-semibold group-hover:text-lavender">
+                {Number(stat.value).toLocaleString()}
+              </p>
+              <p className="text-xs uppercase tracking-wide text-muted">{stat.label}</p>
+            </Link>
+          ))}
+        </div>
       </div>
 
       {/* FAVORITES: the top 5 the person picked */}

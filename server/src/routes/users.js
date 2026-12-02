@@ -90,6 +90,14 @@ router.put("/me/favorites", requireAuth, blockAdmin, async (req, res) => {
   }
 });
 
+// The ids of every title a person watched (Watching or Completed) or reviewed.
+// It needs the person's id twice.
+const WATCHED_IDS = `
+  SELECT title_id FROM diary_entries WHERE user_id = ? AND status <> 'plan'
+  UNION
+  SELECT title_id FROM reviews WHERE user_id = ?
+`;
+
 // GET: A profile with counts and favorites
 router.get("/:username", optionalAuth, async (req, res) => {
   try {
@@ -103,13 +111,14 @@ router.get("/:username", optionalAuth, async (req, res) => {
 
     const [[counts]] = await db.query(
       `SELECT
-         (SELECT COUNT(*) FROM diary_entries WHERE user_id = ? AND status = 'completed') AS films,
+         (SELECT COUNT(*) FROM titles t WHERE t.type = 'film' AND t.id IN (${WATCHED_IDS})) AS films,
+         (SELECT COUNT(*) FROM titles t WHERE t.type = 'series' AND t.id IN (${WATCHED_IDS})) AS series,
          (SELECT COUNT(*) FROM follows WHERE following_id = ?) AS followers,
          (SELECT COUNT(*) FROM follows WHERE follower_id = ?) AS following,
          EXISTS (
            SELECT 1 FROM follows WHERE follower_id = ? AND following_id = ?
          ) AS is_following`,
-      [user.id, user.id, user.id, viewerId, user.id]
+      [user.id, user.id, user.id, user.id, user.id, user.id, viewerId, user.id]
     );
 
     // Favorites: 5 spots for films and 5 for series (null = empty spot)

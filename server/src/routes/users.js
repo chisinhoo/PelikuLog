@@ -243,6 +243,34 @@ router.get("/:username/titles", async (req, res) => {
   }
 });
 
+// GET: The films and series a person liked, with their stars
+router.get("/:username/likes", async (req, res) => {
+  try {
+    const user = await findUser(req.params.username);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    const [titles] = await db.query(
+      `SELECT t.id, t.title, t.year, t.type, t.genres, t.poster_url, tl.created_at AS liked_at,
+         d.rating, 1 AS liked,
+         EXISTS (SELECT 1 FROM reviews r WHERE r.user_id = ? AND r.title_id = t.id) AS reviewed
+       FROM title_likes tl
+       JOIN titles t ON t.id = tl.title_id
+       LEFT JOIN diary_entries d ON d.title_id = t.id AND d.user_id = tl.user_id
+       WHERE tl.user_id = ?
+       ORDER BY tl.created_at DESC`,
+      [user.id, user.id]
+    );
+
+    res.json(titles);
+  } catch (error) {
+    console.error("Error loading likes:", error);
+    res.status(500).json({ message: "Failed to load likes" });
+  }
+});
+
 // POST: Follow or unfollow someone
 router.post("/:username/follow", requireAuth, blockAdmin, async (req, res) => {
   try {

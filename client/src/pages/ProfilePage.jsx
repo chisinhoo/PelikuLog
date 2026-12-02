@@ -7,6 +7,7 @@ import Favorites from "../components/Favorites";
 import ProfileTitles from "../components/ProfileTitles";
 import DiaryTab from "../components/DiaryTab";
 import WatchlistTab from "../components/WatchlistTab";
+import LikesTab from "../components/LikesTab";
 import ReviewItem from "../components/ReviewItem";
 import ListRow from "../components/ListRow";
 import EditProfileModal from "../components/EditProfileModal";
@@ -17,6 +18,7 @@ const TABS = [
   { key: "diary", label: "Diary" },
   { key: "films", label: "Films" },
   { key: "series", label: "Series" },
+  { key: "likes", label: "Likes" },
   { key: "reviews", label: "Reviews" },
   { key: "watchlist", label: "Watchlist" },
   { key: "lists", label: "Lists" }
@@ -137,6 +139,7 @@ export default function ProfilePage() {
 
         {tab === "films" && <ProfileTitles username={username} type="film" />}
         {tab === "series" && <ProfileTitles username={username} type="series" />}
+        {tab === "likes" && <LikesTab username={username} />}
 
         {tab === "watchlist" && <WatchlistTab username={username} />}
 

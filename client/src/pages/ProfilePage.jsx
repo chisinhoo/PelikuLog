@@ -99,21 +99,20 @@ export default function ProfilePage() {
             size="h-36 w-36 text-6xl"
           />
           <div>
-            <h1 className="heading">{profile.display_name || profile.username}</h1>
-            <p className="text-sm text-muted">@{profile.username}</p>
-            {profile.bio && <p className="mt-2 max-w-md text-sm">{profile.bio}</p>}
-
-            {!profile.is_me && (
-              <div className="mt-4">
+            <div className="flex items-center gap-4">
+              <h1 className="heading">{profile.display_name || profile.username}</h1>
+              {!profile.is_me && (
                 <button
                   type="button"
                   onClick={handleFollow}
-                  className={profile.is_following ? "btn-secondary" : "btn-primary"}
+                  className={`${profile.is_following ? "btn-secondary" : "btn-primary"} py-1 text-sm`}
                 >
                   {profile.is_following ? "Following" : "Follow"}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
+            <p className="text-sm text-muted">@{profile.username}</p>
+            {profile.bio && <p className="mt-2 max-w-md text-sm">{profile.bio}</p>}
           </div>
         </div>
 

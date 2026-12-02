@@ -383,7 +383,7 @@ router.get("/stats", async (req, res) => {
     const [statusRows] = await db.query(
       "SELECT status, COUNT(*) AS total FROM diary_entries GROUP BY status"
     );
-    const diaryStatus = { plan: 0, watching: 0, completed: 0, dropped: 0 };
+    const diaryStatus = { plan: 0, watching: 0, completed: 0 };
     statusRows.forEach((row) => { diaryStatus[row.status] = Number(row.total); });
 
     const [typeRows] = await db.query("SELECT type, COUNT(*) AS total FROM titles GROUP BY type");

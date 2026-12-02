@@ -38,7 +38,7 @@ CREATE TABLE diary_entries (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     title_id INT NOT NULL,
-    status ENUM('plan', 'watching', 'completed', 'dropped') NOT NULL DEFAULT 'plan',
+    status ENUM('plan', 'watching', 'completed') NOT NULL DEFAULT 'plan',
     rating DECIMAL(2, 1),
     watched_on DATE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

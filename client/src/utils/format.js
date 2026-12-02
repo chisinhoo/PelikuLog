@@ -2,8 +2,7 @@
 export const STATUSES = [
   { value: "plan", label: "Plan to watch", color: "bg-plan" },
   { value: "watching", label: "Watching", color: "bg-watching" },
-  { value: "completed", label: "Completed", color: "bg-completed" },
-  { value: "dropped", label: "Dropped", color: "bg-dropped" }
+  { value: "completed", label: "Completed", color: "bg-completed" }
 ];
 
 export function statusInfo(value) {

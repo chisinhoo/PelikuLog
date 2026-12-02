@@ -15,6 +15,6 @@ function isValidDate(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
-const STATUSES = ["plan", "watching", "completed", "dropped"];
+const STATUSES = ["plan", "watching", "completed"];
 
 module.exports = { isValidRating, isValidDate, STATUSES };

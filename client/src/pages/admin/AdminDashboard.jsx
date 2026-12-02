@@ -219,8 +219,7 @@ export default function AdminDashboard() {
             parts={[
               { label: "Plan to watch", value: stats.diaryStatus.plan, color: "bg-plan" },
               { label: "Watching", value: stats.diaryStatus.watching, color: "bg-watching" },
-              { label: "Completed", value: stats.diaryStatus.completed, color: "bg-completed" },
-              { label: "Dropped", value: stats.diaryStatus.dropped, color: "bg-dropped" }
+              { label: "Completed", value: stats.diaryStatus.completed, color: "bg-completed" }
             ]}
           />
         </Panel>

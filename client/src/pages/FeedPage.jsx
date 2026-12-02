@@ -22,7 +22,6 @@ function describe(item) {
 
   if (item.status === "plan") return <>wants to watch {title}</>;
   if (item.status === "watching") return <>is watching {title}</>;
-  if (item.status === "dropped") return <>dropped {title}</>;
   return item.rating ? <>rated {title}{stars}</> : <>watched {title}</>;
 }
 

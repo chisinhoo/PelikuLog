@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import Icon from "./Icon";
@@ -30,6 +30,19 @@ export default function Navbar() {
   const [search, setSearch] = useState("");
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const closeTimer = useRef(null);
+
+  // The menu opens when the mouse is over the picture...
+  function openMenu() {
+    clearTimeout(closeTimer.current);
+    setMenuOpen(true);
+  }
+
+  // ...and closes a moment after the mouse leaves (the delay lets you move onto the menu)
+  function closeSoon() {
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setMenuOpen(false), 300);
+  }
 
   function handleSearch(event) {
     event.preventDefault();
@@ -63,7 +76,7 @@ export default function Navbar() {
           <NavLink to="/lists" className={navClass}>Lists</NavLink>
 
           {user ? (
-            <div className="relative">
+            <div className="relative" onMouseEnter={openMenu} onMouseLeave={closeSoon}>
               <button
                 type="button"
                 onClick={() => setMenuOpen(!menuOpen)}
@@ -71,12 +84,12 @@ export default function Navbar() {
                 aria-label="Account menu"
               >
                 <Avatar name={user.display_name || user.username} src={user.avatar_url} />
-                <Icon name="chevron" className="text-muted" />
+                <Icon name="chevron" className={`text-muted transition-transform ${menuOpen ? "rotate-180" : ""}`} />
               </button>
 
               {menuOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-48 rounded-lg border border-line bg-surface py-2 text-sm shadow-xl"
+                  className="absolute right-0 top-full w-48 rounded-lg border border-line bg-surface py-2 text-sm shadow-xl"
                   onClick={() => setMenuOpen(false)}
                 >
                   <p className="px-4 pb-2 text-xs text-muted">@{user.username}</p>

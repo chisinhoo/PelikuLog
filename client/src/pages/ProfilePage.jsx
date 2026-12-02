@@ -6,7 +6,7 @@ import Avatar from "../components/Avatar";
 import Favorites from "../components/Favorites";
 import ProfileTitles from "../components/ProfileTitles";
 import DiaryTab from "../components/DiaryTab";
-import DiaryTable from "../components/DiaryTable";
+import WatchlistTab from "../components/WatchlistTab";
 import ReviewItem from "../components/ReviewItem";
 import ListRow from "../components/ListRow";
 import EditProfileModal from "../components/EditProfileModal";
@@ -34,7 +34,7 @@ export default function ProfilePage() {
   const tab = TABS.some((item) => item.key === params.tab) ? params.tab : TABS[0].key;
 
   const [profile, setProfile] = useState(null);
-  const [diary, setDiary] = useState([]);
+
   const [reviews, setReviews] = useState([]);
   const [lists, setLists] = useState([]);
   const [showEdit, setShowEdit] = useState(false);
@@ -53,7 +53,7 @@ export default function ProfilePage() {
     if (!username) return;
 
     loadProfile();
-    api.get(`/users/${username}/diary`).then((r) => setDiary(r.data)).catch(console.error);
+
     api.get(`/users/${username}/reviews`).then((r) => setReviews(r.data)).catch(console.error);
     api.get("/lists", { params: { user: username } }).then((r) => setLists(r.data)).catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,9 +81,6 @@ export default function ProfilePage() {
 
   if (error) return <p className="page text-danger">{error}</p>;
   if (!profile) return <p className="page text-muted">Loading...</p>;
-
-
-  const watchlist = diary.filter((entry) => entry.status === "plan");
 
   return (
     <div className="page">
@@ -141,8 +138,7 @@ export default function ProfilePage() {
         {tab === "films" && <ProfileTitles username={username} type="film" />}
         {tab === "series" && <ProfileTitles username={username} type="series" />}
 
-        {tab === "watchlist" &&
-          (watchlist.length ? <DiaryTable entries={watchlist} /> : <p className="text-sm text-muted">The watchlist is empty.</p>)}
+        {tab === "watchlist" && <WatchlistTab username={username} />}
 
         {tab === "reviews" &&
           (reviews.length

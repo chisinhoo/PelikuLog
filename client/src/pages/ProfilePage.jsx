@@ -159,7 +159,8 @@ export default function ProfilePage() {
         ))}
       </div>
 
-      <div className="mt-6">
+      {/* At least most of a screen tall, so the footer doesn't jump while a tab loads */}
+      <div className="mt-6 min-h-[70vh]">
         {tab === "activity" && <ActivityTab username={username} isMe={profile.is_me} />}
         {tab === "diary" && <DiaryTab username={username} isMe={profile.is_me} />}
 

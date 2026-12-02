@@ -46,6 +46,7 @@ router.get("/", optionalAuth, async (req, res) => {
     let sql = `
       SELECT l.id, l.name, l.description, l.is_public, l.created_at, u.username,
         (SELECT COUNT(*) FROM list_items li WHERE li.list_id = l.id) AS item_count,
+        (SELECT COUNT(*) FROM list_likes ll WHERE ll.list_id = l.id) AS like_count,
         (SELECT GROUP_CONCAT(t.poster_url ORDER BY li.position SEPARATOR '|')
            FROM list_items li JOIN titles t ON t.id = li.title_id
            WHERE li.list_id = l.id) AS posters
@@ -103,7 +104,19 @@ router.get("/:id", optionalAuth, async (req, res) => {
       [list.id]
     );
 
-    res.json({ ...list, items });
+    // How many people like the list, and whether the viewer is one of them
+    const [[likes]] = await db.query(
+      `SELECT COUNT(*) AS like_count, COALESCE(SUM(user_id = ?), 0) AS liked
+       FROM list_likes WHERE list_id = ?`,
+      [req.user ? req.user.id : 0, list.id]
+    );
+
+    res.json({
+      ...list,
+      items,
+      like_count: Number(likes.like_count),
+      liked: Number(likes.liked) > 0
+    });
   } catch (error) {
     console.error("Error loading list:", error);
     res.status(500).json({ message: "Failed to load list" });
@@ -178,6 +191,33 @@ router.delete("/:id", requireAuth, blockAdmin, async (req, res) => {
   } catch (error) {
     console.error("Error deleting list:", error);
     res.status(500).json({ message: "Failed to delete list" });
+  }
+});
+
+// POST: Like a list, or unlike it when you already do
+router.post("/:id/like", requireAuth, blockAdmin, async (req, res) => {
+  try {
+    const listId = Number(req.params.id);
+
+    const [result] = await db.query(
+      "DELETE FROM list_likes WHERE user_id = ? AND list_id = ?",
+      [req.user.id, listId]
+    );
+
+    if (result.affectedRows === 0) {
+      await db.query("INSERT INTO list_likes (user_id, list_id) VALUES (?, ?)", [req.user.id, listId]);
+    }
+
+    const [[info]] = await db.query(
+      `SELECT COUNT(*) AS like_count, COALESCE(SUM(user_id = ?), 0) AS liked
+       FROM list_likes WHERE list_id = ?`,
+      [req.user.id, listId]
+    );
+
+    res.json({ like_count: Number(info.like_count), liked: Number(info.liked) > 0 });
+  } catch (error) {
+    console.error("Error liking list:", error);
+    res.status(500).json({ message: "Failed to like this list" });
   }
 });
 

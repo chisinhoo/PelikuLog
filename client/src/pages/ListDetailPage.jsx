@@ -4,6 +4,8 @@ import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
 import ConfirmModal from "../components/ConfirmModal";
+import Icon from "../components/Icon";
+import Toast from "../components/Toast";
 import { GENRES } from "../utils/format";
 
 // How to sort a list's titles (the list's own order is the default)
@@ -32,12 +34,28 @@ export default function ListDetailPage() {
   const [sort, setSort] = useState("list");
   const [genre, setGenre] = useState("");
   const [decade, setDecade] = useState(""); // e.g. "1990"
+  const [toast, setToast] = useState(null);
 
   useEffect(() => {
     api.get(`/lists/${id}`)
       .then((response) => setList(response.data))
       .catch((err) => setError(errorMessage(err, "Unable to load this list.")));
   }, [id, user]);
+
+  // Likes the list, or unlikes it (guests are sent to log in)
+  async function toggleLike() {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      const response = await api.post(`/lists/${id}/like`);
+      setList({ ...list, ...response.data });
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to like this list."), error: true });
+    }
+  }
 
   // Runs after "Delete list" is clicked in the pop-up
   async function handleDelete() {
@@ -102,7 +120,19 @@ export default function ListDetailPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-5">
+              <button
+                type="button"
+                onClick={toggleLike}
+                aria-label="Like this list"
+                className={`flex items-center gap-1.5 text-sm ${
+                  list.liked ? "text-garnet-hover" : "text-muted hover:text-snow"
+                }`}
+              >
+                <Icon name="heart" size={20} filled={list.liked} />
+                {list.like_count}
+              </button>
+
               {isOwner && (
                 <>
                   <Link to={`/lists/${list.id}/edit`} className="btn-secondary">Edit list</Link>
@@ -180,6 +210,8 @@ export default function ListDetailPage() {
           </div>
         </>
       )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

@@ -3,11 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
+import ConfirmModal from "./ConfirmModal";
+import Toast from "./Toast";
 import { timeAgo } from "../utils/format";
 
 const REASONS = ["Unmarked spoiler", "Off-topic review", "Harassment", "Spam"];
 
-// Like, comment and report buttons under a review
+// Like, comment and report buttons under a review.
+// Deleting a comment asks first in our pop-up, and messages show as notifications.
 export default function ReviewActions({ review }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -22,7 +25,8 @@ export default function ReviewActions({ review }) {
 
   const [showReport, setShowReport] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
-  const [message, setMessage] = useState("");
+  const [toast, setToast] = useState(null);
+  const [deletingComment, setDeletingComment] = useState(null);
 
   function requireLogin() {
     if (!user) {
@@ -40,7 +44,7 @@ export default function ReviewActions({ review }) {
       setLiked(response.data.liked);
       setLikeCount(response.data.like_count);
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to like this review."));
+      setToast({ text: errorMessage(err, "Unable to like this review."), error: true });
     }
   }
 
@@ -66,18 +70,20 @@ export default function ReviewActions({ review }) {
       setNewComment("");
       await loadComments();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to post your comment."));
+      setToast({ text: errorMessage(err, "Unable to post your comment."), error: true });
     }
   }
 
-  async function handleDeleteComment(commentId) {
-    if (!window.confirm("Delete this comment?")) return;
-
+  // Runs after "Delete" is clicked in the pop-up
+  async function confirmDeleteComment() {
     try {
-      await api.delete(`/reviews/comments/${commentId}`);
+      await api.delete(`/reviews/comments/${deletingComment}`);
+      setDeletingComment(null);
+      setToast({ text: "Your comment was deleted." });
       await loadComments();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to delete the comment."));
+      setDeletingComment(null);
+      setToast({ text: errorMessage(err, "Unable to delete the comment."), error: true });
     }
   }
 
@@ -86,10 +92,10 @@ export default function ReviewActions({ review }) {
 
     try {
       const response = await api.post(`/reviews/${review.id}/report`, { reason });
-      setMessage(response.data.message);
+      setToast({ text: response.data.message });
       setShowReport(false);
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to send the report."));
+      setToast({ text: errorMessage(err, "Unable to send the report."), error: true });
     }
   }
 
@@ -123,8 +129,6 @@ export default function ReviewActions({ review }) {
         </form>
       )}
 
-      {message && <p className="mt-2 text-xs text-lavender">{message}</p>}
-
       {showComments && (
         <div className="mt-4 space-y-3">
           {comments.map((comment) => (
@@ -135,7 +139,7 @@ export default function ReviewActions({ review }) {
               <span className="text-xs text-muted">{timeAgo(comment.created_at)}</span>
               <p className="text-muted">{comment.body}</p>
               {user && (user.id === comment.user_id || user.role === "admin") && (
-                <button type="button" onClick={() => handleDeleteComment(comment.id)} className="text-xs text-danger">
+                <button type="button" onClick={() => setDeletingComment(comment.id)} className="text-xs text-danger">
                   Delete
                 </button>
               )}
@@ -155,6 +159,17 @@ export default function ReviewActions({ review }) {
           </form>
         </div>
       )}
+
+      {deletingComment && (
+        <ConfirmModal
+          title="Delete this comment?"
+          message="Your comment will be removed from this review."
+          onConfirm={confirmDeleteComment}
+          onClose={() => setDeletingComment(null)}
+        />
+      )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import PosterCard from "../components/PosterCard";
+import ConfirmModal from "../components/ConfirmModal";
 
 export default function ListDetailPage() {
   const { id } = useParams();
@@ -11,6 +12,7 @@ export default function ListDetailPage() {
 
   const [list, setList] = useState(null);
   const [error, setError] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
     api.get(`/lists/${id}`)
@@ -18,11 +20,8 @@ export default function ListDetailPage() {
       .catch((err) => setError(errorMessage(err, "Unable to load this list.")));
   }, [id, user]);
 
+  // Runs after "Delete list" is clicked in the pop-up
   async function handleDelete() {
-    if (!window.confirm("Delete this list? This cannot be undone.")) {
-      return;
-    }
-
     try {
       await api.delete(`/lists/${id}`);
       navigate("/lists");
@@ -51,10 +50,22 @@ export default function ListDetailPage() {
         {isOwner && (
           <div className="flex gap-3">
             <Link to={`/lists/${list.id}/edit`} className="btn-secondary">Edit list</Link>
-            <button type="button" onClick={handleDelete} className="btn-text text-danger">Delete list</button>
+            <button type="button" onClick={() => setConfirmingDelete(true)} className="btn-text text-danger">
+              Delete list
+            </button>
           </div>
         )}
       </div>
+
+      {confirmingDelete && (
+        <ConfirmModal
+          title={`Delete ${list.name}?`}
+          message="The list and its titles will be deleted. This cannot be undone."
+          confirmText="Delete list"
+          onConfirm={handleDelete}
+          onClose={() => setConfirmingDelete(false)}
+        />
+      )}
 
       {list.items.length === 0 ? (
         <p className="mt-8 text-sm text-muted">This list is empty.</p>

@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import DiaryTable from "../components/DiaryTable";
 import LogModal from "../components/LogModal";
+import ConfirmModal from "../components/ConfirmModal";
+import Toast from "../components/Toast";
 import { STATUSES } from "../utils/format";
 
 const TABS = [{ value: "all", label: "All" }, ...STATUSES];
@@ -15,14 +17,15 @@ export default function DiaryPage({ mode }) {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(isWatchlist ? "plan" : "all");
   const [editing, setEditing] = useState(null);
-  const [message, setMessage] = useState("");
+  const [toast, setToast] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
   async function loadDiary() {
     try {
       const response = await api.get("/diary");
       setEntries(response.data);
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to load your diary."));
+      setToast({ text: errorMessage(err, "Unable to load your diary."), error: true });
     } finally {
       setLoading(false);
     }
@@ -46,21 +49,20 @@ export default function DiaryPage({ mode }) {
       });
       await loadDiary();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to change the status."));
+      setToast({ text: errorMessage(err, "Unable to change the status."), error: true });
     }
   }
 
-  async function handleDelete(entry) {
-    if (!window.confirm(`Remove ${entry.title} from your diary?`)) {
-      return;
-    }
-
+  // Runs after "Remove" is clicked in the pop-up
+  async function confirmDelete() {
     try {
-      await api.delete(`/diary/${entry.id}`);
-      setMessage(`${entry.title} was removed.`);
+      await api.delete(`/diary/${deleting.id}`);
+      setToast({ text: `${deleting.title} was removed from your diary.` });
+      setDeleting(null);
       await loadDiary();
     } catch (err) {
-      setMessage(errorMessage(err, "Unable to remove the entry."));
+      setToast({ text: errorMessage(err, "Unable to remove the entry."), error: true });
+      setDeleting(null);
     }
   }
 
@@ -96,7 +98,7 @@ export default function DiaryPage({ mode }) {
         ))}
       </div>
 
-      {message && <p className="mt-4 text-sm text-lavender">{message}</p>}
+
 
       <div className="mt-6">
         {loading ? (
@@ -112,7 +114,7 @@ export default function DiaryPage({ mode }) {
             editable
             onStatusChange={handleStatusChange}
             onEdit={setEditing}
-            onDelete={handleDelete}
+            onDelete={setDeleting}
           />
         )}
       </div>
@@ -123,12 +125,25 @@ export default function DiaryPage({ mode }) {
           titleName={editing.title}
           entry={editing}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={(text) => {
             setEditing(null);
+            setToast({ text });
             loadDiary();
           }}
         />
       )}
+
+      {deleting && (
+        <ConfirmModal
+          title={`Remove ${deleting.title}?`}
+          message="It will be removed from your diary, with your rating and watch date."
+          confirmText="Remove"
+          onConfirm={confirmDelete}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

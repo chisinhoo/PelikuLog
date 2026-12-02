@@ -7,3 +7,13 @@ SET SQL_SAFE_UPDATES = 0;
 DELETE FROM diary_entries WHERE status = 'dropped';
 ALTER TABLE diary_entries MODIFY status ENUM('plan', 'watching', 'completed') NOT NULL DEFAULT 'plan';
 SET SQL_SAFE_UPDATES = 1;
+
+-- Step 26.1: likes for films and series
+CREATE TABLE title_likes (
+    user_id INT NOT NULL,
+    title_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, title_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
+);

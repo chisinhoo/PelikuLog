@@ -7,6 +7,7 @@ import StatusBadge from "../components/StatusBadge";
 import LogModal from "../components/LogModal";
 import TitleReviews from "../components/TitleReviews";
 import Toast from "../components/Toast";
+import Icon from "../components/Icon";
 import { formatDate, formatRuntime } from "../utils/format";
 
 const TABS = ["Cast", "Crew", "Details", "Genres"];
@@ -29,6 +30,7 @@ export default function TitlePage() {
   const [showAllCast, setShowAllCast] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [reviewsKey, setReviewsKey] = useState(0);
+  const [likes, setLikes] = useState({ liked: false, like_count: 0 });
   const [toast, setToast] = useState(null);
   const [error, setError] = useState("");
 
@@ -62,6 +64,7 @@ export default function TitlePage() {
   // Your diary entry loads again when you log in or out
   useEffect(() => {
     loadEntry().catch(console.error);
+    api.get(`/likes/title/${id}`).then((response) => setLikes(response.data)).catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user]);
 
@@ -93,6 +96,18 @@ export default function TitlePage() {
       setToast({ text: `${title.title} was removed from your watchlist.` });
     } catch (err) {
       setToast({ text: errorMessage(err, "Unable to remove from watchlist."), error: true });
+    }
+  }
+
+  // Likes the title, or unlikes it when you already do
+  async function toggleLike() {
+    if (!requireLogin()) return;
+
+    try {
+      const response = await api.post(`/likes/title/${id}`);
+      setLikes(response.data);
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to like this title."), error: true });
     }
   }
 
@@ -328,6 +343,18 @@ export default function TitlePage() {
                     Remove from watchlist
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={toggleLike}
+                  className={`btn-secondary flex w-full items-center justify-center gap-2 ${
+                    likes.liked ? "border-garnet text-garnet-hover" : ""
+                  }`}
+                >
+                  <Icon name="heart" filled={likes.liked} />
+                  {likes.liked ? "Liked" : "Like"}
+                  <span className="text-muted">{likes.like_count}</span>
+                </button>
               </div>
             </div>
           </aside>

@@ -26,6 +26,7 @@ app.use("/api/reviews", require("./routes/interactions"));
 app.use("/api/lists", require("./routes/lists"));
 app.use("/api/users", require("./routes/users"));
 app.use("/api/feed", require("./routes/feed"));
+app.use("/api/likes", require("./routes/likes"));
 
 const PORT = process.env.PORT || 5000;
 

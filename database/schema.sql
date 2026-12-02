@@ -127,3 +127,13 @@ CREATE TABLE reports (
     FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE,
     FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- 11. Likes for films and series (the heart on a title page)
+CREATE TABLE title_likes (
+    user_id INT NOT NULL,
+    title_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, title_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
+);

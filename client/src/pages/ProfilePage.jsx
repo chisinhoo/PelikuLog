@@ -96,7 +96,7 @@ export default function ProfilePage() {
           <Avatar
             name={profile.display_name || profile.username}
             src={profile.avatar_url}
-            size="h-28 w-28 text-5xl"
+            size="h-36 w-36 text-6xl"
           />
           <div>
             <h1 className="heading">{profile.display_name || profile.username}</h1>

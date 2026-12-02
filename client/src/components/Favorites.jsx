@@ -33,7 +33,7 @@ export default function Favorites({ favorites, isMe, onChange }) {
 
   return (
     <section className="mt-10">
-      <div className="mb-4 flex items-center gap-4">
+      <div className="mb-5 flex items-center justify-center gap-4">
         <h2 className="section-title">Favorites</h2>
 
         <div className="flex rounded-full border border-line p-0.5 text-sm">
@@ -52,7 +52,7 @@ export default function Favorites({ favorites, isMe, onChange }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-6 gap-6">
+      <div className="mx-auto grid max-w-4xl grid-cols-5 gap-6">
         {slots.map((title, index) =>
           title ? (
             <div key={title.id} className="group relative">

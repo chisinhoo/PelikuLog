@@ -80,6 +80,50 @@ router.get("/", optionalAuth, async (req, res) => {
   }
 });
 
+// GET: Lists I was invited to and haven't answered yet
+router.get("/invites", requireAuth, async (req, res) => {
+  try {
+    const [invites] = await db.query(
+      `SELECT l.id, l.name, c.created_at, u.username, u.display_name, u.avatar_url
+       FROM list_collaborators c
+       JOIN lists l ON l.id = c.list_id
+       JOIN users u ON u.id = l.user_id
+       WHERE c.user_id = ? AND c.status = 'pending'
+       ORDER BY c.created_at DESC`,
+      [req.user.id]
+    );
+
+    res.json(invites);
+  } catch (error) {
+    console.error("Error loading invites:", error);
+    res.status(500).json({ message: "Failed to load invites" });
+  }
+});
+
+// POST: Answer an invite. { accept: true } joins the list, { accept: false } declines it.
+router.post("/:id/invite", requireAuth, blockAdmin, async (req, res) => {
+  try {
+    const listId = Number(req.params.id);
+    const accept = req.body.accept === true;
+
+    const [result] = await db.query(
+      accept
+        ? "UPDATE list_collaborators SET status = 'accepted' WHERE list_id = ? AND user_id = ? AND status = 'pending'"
+        : "DELETE FROM list_collaborators WHERE list_id = ? AND user_id = ? AND status = 'pending'",
+      [listId, req.user.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Invite not found." });
+    }
+
+    res.json({ message: accept ? "You joined the list. Find it under Lists, Shared with you." : "Invite declined." });
+  } catch (error) {
+    console.error("Error answering invite:", error);
+    res.status(500).json({ message: "Failed to answer the invite" });
+  }
+});
+
 // GET: One list with its titles
 router.get("/:id", optionalAuth, async (req, res) => {
   try {

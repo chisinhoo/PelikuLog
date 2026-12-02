@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "../services/api";
 import ActivityList from "./ActivityList";
+import ListInvites from "./ListInvites";
 
 // The Activity tab of a profile: what the person did lately.
 // On your own profile, "Following" shows what the people you follow did.
@@ -35,6 +36,8 @@ export default function ActivityTab({ username, isMe }) {
           ))}
         </div>
       )}
+
+      {isMe && !showFollowing && <ListInvites />}
 
       {!items ? (
         <p className="text-sm text-muted">Loading...</p>

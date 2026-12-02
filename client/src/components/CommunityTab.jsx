@@ -72,7 +72,6 @@ export default function CommunityTab({ username, profile, onChange }) {
                   {person.display_name || person.username}
                 </Link>
                 <p className="text-sm text-muted">@{person.username}</p>
-                {person.bio && <p className="mt-1 truncate text-sm">{person.bio}</p>}
               </div>
 
               {/* No Follow button for yourself */}

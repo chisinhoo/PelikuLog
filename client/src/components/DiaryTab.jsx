@@ -5,7 +5,6 @@ import DiaryTable from "./DiaryTable";
 import LogModal from "./LogModal";
 import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
-import Tabs from "./Tabs";
 import ProfileFilters from "./ProfileFilters";
 
 const SORTS = [
@@ -31,7 +30,6 @@ function compare(sort, a, b) {
 // (the watchlist has its own tab). On your own profile you can edit and remove entries.
 export default function DiaryTab({ username, isMe }) {
   const [entries, setEntries] = useState(null);
-  const [status, setStatus] = useState(""); // "", "watching" or "completed"
   const [sort, setSort] = useState("recent");
   const [genre, setGenre] = useState("");
   const [editing, setEditing] = useState(null);
@@ -82,29 +80,24 @@ export default function DiaryTab({ username, isMe }) {
   if (!entries) return <p className="text-sm text-muted">Loading...</p>;
 
   const shown = entries
-    .filter((entry) => !status || entry.status === status)
     .filter((entry) => !genre || (entry.genres || "").includes(genre))
     .sort((a, b) => compare(sort, a, b));
 
   return (
     <div>
       <ProfileFilters sorts={SORTS} sort={sort} onSort={setSort} genre={genre} onGenre={setGenre}>
-        <Tabs
-          value={status}
-          onChange={setStatus}
-          tabs={[
-            { value: "", label: "All", count: entries.length },
-            { value: "watching", label: "Watching", count: entries.filter((e) => e.status === "watching").length },
-            { value: "completed", label: "Completed", count: entries.filter((e) => e.status === "completed").length }
-          ]}
-        />
+        <p className="text-sm text-muted">
+          <strong className="text-snow">{entries.length.toLocaleString()}</strong> logged
+        </p>
       </ProfileFilters>
 
-      {shown.length === 0 ? (
+      {entries.length === 0 ? (
         <div>
           <p className="text-sm text-muted">Nothing logged yet.</p>
           {isMe && <Link to="/browse" className="btn-primary mt-4 inline-block">Browse films</Link>}
         </div>
+      ) : shown.length === 0 ? (
+        <p className="text-sm text-muted">Nothing matches these filters.</p>
       ) : (
         <DiaryTable
           entries={shown}

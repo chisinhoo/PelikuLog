@@ -5,16 +5,16 @@ import Icon from "./Icon";
 import FavoritePicker from "./FavoritePicker";
 import Toast from "./Toast";
 
-// Top 5 favorite films on a profile.
+// Top 5 favorite films and top 5 favorite series on a profile, with a switch between them.
 // The owner fills empty spots with the + box and removes a favorite with the x.
 export default function Favorites({ favorites, isMe, onChange }) {
-  const kind = "film";
+  const [kind, setKind] = useState("film"); // "film" or "series"
   const [picking, setPicking] = useState(null); // the spot (1 to 5) being filled
   const [toast, setToast] = useState(null);
   const slots = favorites[kind];
 
   // Other people only see favorites when there is at least one
-  if (!isMe && slots.every((title) => !title)) return null;
+  if (!isMe && [...favorites.film, ...favorites.series].every((title) => !title)) return null;
 
   async function save(position, titleId) {
     try {
@@ -35,6 +35,21 @@ export default function Favorites({ favorites, isMe, onChange }) {
     <section className="mt-10">
       <div className="mb-4 flex items-center gap-4">
         <h2 className="section-title">Favorites</h2>
+
+        <div className="flex rounded-full border border-line p-0.5 text-sm">
+          {[["film", "Films"], ["series", "Series"]].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setKind(value)}
+              className={`rounded-full px-3 py-1 ${
+                kind === value ? "bg-garnet text-white" : "text-muted hover:text-snow"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-6 gap-6">

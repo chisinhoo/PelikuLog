@@ -24,11 +24,18 @@ export default function FeaturedBanner({ title }) {
       <div className="featured-edges absolute inset-0" />
 
       <div className="relative flex min-h-[520px] items-end gap-10 px-10 pb-12 pt-10">
-        <img
-          src={title.poster_url}
-          alt={title.title}
-          className="w-56 shrink-0 rounded-lg shadow-2xl ring-1 ring-white/10"
-        />
+        <div className="relative w-56 shrink-0">
+          <img
+            src={title.poster_url}
+            alt={title.title}
+            className="w-full rounded-lg shadow-2xl ring-1 ring-white/10"
+          />
+          {likedIds.has(title.id) && (
+            <span title="You liked this" className="absolute right-2.5 top-2.5 rounded-full bg-black/80 p-2 text-garnet-hover shadow-lg">
+              <Icon name="heart" size={18} filled />
+            </span>
+          )}
+        </div>
 
         <div className="max-w-2xl">
           <p className="text-sm font-semibold text-gold">Featured of the Day</p>
@@ -49,12 +56,6 @@ export default function FeaturedBanner({ title }) {
                 <strong>{title.tmdb_rating.toFixed(1)}</strong>
                 <span className="text-muted">/10 on TMDB</span>
               </p>
-            )}
-
-            {likedIds.has(title.id) && (
-              <span className="flex items-center gap-1.5 text-garnet-hover">
-                <Icon name="heart" filled /> Liked
-              </span>
             )}
           </div>
 

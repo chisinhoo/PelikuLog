@@ -3,7 +3,7 @@ const router = express.Router();
 const db = require("../config/db");
 const { requireAuth, optionalAuth, blockAdmin } = require("../middleware/auth");
 const { REVIEW_SELECT } = require("../utils/reviewQuery");
-const { activityQuery } = require("../utils/activityQuery");
+const { activityQuery, activityPage } = require("../utils/activityQuery");
 
 // Finds an active user by username (returns undefined if not found)
 async function findUser(username) {
@@ -269,8 +269,8 @@ router.get("/:username/activity", async (req, res) => {
       return res.status(404).json({ message: "User not found." });
     }
 
-    const [activity] = await db.query(...activityQuery("= ?", user.id));
-    res.json(activity);
+    const [activity] = await db.query(...activityQuery("= ?", user.id, req.query.page));
+    res.json(activityPage(activity));
   } catch (error) {
     console.error("Error loading activity:", error);
     res.status(500).json({ message: "Failed to load activity" });

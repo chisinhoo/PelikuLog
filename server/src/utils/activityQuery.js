@@ -1,6 +1,11 @@
-// Everything people did, as one list, newest first.
+// How many activities one page shows
+const PAGE_SIZE = 20;
+
+// Everything people did, as one list, newest first, one page at a time.
 // "who" picks the people: "= ?" for one person, or "IN (SELECT ...)" for the people someone follows.
-function activitySql(who) {
+function activitySql(who, page) {
+  const offset = (page - 1) * PAGE_SIZE;
+
   return `
     SELECT 'review' AS kind, r.id, r.created_at, r.rating, NULL AS status,
            u.username, u.display_name, u.avatar_url,
@@ -65,16 +70,22 @@ function activitySql(who) {
     WHERE c.user_id ${who} OR (rv.user_id ${who} AND c.user_id <> rv.user_id)
 
     ORDER BY created_at DESC
-    LIMIT 40
+    LIMIT ${PAGE_SIZE + 1} OFFSET ${offset}
   `;
 }
 
-// The query and its values: every ? gets the same value (a user id).
-// Use it like this: db.query(...activityQuery("= ?", userId))
-function activityQuery(who, value) {
-  const sql = activitySql(who);
+// The query and its values for one page: every ? gets the same value (a user id).
+// Use it like this: db.query(...activityQuery("= ?", userId, req.query.page))
+function activityQuery(who, value, page) {
+  const pageNumber = Math.max(1, Math.floor(Number(page) || 1));
+  const sql = activitySql(who, pageNumber);
   const count = sql.split("?").length - 1;
   return [sql, Array(count).fill(value)];
 }
 
-module.exports = { activitySql, activityQuery };
+// Turns the rows into one page: 20 to show, and whether there are more after them
+function activityPage(rows) {
+  return { items: rows.slice(0, PAGE_SIZE), has_more: rows.length > PAGE_SIZE };
+}
+
+module.exports = { activityQuery, activityPage };

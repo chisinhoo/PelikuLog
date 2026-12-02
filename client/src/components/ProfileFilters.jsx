@@ -1,11 +1,15 @@
 import { GENRES } from "../utils/format";
+import RatingFilter from "./RatingFilter";
 
 // The Sort and Genre dropdowns above a profile tab, on the right.
 // sorts: [{ value, label }]. Anything inside (like Films / Series tabs) goes on the left.
-export default function ProfileFilters({ sorts, sort, onSort, genre, onGenre, children }) {
+// Pass rating and onRating to add the clickable rating stars.
+export default function ProfileFilters({ sorts, sort, onSort, genre, onGenre, rating, onRating, children }) {
   return (
     <div className="mb-6 flex items-end gap-4">
       <div className="flex-1">{children}</div>
+
+      {onRating && <RatingFilter value={rating} onChange={onRating} />}
 
       <select
         value={sort}

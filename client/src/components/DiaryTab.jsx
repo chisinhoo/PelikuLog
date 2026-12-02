@@ -32,6 +32,7 @@ export default function DiaryTab({ username, isMe }) {
   const [entries, setEntries] = useState(null);
   const [sort, setSort] = useState("recent");
   const [genre, setGenre] = useState("");
+  const [rating, setRating] = useState(0); // 0 means every rating
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
@@ -81,11 +82,20 @@ export default function DiaryTab({ username, isMe }) {
 
   const shown = entries
     .filter((entry) => !genre || (entry.genres || "").includes(genre))
+    .filter((entry) => !rating || Number(entry.rating) === rating)
     .sort((a, b) => compare(sort, a, b));
 
   return (
     <div>
-      <ProfileFilters sorts={SORTS} sort={sort} onSort={setSort} genre={genre} onGenre={setGenre}>
+      <ProfileFilters
+        sorts={SORTS}
+        sort={sort}
+        onSort={setSort}
+        genre={genre}
+        onGenre={setGenre}
+        rating={rating}
+        onRating={setRating}
+      >
         <p className="text-sm text-muted">
           <strong className="text-snow">{entries.length.toLocaleString()}</strong> logged
         </p>

@@ -2,12 +2,32 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import TitleGrid from "./TitleGrid";
 import Tabs from "./Tabs";
+import ProfileFilters from "./ProfileFilters";
+
+const SORTS = [
+  { value: "added", label: "Recently added" },
+  { value: "first", label: "First added" },
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "title", label: "Title A to Z" }
+];
+
+// How to compare two watchlist entries for each sort
+function compare(sort, a, b) {
+  if (sort === "first") return String(a.created_at).localeCompare(String(b.created_at));
+  if (sort === "newest") return (b.year || 0) - (a.year || 0);
+  if (sort === "oldest") return (a.year || 9999) - (b.year || 9999);
+  if (sort === "title") return a.title.localeCompare(b.title);
+  return String(b.created_at).localeCompare(String(a.created_at));
+}
 
 // The Watchlist tab of a profile: titles the person wants to watch, 8 posters per row,
 // with Films and Series tabs
 export default function WatchlistTab({ username }) {
   const [entries, setEntries] = useState(null);
   const [type, setType] = useState("film"); // "film" or "series"
+  const [sort, setSort] = useState("added");
+  const [genre, setGenre] = useState("");
 
   useEffect(() => {
     api.get(`/users/${username}/diary`)
@@ -20,11 +40,13 @@ export default function WatchlistTab({ username }) {
   // TitleGrid links each poster with "id", so use the title's id
   const items = entries
     .filter((entry) => entry.type === type)
+    .filter((entry) => !genre || (entry.genres || "").includes(genre))
+    .sort((a, b) => compare(sort, a, b))
     .map((entry) => ({ ...entry, id: entry.title_id, rating: null }));
 
   return (
     <div>
-      <div className="mb-6">
+      <ProfileFilters sorts={SORTS} sort={sort} onSort={setSort} genre={genre} onGenre={setGenre}>
         <Tabs
           value={type}
           onChange={setType}
@@ -33,7 +55,7 @@ export default function WatchlistTab({ username }) {
             { value: "series", label: "Series", count: entries.filter((e) => e.type === "series").length }
           ]}
         />
-      </div>
+      </ProfileFilters>
 
       <TitleGrid items={items} empty={`No ${type === "film" ? "films" : "series"} on the watchlist.`} />
     </div>

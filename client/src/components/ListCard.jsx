@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
 
-// One list as a card: the first poster big in front with the next 4 stacked behind it,
+// One list as a card: 5 posters of the same size, each one stacked behind the one before,
 // then the name, the owner, the description and the counts.
 // Lists with fewer than 5 titles get empty spots so every stack is the same size.
 export default function ListCard({ list }) {
@@ -13,7 +13,7 @@ export default function ListCard({ list }) {
     <article className="flex gap-6 rounded-xl border border-line bg-surface/60 p-5 transition-colors hover:border-lavender/50">
       <Link to={`/lists/${list.id}`} aria-label={list.name} className="flex shrink-0 items-end">
         {posters.map((poster, index) => {
-          const size = index === 0 ? "h-48 w-32" : "-ml-16 h-40 w-[107px]";
+          const size = index === 0 ? "h-44 w-[117px]" : "-ml-20 h-44 w-[117px]";
 
           return poster ? (
             <img

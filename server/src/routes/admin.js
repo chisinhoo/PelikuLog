@@ -369,14 +369,21 @@ router.get("/stats", async (req, res) => {
       LIMIT 5
     `);
 
-    // Only titles with 2 or more reviews, so a single review can't top the list
+    // Every member's rating counts once: their review's stars, or their log's stars
+    // when they didn't review it. Only titles with 2 or more ratings, so one rating can't top the list.
     const [highestRated] = await db.query(`
-      SELECT t.id, t.title, t.poster_url, ROUND(AVG(r.rating), 1) AS avg_rating, COUNT(*) AS review_count
-      FROM reviews r
-      JOIN titles t ON t.id = r.title_id
+      SELECT t.id, t.title, t.poster_url, ROUND(AVG(x.rating), 1) AS avg_rating, COUNT(*) AS rating_count
+      FROM (
+        SELECT r.title_id, r.rating FROM reviews r
+        UNION ALL
+        SELECT d.title_id, d.rating FROM diary_entries d
+        WHERE d.rating IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM reviews r2 WHERE r2.title_id = d.title_id AND r2.user_id = d.user_id)
+      ) x
+      JOIN titles t ON t.id = x.title_id
       GROUP BY t.id
-      HAVING review_count >= 2
-      ORDER BY avg_rating DESC, review_count DESC
+      HAVING rating_count >= 2
+      ORDER BY avg_rating DESC, rating_count DESC
       LIMIT 5
     `);
 

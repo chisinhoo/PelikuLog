@@ -204,7 +204,7 @@ export default function AdminDashboard() {
                   <p className="min-w-0 flex-1 truncate font-semibold">{title.title}</p>
                   <span className="text-sm">
                     <span className="text-gold">★</span> {Number(title.avg_rating).toFixed(1)}
-                    <span className="text-muted"> · {title.review_count} reviews</span>
+                    <span className="text-muted"> · {title.rating_count} ratings</span>
                   </span>
                 </li>
               ))}

@@ -137,3 +137,15 @@ CREATE TABLE title_likes (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
 );
+
+-- 12. Favorites: the top 5 films and top 5 series a member picked (position 1 to 5)
+CREATE TABLE favorites (
+    user_id INT NOT NULL,
+    kind ENUM('film', 'series') NOT NULL,
+    position TINYINT NOT NULL,
+    title_id INT NOT NULL,
+    PRIMARY KEY (user_id, kind, position),
+    UNIQUE (user_id, title_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
+);

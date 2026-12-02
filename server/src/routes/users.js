@@ -71,6 +71,46 @@ router.put("/me", requireAuth, async (req, res) => {
   }
 });
 
+// PUT: Put a title in one of my favorite spots, or empty it (title_id: null)
+// Body: { kind: "film" or "series", position: 1 to 5, title_id }
+router.put("/me/favorites", requireAuth, blockAdmin, async (req, res) => {
+  try {
+    const kind = req.body.kind;
+    const position = Number(req.body.position);
+    const titleId = req.body.title_id ? Number(req.body.title_id) : null;
+
+    if (!["film", "series"].includes(kind) || !(position >= 1 && position <= 5)) {
+      return res.status(400).json({ message: "Pick a favorite spot from 1 to 5." });
+    }
+
+    if (titleId) {
+      const [titles] = await db.query("SELECT type FROM titles WHERE id = ?", [titleId]);
+
+      if (titles.length === 0 || titles[0].type !== kind) {
+        return res.status(400).json({ message: `Pick a ${kind === "film" ? "film" : "series"} for this spot.` });
+      }
+    }
+
+    // Empty the spot, and take the title out of any other spot it was in
+    await db.query(
+      "DELETE FROM favorites WHERE user_id = ? AND ((kind = ? AND position = ?) OR title_id = ?)",
+      [req.user.id, kind, position, titleId || 0]
+    );
+
+    if (titleId) {
+      await db.query(
+        "INSERT INTO favorites (user_id, kind, position, title_id) VALUES (?, ?, ?, ?)",
+        [req.user.id, kind, position, titleId]
+      );
+    }
+
+    res.json({ message: "Favorites saved." });
+  } catch (error) {
+    console.error("Error saving favorites:", error);
+    res.status(500).json({ message: "Failed to save favorites" });
+  }
+});
+
 // GET: A profile with counts and favorites
 router.get("/:username", optionalAuth, async (req, res) => {
   try {
@@ -93,16 +133,19 @@ router.get("/:username", optionalAuth, async (req, res) => {
       [user.id, user.id, user.id, viewerId, user.id]
     );
 
-    // Favorites = the 4 titles this person rated highest
-    const [favorites] = await db.query(
-      `SELECT t.id, t.title, t.year, t.poster_url
-       FROM diary_entries d
-       JOIN titles t ON t.id = d.title_id
-       WHERE d.user_id = ? AND d.rating IS NOT NULL
-       ORDER BY d.rating DESC, d.updated_at DESC
-       LIMIT 4`,
+    // Favorites: 5 spots for films and 5 for series (null = empty spot)
+    const [favoriteRows] = await db.query(
+      `SELECT f.kind, f.position, t.id, t.title, t.year, t.poster_url
+       FROM favorites f
+       JOIN titles t ON t.id = f.title_id
+       WHERE f.user_id = ?`,
       [user.id]
     );
+
+    const favorites = { film: [null, null, null, null, null], series: [null, null, null, null, null] };
+    favoriteRows.forEach((row) => {
+      favorites[row.kind][row.position - 1] = row;
+    });
 
     res.json({
       ...user,

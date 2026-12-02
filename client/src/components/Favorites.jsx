@@ -1,0 +1,76 @@
+import { useState } from "react";
+import api, { errorMessage } from "../services/api";
+import PosterCard from "./PosterCard";
+import Icon from "./Icon";
+import FavoritePicker from "./FavoritePicker";
+import Toast from "./Toast";
+
+// Top 5 favorite films on a profile.
+// The owner fills empty spots with the + box and removes a favorite with the x.
+export default function Favorites({ favorites, isMe, onChange }) {
+  const kind = "film";
+  const [picking, setPicking] = useState(null); // the spot (1 to 5) being filled
+  const [toast, setToast] = useState(null);
+  const slots = favorites[kind];
+
+  // Other people only see favorites when there is at least one
+  if (!isMe && slots.every((title) => !title)) return null;
+
+  async function save(position, titleId) {
+    try {
+      await api.put("/users/me/favorites", { kind, position, title_id: titleId });
+      await onChange();
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to save your favorites."), error: true });
+    }
+  }
+
+  async function handlePick(title) {
+    const position = picking;
+    setPicking(null);
+    await save(position, title.id);
+  }
+
+  return (
+    <section className="mt-10">
+      <div className="mb-4 flex items-center gap-4">
+        <h2 className="section-title">Favorites</h2>
+      </div>
+
+      <div className="grid grid-cols-6 gap-6">
+        {slots.map((title, index) =>
+          title ? (
+            <div key={title.id} className="group relative">
+              <PosterCard title={title} />
+              {isMe && (
+                <button
+                  type="button"
+                  onClick={() => save(index + 1, null)}
+                  aria-label={`Remove ${title.title} from favorites`}
+                  className="absolute right-2 top-2 hidden rounded-full bg-black/80 p-1.5 text-snow hover:text-danger group-hover:block"
+                >
+                  <Icon name="x" size={14} />
+                </button>
+              )}
+            </div>
+          ) : isMe ? (
+            <button
+              key={`empty-${index}`}
+              type="button"
+              onClick={() => setPicking(index + 1)}
+              aria-label="Add a favorite"
+              className="flex aspect-[2/3] w-full items-center justify-center rounded border-2 border-dashed border-line text-5xl font-light text-muted transition-colors hover:border-lavender hover:text-snow"
+            >
+              +
+            </button>
+          ) : (
+            <div key={`empty-${index}`} className="aspect-[2/3] rounded border border-line bg-surface" />
+          )
+        )}
+      </div>
+
+      {picking && <FavoritePicker kind={kind} onPick={handlePick} onClose={() => setPicking(null)} />}
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
+    </section>
+  );
+}

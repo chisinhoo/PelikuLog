@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
-import PosterCard from "../components/PosterCard";
+import Favorites from "../components/Favorites";
 import DiaryTable from "../components/DiaryTable";
 import ReviewItem from "../components/ReviewItem";
 import ListRow from "../components/ListRow";
@@ -112,17 +112,8 @@ export default function ProfilePage() {
         )}
       </div>
 
-      {/* FAVORITES */}
-      {profile.favorites.length > 0 && (
-        <section className="mt-10">
-          <h2 className="section-title mb-4">Favorites</h2>
-          <div className="grid grid-cols-6 gap-6">
-            {profile.favorites.map((title) => (
-              <PosterCard key={title.id} title={title} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* FAVORITES: the top 5 the person picked */}
+      <Favorites favorites={profile.favorites} isMe={profile.is_me} onChange={loadProfile} />
 
       {/* TABS */}
       <div className="mt-10 flex gap-6 border-b border-line text-sm">

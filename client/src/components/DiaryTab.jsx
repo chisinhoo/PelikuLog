@@ -6,6 +6,10 @@ import LogModal from "./LogModal";
 import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
 import ProfileFilters from "./ProfileFilters";
+import LoadMore from "./LoadMore";
+
+// How many diary entries show before "Load more"
+const PAGE_SIZE = 25;
 
 const SORTS = [
   { value: "recent", label: "Recently logged" },
@@ -33,7 +37,13 @@ export default function DiaryTab({ username, isMe }) {
   const [sort, setSort] = useState("recent");
   const [genre, setGenre] = useState("");
   const [rating, setRating] = useState(0); // 0 means every rating
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [editing, setEditing] = useState(null);
+
+  // A new sort or filter starts again from the first 25
+  useEffect(() => {
+    setLimit(PAGE_SIZE);
+  }, [sort, genre, rating]);
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -109,13 +119,16 @@ export default function DiaryTab({ username, isMe }) {
       ) : shown.length === 0 ? (
         <p className="text-sm text-muted">Nothing matches these filters.</p>
       ) : (
-        <DiaryTable
-          entries={shown}
-          editable={isMe}
-          onStatusChange={handleStatusChange}
-          onEdit={setEditing}
-          onDelete={setDeleting}
-        />
+        <>
+          <DiaryTable
+            entries={shown.slice(0, limit)}
+            editable={isMe}
+            onStatusChange={handleStatusChange}
+            onEdit={setEditing}
+            onDelete={setDeleting}
+          />
+          {shown.length > limit && <LoadMore onClick={() => setLimit(limit + PAGE_SIZE)} />}
+        </>
       )}
 
       {editing && (

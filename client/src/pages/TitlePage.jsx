@@ -133,6 +133,7 @@ export default function TitlePage() {
   const cast = details ? details.cast : [];
   const shownCast = showAllCast ? cast : cast.slice(0, 12);
   const onWatchlist = entry && entry.status === "plan";
+  const logged = entry && !onWatchlist;
 
   // Out yet? TMDB's release date if we have it, otherwise the year
   const releaseDate = details && details.release_date;
@@ -321,44 +322,51 @@ export default function TitlePage() {
                 <p><strong>{likes.like_count}</strong> <span className="text-muted">likes</span></p>
               </div>
 
-              <div className="mt-5 space-y-3 border-t border-line pt-5">
-                {entry && !onWatchlist && (
-                  <p className="flex items-center gap-2 text-sm text-muted">
+              <div className="mt-5 border-t border-line pt-5">
+                {/* LOG, WATCHLIST AND LIKE: one row of icons that light up when they're on */}
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => requireLogin() && setShowLog(true)}
+                    className={`flex flex-col items-center gap-1.5 rounded-lg py-3 transition-colors hover:bg-raised ${
+                      logged ? "text-lavender" : "text-muted hover:text-snow"
+                    }`}
+                  >
+                    <Icon name="eye" size={28} />
+                    {logged ? "Edit log" : "Log"}
+                  </button>
+
+                  {/* A logged title can't go on the watchlist */}
+                  <button
+                    type="button"
+                    onClick={onWatchlist ? removeFromWatchlist : addToWatchlist}
+                    disabled={logged}
+                    title={logged ? "Already in your diary" : undefined}
+                    className={`flex flex-col items-center gap-1.5 rounded-lg py-3 transition-colors enabled:hover:bg-raised disabled:opacity-40 ${
+                      onWatchlist ? "text-lavender" : "text-muted enabled:hover:text-snow"
+                    }`}
+                  >
+                    <Icon name="clock" size={28} />
+                    {onWatchlist ? "On watchlist" : "Watchlist"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleLike}
+                    className={`flex flex-col items-center gap-1.5 rounded-lg py-3 transition-colors hover:bg-raised ${
+                      likes.liked ? "text-garnet-hover" : "text-muted hover:text-snow"
+                    }`}
+                  >
+                    <Icon name="heart" size={28} filled={likes.liked} />
+                    {likes.liked ? "Liked" : "Like"}
+                  </button>
+                </div>
+
+                {logged && (
+                  <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted">
                     In your diary: <StatusBadge status={entry.status} />
                   </p>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => requireLogin() && setShowLog(true)}
-                  className="btn-primary w-full"
-                >
-                  {entry && !onWatchlist ? "Edit log" : title.type === "series" ? "Log series" : "Log film"}
-                </button>
-
-                {!entry && (
-                  <button type="button" onClick={addToWatchlist} className="btn-secondary w-full">
-                    Add to watchlist
-                  </button>
-                )}
-
-                {onWatchlist && (
-                  <button type="button" onClick={removeFromWatchlist} className="btn-secondary w-full">
-                    Remove from watchlist
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={toggleLike}
-                  className={`btn-secondary flex w-full items-center justify-center gap-2 ${
-                    likes.liked ? "border-garnet text-garnet-hover" : ""
-                  }`}
-                >
-                  <Icon name="heart" filled={likes.liked} />
-                  {likes.liked ? "Liked" : "Like"}
-                  <span className="text-muted">{likes.like_count}</span>
-                </button>
               </div>
             </div>
           </aside>

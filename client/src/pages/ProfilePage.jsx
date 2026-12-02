@@ -146,7 +146,7 @@ export default function ProfilePage() {
       <Favorites favorites={profile.favorites} isMe={profile.is_me} onChange={loadProfile} />
 
       {/* TABS */}
-      <div className="mt-10 flex gap-6 border-b border-line text-sm">
+      <div className="mt-12 flex justify-center gap-10 border-b border-line text-sm">
         {TABS.map((item) => (
           <Link
             key={item.key}

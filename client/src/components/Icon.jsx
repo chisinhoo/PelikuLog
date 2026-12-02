@@ -20,7 +20,7 @@ const PATHS = {
   eyeOff: "M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"
 };
 
-export default function Icon({ name, size = 16, filled = false, className = "" }) {
+export default function Icon({ name, size = 16, filled = false, strokeWidth = 2, className = "" }) {
   return (
     <svg
       width={size}
@@ -28,7 +28,7 @@ export default function Icon({ name, size = 16, filled = false, className = "" }
       viewBox="0 0 24 24"
       fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}

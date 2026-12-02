@@ -85,7 +85,7 @@ export default function Navbar() {
               onClick={() => setQuickLog(true)}
               className="btn-primary flex items-center gap-1.5 py-1.5"
             >
-              <Icon name="plus" size={14} /> Log
+              <Icon name="plus" size={16} strokeWidth={3} /> Log
             </button>
           )}
 

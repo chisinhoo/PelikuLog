@@ -30,9 +30,11 @@ export default function ScrollManager() {
   }, [location.key]);
 
   useEffect(() => {
-    // Clicking a link: start at the top
+    // Clicking a link: start at the top (links with keepScroll, like the profile tabs, stay put)
     if (navigationType !== "POP") {
-      window.scrollTo(0, 0);
+      if (!(location.state && location.state.keepScroll)) {
+        window.scrollTo(0, 0);
+      }
       return;
     }
 

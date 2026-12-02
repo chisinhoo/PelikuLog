@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
@@ -9,7 +9,14 @@ import ReviewItem from "../components/ReviewItem";
 import ListRow from "../components/ListRow";
 import EditProfileModal from "../components/EditProfileModal";
 
-const TABS = ["Diary", "Reviews", "Lists", "Watchlist"];
+// The profile tabs, in order. Each tab has its own address (for example /profile/reviews),
+// so the browser's Back button returns to the tab you were on.
+const TABS = [
+  { key: "diary", label: "Diary" },
+  { key: "reviews", label: "Reviews" },
+  { key: "watchlist", label: "Watchlist" },
+  { key: "lists", label: "Lists" }
+];
 
 // /profile shows my own profile, /u/:username shows anyone's
 export default function ProfilePage() {
@@ -18,8 +25,11 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const username = params.username || user?.username;
 
+  // The start of every tab's address: /profile for me, /u/name for anyone
+  const base = params.username ? `/u/${params.username}` : "/profile";
+  const tab = TABS.some((item) => item.key === params.tab) ? params.tab : TABS[0].key;
+
   const [profile, setProfile] = useState(null);
-  const [tab, setTab] = useState("Diary");
   const [diary, setDiary] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [lists, setLists] = useState([]);
@@ -38,7 +48,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!username) return;
 
-    setTab("Diary");
     loadProfile();
     api.get(`/users/${username}/diary`).then((r) => setDiary(r.data)).catch(console.error);
     api.get(`/users/${username}/reviews`).then((r) => setReviews(r.data)).catch(console.error);
@@ -117,33 +126,33 @@ export default function ProfilePage() {
 
       {/* TABS */}
       <div className="mt-10 flex gap-6 border-b border-line text-sm">
-        {TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            onClick={() => setTab(name)}
+        {TABS.map((item) => (
+          <Link
+            key={item.key}
+            to={`${base}/${item.key}`}
+            state={{ keepScroll: true }}
             className={`-mb-px border-b-2 pb-2 ${
-              tab === name ? "border-garnet text-snow" : "border-transparent text-muted hover:text-snow"
+              tab === item.key ? "border-garnet text-snow" : "border-transparent text-muted hover:text-snow"
             }`}
           >
-            {name}
-          </button>
+            {item.label}
+          </Link>
         ))}
       </div>
 
       <div className="mt-6">
-        {tab === "Diary" &&
+        {tab === "diary" &&
           (watched.length ? <DiaryTable entries={watched} /> : <p className="text-sm text-muted">Nothing logged yet.</p>)}
 
-        {tab === "Watchlist" &&
+        {tab === "watchlist" &&
           (watchlist.length ? <DiaryTable entries={watchlist} /> : <p className="text-sm text-muted">The watchlist is empty.</p>)}
 
-        {tab === "Reviews" &&
+        {tab === "reviews" &&
           (reviews.length
             ? reviews.map((review) => <ReviewItem key={review.id} review={review} showTitle />)
             : <p className="text-sm text-muted">No reviews yet.</p>)}
 
-        {tab === "Lists" &&
+        {tab === "lists" &&
           (lists.length
             ? lists.map((list) => <ListRow key={list.id} list={list} />)
             : <p className="text-sm text-muted">No lists yet.</p>)}

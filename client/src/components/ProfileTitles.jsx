@@ -17,6 +17,7 @@ export default function ProfileTitles({ username, type }) {
   const [titles, setTitles] = useState(null);
   const [sort, setSort] = useState("recent");
   const [genre, setGenre] = useState("");
+  const [rating, setRating] = useState(0); // 0 means every rating
 
   useEffect(() => {
     api.get(`/users/${username}/titles`, { params: { type, sort, genre } })
@@ -25,17 +26,26 @@ export default function ProfileTitles({ username, type }) {
   }, [username, type, sort, genre]);
 
   const word = type === "film" ? "films" : "series";
+  const shown = titles ? titles.filter((title) => !rating || Number(title.rating) === rating) : null;
 
   return (
     <div>
-      <ProfileFilters sorts={SORTS} sort={sort} onSort={setSort} genre={genre} onGenre={setGenre} />
+      <ProfileFilters
+        sorts={SORTS}
+        sort={sort}
+        onSort={setSort}
+        genre={genre}
+        onGenre={setGenre}
+        rating={rating}
+        onRating={setRating}
+      />
 
-      {!titles ? (
+      {!shown ? (
         <p className="text-sm text-muted">Loading...</p>
       ) : (
         <TitleGrid
-          items={titles}
-          empty={genre ? `No ${genre} ${word} here.` : `No ${word} watched yet.`}
+          items={shown}
+          empty={genre || rating ? `No ${word} match these filters.` : `No ${word} watched yet.`}
         />
       )}
     </div>

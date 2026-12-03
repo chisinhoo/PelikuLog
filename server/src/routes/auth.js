@@ -147,6 +147,11 @@ router.post("/google", async (req, res) => {
     const [users] = await db.query("SELECT * FROM users WHERE email = ?", [email]);
     let user = users[0];
 
+    // From the Log in page, an unknown Gmail is told to sign up first
+    if (!user && req.body.mode === "login") {
+      return res.status(404).json({ message: "No account with this Gmail yet. Sign up first." });
+    }
+
     // No account with this email yet: make one. Its password is random, since this person
     // logs in with Google (they can set a password later with Forgot password).
     if (!user) {

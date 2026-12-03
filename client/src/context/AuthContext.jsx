@@ -41,8 +41,8 @@ export function AuthProvider({ children }) {
   }
 
   // Sends Google's credential to our server, which logs in (or creates) the account
-  async function loginWithGoogle(credential, remember = false) {
-    const response = await api.post("/auth/google", { credential, remember });
+  async function loginWithGoogle(credential, remember = false, mode = "signup") {
+    const response = await api.post("/auth/google", { credential, remember, mode });
     saveSession(response.data, remember);
     return response.data.user;
   }

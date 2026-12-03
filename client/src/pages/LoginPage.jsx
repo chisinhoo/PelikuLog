@@ -43,7 +43,7 @@ export default function LoginPage() {
   async function handleGoogle(credential) {
     try {
       setError("");
-      const loggedIn = await loginWithGoogle(credential, remember);
+      const loggedIn = await loginWithGoogle(credential, remember, "login");
       navigate(loggedIn.role === "admin" ? "/admin" : location.state?.from || "/");
     } catch (err) {
       setError(errorMessage(err, "Unable to sign in with Google."));

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Logo from "./Logo";
 
 // Phones: the logo and copyright on one row, then the TMDB credit in small text.
@@ -42,6 +43,11 @@ export default function Footer() {
               <p className="text-[10px] leading-4 text-muted/70 md:text-[11px] md:leading-5 md:whitespace-nowrap">
                 This product uses the TMDB API but is not endorsed or certified by TMDB.
               </p>
+            </div>
+
+            <div className="mt-2 flex gap-4 text-[11px] md:mt-3 md:justify-end md:text-xs">
+              <Link to="/privacy" className="hover:text-snow hover:underline">Privacy Policy</Link>
+              <Link to="/terms" className="hover:text-snow hover:underline">Terms of Service</Link>
             </div>
           </div>
         </div>

@@ -135,7 +135,7 @@ export default function ListDetailPage() {
 
           <div className="mt-8 flex items-center justify-between gap-6">
             <div className="flex items-center gap-3 text-sm">
-              <Avatar name={owner} src={byPelikuLog ? null : list.avatar_url} size="h-9 w-9 text-sm" />
+              <Avatar name={owner} src={list.avatar_url} size="h-9 w-9 text-sm" />
               <p>
                 <span className="text-muted">List by </span>
                 {byPelikuLog ? (

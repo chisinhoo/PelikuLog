@@ -37,7 +37,7 @@ export default function ListCard({ list }) {
 
         {list.owner_role === "admin" ? (
           <p className="mt-3 flex items-center gap-2 text-sm">
-            <Avatar name="PelikuLog" size="h-6 w-6 text-xs" />
+            <Avatar name="PelikuLog" src={list.avatar_url} size="h-6 w-6 text-xs" />
             PelikuLog
           </p>
         ) : (

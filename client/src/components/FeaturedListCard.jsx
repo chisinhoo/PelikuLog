@@ -31,7 +31,7 @@ export default function FeaturedListCard({ list }) {
       </Link>
 
       <p className="mt-2 flex items-center gap-2 text-sm text-muted">
-        <Avatar name="PelikuLog" size="h-5 w-5 text-[10px]" />
+        <Avatar name="PelikuLog" src={list.avatar_url} size="h-5 w-5 text-[10px]" />
         Created by <span className="text-snow">PelikuLog</span>
         <span>·</span>
         {list.item_count} {Number(list.item_count) === 1 ? "title" : "titles"}

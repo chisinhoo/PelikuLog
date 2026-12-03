@@ -162,7 +162,7 @@ export default function BrowsePage() {
 
   return (
     <div className="page">
-      <div className="flex items-baseline gap-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="heading">Browse films and series</h1>
         <span className="text-sm text-muted">{result.total} titles</span>
       </div>
@@ -243,7 +243,7 @@ export default function BrowsePage() {
         </p>
       ) : (
         <>
-          <div className="mt-8 grid grid-cols-6 gap-6">
+          <div className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-6 lg:grid-cols-6">
             {result.titles.map((title) => (
               <PosterCard key={title.id} title={title} showRating />
             ))}

@@ -19,7 +19,7 @@ export default function TitleGrid({ items, empty, pageSize }) {
 
   return (
     <>
-      <div className="grid grid-cols-8 gap-4">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-6 lg:grid-cols-8">
         {items.slice(0, limit).map((item) => (
           <div key={item.id}>
             <Link

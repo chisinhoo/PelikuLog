@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthShell from "../components/AuthShell";
 import PasswordInput from "../components/PasswordInput";
+import GoogleButton from "../components/GoogleButton";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../services/api";
 
@@ -12,6 +13,18 @@ const FIELD = "h-11 text-[14px]";
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const { loginWithGoogle } = useAuth();
+
+  // Signing up with Google logs straight in (the account is made on the server)
+  async function handleGoogle(credential) {
+    try {
+      setError("");
+      await loginWithGoogle(credential);
+      navigate("/");
+    } catch (err) {
+      setError(errorMessage(err, "Unable to sign up with Google."));
+    }
+  }
 
   const [form, setForm] = useState({
     username: "",
@@ -116,6 +129,8 @@ export default function RegisterPage() {
         <button type="submit" disabled={saving} className="btn-primary mt-1 h-11 w-full text-[14px] font-semibold">
           {saving ? "Creating account..." : "Create account"}
         </button>
+
+        <GoogleButton text="signup_with" onCredential={handleGoogle} />
 
         <p className="text-center text-[12.5px] text-muted">
           Already have an account?{" "}

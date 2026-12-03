@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthShell from "../components/AuthShell";
 import PasswordInput from "../components/PasswordInput";
+import GoogleButton from "../components/GoogleButton";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../services/api";
 
@@ -10,7 +11,7 @@ const LABEL = "mb-1.5 block text-[12.5px] font-medium";
 const FIELD = "h-11 text-[14px]";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -35,6 +36,16 @@ export default function LoginPage() {
       setError(errorMessage(err, "Unable to log in."));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleGoogle(credential) {
+    try {
+      setError("");
+      const loggedIn = await loginWithGoogle(credential);
+      navigate(loggedIn.role === "admin" ? "/admin" : location.state?.from || "/");
+    } catch (err) {
+      setError(errorMessage(err, "Unable to sign in with Google."));
     }
   }
 
@@ -71,6 +82,8 @@ export default function LoginPage() {
         <button type="submit" disabled={saving} className="btn-primary h-11 w-full text-[14px] font-semibold">
           {saving ? "Logging in..." : "Log in"}
         </button>
+
+        <GoogleButton text="signin_with" onCredential={handleGoogle} />
 
         <p className="text-center text-[12.5px] text-muted">
           New to PelikuLog?{" "}

@@ -34,6 +34,13 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }
 
+  // Sends Google's credential to our server, which logs in (or creates) the account
+  async function loginWithGoogle(credential) {
+    const response = await api.post("/auth/google", { credential });
+    saveSession(response.data);
+    return response.data.user;
+  }
+
   async function register(form) {
     const response = await api.post("/auth/register", form);
     saveSession(response.data);
@@ -45,7 +52,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, setUser, loading, login, loginWithGoogle, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

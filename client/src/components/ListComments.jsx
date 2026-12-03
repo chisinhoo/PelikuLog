@@ -5,10 +5,12 @@ import { useAuth } from "../context/AuthContext";
 import Avatar from "./Avatar";
 import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
+import LoadMore from "./LoadMore";
 import { timeAgo } from "../utils/format";
 
 const MAX_LENGTH = 500;
 const COUNTER_FROM = 400; // the counter only shows once a comment gets this long
+const PAGE_SIZE = 10; // comments shown before "Load more"
 const REPORT_REASONS = ["Spoiler", "Harassment", "Spam", "Off-topic"];
 
 // The comments under a list, in a card as wide as the page. Members write one at the top;
@@ -22,6 +24,7 @@ export default function ListComments({ listId, ownerId }) {
   const [reporting, setReporting] = useState(null); // the comment with the report form open
   const [reason, setReason] = useState(REPORT_REASONS[0]);
   const [toast, setToast] = useState(null);
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
   async function loadComments() {
     const response = await api.get(`/lists/${listId}/comments`);
@@ -111,7 +114,7 @@ export default function ListComments({ listId, ownerId }) {
       <div className="mt-6 border-t border-line">
         {comments.length === 0 && <p className="pt-5 text-sm text-muted">No comments yet. Be the first.</p>}
 
-        {comments.map((comment) => (
+        {comments.slice(0, limit).map((comment) => (
           <article key={comment.id} className="flex gap-4 border-b border-line py-5 last:border-0 last:pb-0">
             <Avatar name={comment.display_name || comment.username} src={comment.avatar_url} size="h-10 w-10 text-base" />
             <div className="min-w-0 flex-1">
@@ -151,6 +154,8 @@ export default function ListComments({ listId, ownerId }) {
           </article>
         ))}
       </div>
+
+      {comments.length > limit && <LoadMore onClick={() => setLimit(limit + PAGE_SIZE)} />}
 
       {deleting && (
         <ConfirmModal

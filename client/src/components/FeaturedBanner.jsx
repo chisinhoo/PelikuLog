@@ -23,7 +23,7 @@ export default function FeaturedBanner({ title }) {
       {/* Fades every edge into the page, so the banner has no hard border */}
       <div className="featured-edges absolute inset-0" />
 
-      <div className="relative mx-auto flex h-full max-w-[1200px] items-end gap-10 px-6 pb-12">
+      <div className="relative mx-auto flex h-full max-w-[1200px] items-end gap-10 px-6 pb-8">
         <div className="relative w-56 shrink-0">
           <img
             src={title.poster_url}

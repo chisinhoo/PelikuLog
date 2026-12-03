@@ -53,7 +53,7 @@ export default function HomePage() {
       {/* Full width, like the backdrop on a title page */}
       <FeaturedBanner title={featured} />
 
-      <div className="page">
+      <div className="page pt-0">
         {TOP_ROWS.map(renderRow)}
 
         <section className="mt-14">

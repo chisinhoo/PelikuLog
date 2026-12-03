@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import Avatar from "./Avatar";
 import Tabs from "./Tabs";
 import Toast from "./Toast";
+import LoadMore from "./LoadMore";
 
 // The Community tab of a profile: who the person follows and who follows them.
 // The picked list is in the address (?show=followers), so the profile counts can link to it.
@@ -16,6 +17,7 @@ export default function CommunityTab({ username, profile, onChange }) {
 
   const [people, setPeople] = useState(null);
   const [toast, setToast] = useState(null);
+  const [limit, setLimit] = useState(30); // people shown before "Load more"
 
   async function loadPeople() {
     const response = await api.get(`/users/${username}/follows`, { params: { show } });
@@ -24,6 +26,7 @@ export default function CommunityTab({ username, profile, onChange }) {
 
   useEffect(() => {
     setPeople(null);
+    setLimit(30);
     loadPeople().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username, show]);
@@ -63,7 +66,7 @@ export default function CommunityTab({ username, profile, onChange }) {
         </p>
       ) : (
         <ul>
-          {people.map((person) => (
+          {people.slice(0, limit).map((person) => (
             <li key={person.id} className="flex items-center gap-4 border-b border-line py-4">
               <Avatar name={person.display_name || person.username} src={person.avatar_url} size="h-12 w-12 text-lg" />
 
@@ -88,6 +91,8 @@ export default function CommunityTab({ username, profile, onChange }) {
           ))}
         </ul>
       )}
+
+      {people && people.length > limit && <LoadMore onClick={() => setLimit(limit + 30)} />}
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>

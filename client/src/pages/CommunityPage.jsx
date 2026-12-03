@@ -85,7 +85,7 @@ export default function CommunityPage() {
           {featured.length > 0 && (
             <section className="mt-10">
               <h2 className="section-title">Featured members</h2>
-              <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
                 {featured.map((member) => (
                   <MemberCard key={member.id} member={member} onFollow={onFollow} />
                 ))}

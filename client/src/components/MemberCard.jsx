@@ -55,7 +55,7 @@ export default function MemberCard({ member, onFollow }) {
         ))}
       </div>
 
-      <div className="mt-3 grid w-full grid-cols-5 gap-1.5">
+      <div className="mt-4 grid w-full grid-cols-5 gap-2 sm:gap-3">
         {slots.map((title, index) =>
           title ? (
             <Link

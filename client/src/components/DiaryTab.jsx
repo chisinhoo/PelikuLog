@@ -7,6 +7,7 @@ import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
 import ProfileFilters from "./ProfileFilters";
 import LoadMore from "./LoadMore";
+import { useLikes } from "../context/LikesContext";
 
 // How many diary entries show before "Load more"
 const PAGE_SIZE = 25;
@@ -33,6 +34,7 @@ function compare(sort, a, b) {
 // The Diary tab of a profile: the clapperboard table of what the person watched
 // (the watchlist has its own tab). On your own profile you can edit and remove entries.
 export default function DiaryTab({ username, isMe }) {
+  const { setLiked } = useLikes();
   const [entries, setEntries] = useState(null);
   const [sort, setSort] = useState("recent");
   const [genre, setGenre] = useState("");
@@ -79,6 +81,7 @@ export default function DiaryTab({ username, isMe }) {
   async function confirmDelete() {
     try {
       await api.delete(`/diary/${deleting.id}`);
+      setLiked(deleting.title_id, false);
       setToast({ text: `${deleting.title} was removed from your diary.` });
       setDeleting(null);
       await loadDiary();
@@ -148,7 +151,7 @@ export default function DiaryTab({ username, isMe }) {
       {deleting && (
         <ConfirmModal
           title={`Remove ${deleting.title}?`}
-          message="It will be removed from your diary, with your rating and watch date."
+          message="It will be removed from your diary, together with your rating, watch date, review and like."
           confirmText="Remove"
           onConfirm={confirmDelete}
           onClose={() => setDeleting(null)}

@@ -119,6 +119,7 @@ export default function TitlePage() {
     setShowLog(false);
     setToast({ text: message });
     await Promise.all([loadEntry(), loadTitle()]);
+    api.get(`/likes/title/${id}`).then((response) => setLikes(response.data)).catch(console.error);
     setReviewsKey((key) => key + 1);
   }
 

@@ -145,13 +145,23 @@ router.put("/:id", async (req, res) => {
 // DELETE: Remove one of my entries
 router.delete("/:id", async (req, res) => {
   try {
-    const [result] = await db.query(
-      "DELETE FROM diary_entries WHERE id = ? AND user_id = ?",
+    const [entries] = await db.query(
+      "SELECT title_id, status FROM diary_entries WHERE id = ? AND user_id = ?",
       [Number(req.params.id), req.user.id]
     );
 
-    if (result.affectedRows === 0) {
+    if (entries.length === 0) {
       return res.status(404).json({ message: "Entry not found." });
+    }
+
+    const entry = entries[0];
+    await db.query("DELETE FROM diary_entries WHERE id = ?", [Number(req.params.id)]);
+
+    // A watched title leaves with your review (its likes and comments go with it) and your like.
+    // Taking a title off the watchlist doesn't remove anything else.
+    if (entry.status !== "plan") {
+      await db.query("DELETE FROM reviews WHERE user_id = ? AND title_id = ?", [req.user.id, entry.title_id]);
+      await db.query("DELETE FROM title_likes WHERE user_id = ? AND title_id = ?", [req.user.id, entry.title_id]);
     }
 
     res.json({ message: "Removed from your diary." });

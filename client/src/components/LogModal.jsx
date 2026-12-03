@@ -3,11 +3,13 @@ import api, { errorMessage } from "../services/api";
 import Modal from "./Modal";
 import StarRating from "./StarRating";
 import ConfirmModal from "./ConfirmModal";
+import { useLikes } from "../context/LikesContext";
 import { STATUSES, today } from "../utils/format";
 
 // Add a title to the diary, or edit an existing diary entry.
 // onSaved(message) is called with a short message for a notification.
 export default function LogModal({ titleId, titleName, entry, onClose, onSaved }) {
+  const { setLiked } = useLikes();
   const [form, setForm] = useState({
     status: entry ? entry.status : "completed",
     rating: entry && entry.rating ? Number(entry.rating) : 0,
@@ -52,6 +54,7 @@ export default function LogModal({ titleId, titleName, entry, onClose, onSaved }
   async function handleRemove() {
     try {
       await api.delete(`/diary/${entry.id}`);
+      setLiked(titleId, false);
       onSaved(`${titleName} was removed from your diary.`);
     } catch (err) {
       setError(errorMessage(err, "Unable to remove."));
@@ -124,7 +127,7 @@ export default function LogModal({ titleId, titleName, entry, onClose, onSaved }
       {confirmRemove && (
         <ConfirmModal
           title="Remove from your diary?"
-          message={`${titleName} and your rating and watch date for it will be removed from your diary.`}
+          message={`${titleName} will be removed from your diary, together with your rating, watch date, review and like.`}
           confirmText="Remove"
           onConfirm={handleRemove}
           onClose={() => setConfirmRemove(false)}

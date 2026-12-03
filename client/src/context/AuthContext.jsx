@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import api from "../services/api";
+import api, { getToken } from "../services/api";
 
 const AuthContext = createContext(null);
 
@@ -10,7 +10,7 @@ export function AuthProvider({ children }) {
 
   // When the site opens, use the saved token to load the user
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
 
     if (!token) {
       setLoading(false);
@@ -19,25 +19,31 @@ export function AuthProvider({ children }) {
 
     api.get("/auth/me")
       .then((response) => setUser(response.data))
-      .catch(() => localStorage.removeItem("token"))
+      .catch(() => {
+        localStorage.removeItem("token");
+        sessionStorage.removeItem("token");
+      })
       .finally(() => setLoading(false));
   }, []);
 
-  function saveSession(data) {
-    localStorage.setItem("token", data.token);
+  // remember: keep the token after the browser closes (localStorage) or not (sessionStorage)
+  function saveSession(data, remember = true) {
+    localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
+    (remember ? localStorage : sessionStorage).setItem("token", data.token);
     setUser(data.user);
   }
 
-  async function login(email, password) {
-    const response = await api.post("/auth/login", { email, password });
-    saveSession(response.data);
+  async function login(email, password, remember = false) {
+    const response = await api.post("/auth/login", { email, password, remember });
+    saveSession(response.data, remember);
     return response.data.user;
   }
 
   // Sends Google's credential to our server, which logs in (or creates) the account
-  async function loginWithGoogle(credential) {
-    const response = await api.post("/auth/google", { credential });
-    saveSession(response.data);
+  async function loginWithGoogle(credential, remember = false) {
+    const response = await api.post("/auth/google", { credential, remember });
+    saveSession(response.data, remember);
     return response.data.user;
   }
 
@@ -48,6 +54,7 @@ export function AuthProvider({ children }) {
 
   function logout() {
     localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
     setUser(null);
   }
 

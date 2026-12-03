@@ -7,11 +7,12 @@ const db = require("../config/db");
 const { requireAuth } = require("../middleware/auth");
 const { sendResetEmail } = require("../utils/mail");
 
-function createToken(user) {
+// remember: true keeps you logged in for 30 days, otherwise 1 day
+function createToken(user, remember = false) {
   return jwt.sign(
     { id: user.id, role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: "7d" }
+    { expiresIn: remember ? "30d" : "1d" }
   );
 }
 
@@ -84,7 +85,7 @@ router.post("/register", async (req, res) => {
       role: "user"
     };
 
-    res.status(201).json({ token: createToken(user), user });
+    res.status(201).json({ token: createToken(user, true), user });
   } catch (error) {
     console.error("Error registering:", error);
     res.status(500).json({ message: "Failed to create account" });
@@ -116,7 +117,7 @@ router.post("/login", async (req, res) => {
       return res.status(403).json({ message: "Your account is suspended." });
     }
 
-    res.json({ token: createToken(user), user: publicUser(user) });
+    res.json({ token: createToken(user, req.body.remember === true), user: publicUser(user) });
   } catch (error) {
     console.error("Error logging in:", error);
     res.status(500).json({ message: "Failed to log in" });
@@ -166,7 +167,7 @@ router.post("/google", async (req, res) => {
       return res.status(403).json({ message: "Your account is suspended." });
     }
 
-    res.json({ token: createToken(user), user: publicUser(user) });
+    res.json({ token: createToken(user, req.body.remember === true), user: publicUser(user) });
   } catch (error) {
     console.error("Error signing in with Google:", error);
     res.status(500).json({ message: "Failed to sign in with Google" });

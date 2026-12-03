@@ -16,6 +16,7 @@ export default function LoginPage() {
   const location = useLocation();
 
   const [form, setForm] = useState({ email: "", password: "" });
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -30,7 +31,7 @@ export default function LoginPage() {
     try {
       setSaving(true);
       setError("");
-      const loggedIn = await login(form.email, form.password);
+      const loggedIn = await login(form.email, form.password, remember);
       navigate(loggedIn.role === "admin" ? "/admin" : location.state?.from || "/");
     } catch (err) {
       setError(errorMessage(err, "Unable to log in."));
@@ -42,7 +43,7 @@ export default function LoginPage() {
   async function handleGoogle(credential) {
     try {
       setError("");
-      const loggedIn = await loginWithGoogle(credential);
+      const loggedIn = await loginWithGoogle(credential, remember);
       navigate(loggedIn.role === "admin" ? "/admin" : location.state?.from || "/");
     } catch (err) {
       setError(errorMessage(err, "Unable to sign in with Google."));
@@ -75,7 +76,16 @@ export default function LoginPage() {
             required
             className={FIELD}
           />
-          <div className="mt-1.5 text-right">
+          <div className="mt-2 flex items-center justify-between">
+            <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="accent-garnet"
+              />
+              Remember me
+            </label>
             <Link to="/forgot-password" className="text-[12px] text-muted hover:text-snow hover:underline">
               Forgot password?
             </Link>

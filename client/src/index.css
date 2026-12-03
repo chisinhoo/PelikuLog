@@ -277,15 +277,22 @@ select option {
   pointer-events: none;
 }
 
-/* Darkens the left side of the Featured of the Day banner so the text is readable */
+/* Fades both sides of the Featured of the Day banner evenly, like a title page's backdrop,
+   and darkens the bottom (where the text sits) so it stays readable */
 .featured-shade {
   background: linear-gradient(
     to right,
     var(--color-night) 0%,
-    color-mix(in srgb, var(--color-night) 85%, transparent) 35%,
-    transparent 75%
+    transparent 22%,
+    transparent 78%,
+    var(--color-night) 100%
   ),
-  linear-gradient(to top, color-mix(in srgb, var(--color-night) 80%, transparent), transparent 50%);
+  linear-gradient(
+    to top,
+    var(--color-night) 0%,
+    color-mix(in srgb, var(--color-night) 70%, transparent) 35%,
+    transparent 70%
+  );
 }
 
 /* The wide picture at the top of a title page, faded on the left, right and bottom */

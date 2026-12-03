@@ -48,7 +48,7 @@ export default function ListsPage() {
 
   return (
     <div className="page">
-      <div className="flex items-end justify-between border-b border-line pb-4">
+      <div className="flex items-end justify-between gap-4 border-b border-line pb-4">
         <div>
           <h1 className="heading">Lists</h1>
           <p className="mt-1 text-sm text-muted">Collections made by PelikuLog and its members.</p>
@@ -60,7 +60,7 @@ export default function ListsPage() {
       {featured.length > 0 && (
         <section className="mt-10">
           <h2 className="section-title">Featured lists</h2>
-          <div className="mt-6 grid grid-cols-3 gap-10">
+          <div className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
             {featured.map((list) => <FeaturedListCard key={list.id} list={list} />)}
           </div>
         </section>
@@ -76,7 +76,7 @@ export default function ListsPage() {
           <p className="mt-6 text-sm text-muted">No lists yet. Make the first one.</p>
         ) : (
           <>
-            <div className="mt-6 grid grid-cols-2 gap-6">
+            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
               {lists.map((list) => <ListCard key={list.id} list={list} />)}
             </div>
             {hasMore && <LoadMore onClick={loadMore} loading={loadingMore} />}

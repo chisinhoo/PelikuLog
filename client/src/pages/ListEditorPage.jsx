@@ -125,7 +125,7 @@ export default function ListEditorPage() {
       )}
 
       <form onSubmit={handleSave}>
-        <div className="mt-8 grid grid-cols-2 gap-10">
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-10">
           {/* LEFT: name, description and visibility */}
           <div className="space-y-5">
             <div>
@@ -230,7 +230,7 @@ export default function ListEditorPage() {
             </p>
           </div>
 
-          <div className="mt-4 grid grid-cols-6 gap-4">
+          <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-6">
             {Array.from({ length: slotCount }, (_, index) => {
               const title = added[index];
 

@@ -46,7 +46,7 @@ export default function ListsTab({ username, isMe }) {
       {lists[view].length === 0 ? (
         <p className="text-sm text-muted">{empty[view]}</p>
       ) : (
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {lists[view].map((list) => <ListCard key={list.id} list={list} />)}
         </div>
       )}

@@ -121,11 +121,11 @@ export default function ListDetailPage() {
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/85 to-surface/40" />
 
-        <div className="relative p-10">
+        <div className="relative p-5 sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
             List{!list.is_public && " · Private"}
           </p>
-          <h1 className="mt-3 max-w-3xl font-display text-5xl font-semibold leading-tight">{list.name}</h1>
+          <h1 className="mt-3 max-w-3xl font-display text-3xl font-semibold leading-tight sm:text-5xl">{list.name}</h1>
 
           {list.description && (
             <p className="mt-5 max-w-2xl whitespace-pre-line border-l-2 border-garnet pl-4 text-lg leading-8 text-snow/90">
@@ -133,7 +133,7 @@ export default function ListDetailPage() {
             </p>
           )}
 
-          <div className="mt-8 flex items-center justify-between gap-6">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 sm:gap-6">
             <div className="flex items-center gap-3 text-sm">
               <Avatar name={owner} src={list.avatar_url} size="h-9 w-9 text-sm" />
               <p>
@@ -211,14 +211,14 @@ export default function ListDetailPage() {
         <p className="mt-8 text-sm text-muted">This list is empty.</p>
       ) : (
         <>
-          <div className="mt-8 flex items-center justify-between gap-4">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-muted">
               {shown.length === list.items.length
                 ? `${list.items.length} titles`
                 : `${shown.length} of ${list.items.length} titles`}
             </p>
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <select value={decade} onChange={(e) => setDecade(e.target.value)} aria-label="Year" className="input w-36 py-1.5">
                 <option value="">All years</option>
                 {decades.map((value) => (
@@ -243,7 +243,7 @@ export default function ListDetailPage() {
 
           {shown.length === 0 && <p className="mt-6 text-sm text-muted">No titles match these filters.</p>}
 
-          <div className="mt-6 grid grid-cols-6 gap-4">
+          <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-6">
             {shown.slice(0, limit).map((title) => (
               <Link
                 key={title.id}

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import Icon from "./Icon";
@@ -34,6 +34,21 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false); // the ☰ menu on phones
   const closeTimer = useRef(null);
+  const menuRef = useRef(null);
+
+  // While the menu is open, a tap or click anywhere outside it closes it
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    function closeOutside(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [menuOpen]);
   const [quickLog, setQuickLog] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -96,7 +111,12 @@ export default function Navbar() {
           )}
 
           {user ? (
-            <div className="relative" onMouseEnter={openMenu} onMouseLeave={closeSoon}>
+            <div
+              ref={menuRef}
+              className="relative"
+              onPointerEnter={(e) => e.pointerType === "mouse" && openMenu()}
+              onPointerLeave={(e) => e.pointerType === "mouse" && closeSoon()}
+            >
               <button
                 type="button"
                 onClick={() => setMenuOpen(!menuOpen)}

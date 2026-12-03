@@ -22,6 +22,21 @@ const RATING_SQL = `(
 // when nobody has rated it on PelikuLog yet
 const SCORE_SQL = `COALESCE(${RATING_SQL}, t.tmdb_rating / 2)`;
 
+// How many PelikuLog ratings a title has, and their total
+const RATING_COUNT_SQL = `((SELECT COUNT(*) FROM reviews r WHERE r.title_id = t.id)
+  + (SELECT COUNT(*) ${LOG_ONLY_SQL}))`;
+const RATING_SUM_SQL = `((SELECT COALESCE(SUM(r.rating), 0) FROM reviews r WHERE r.title_id = t.id)
+  + (SELECT COALESCE(SUM(d.rating), 0) ${LOG_ONLY_SQL}))`;
+
+// The order for Highest and Lowest rated: a weighted rating.
+// Every title starts with 3 "pretend" ratings at its TMDB score (3.5 without one),
+// then real PelikuLog ratings are added. 1 review barely moves it; many reviews decide it.
+// Titles with no ratings and no TMDB score go last.
+const RANK_SQL = `(CASE
+  WHEN ${RATING_COUNT_SQL} = 0 AND t.tmdb_rating IS NULL THEN NULL
+  ELSE (${RATING_SUM_SQL} + 3 * COALESCE(t.tmdb_rating / 2, 3.5)) / (${RATING_COUNT_SQL} + 3)
+END)`;
+
 // How far back "popular" looks: this week, this month or this year
 const PERIODS = { week: "7 DAY", month: "1 MONTH", year: "1 YEAR" };
 
@@ -43,8 +58,9 @@ const TITLE_FIELDS = titleFields();
 const SORTS = {
   // Titles with the same number of logs: the most popular on TMDB first
   popular: "log_count DESC, t.tmdb_popularity IS NULL, t.tmdb_popularity DESC, t.id ASC",
-  rating: `(${SCORE_SQL}) IS NULL, (${SCORE_SQL}) DESC, t.id ASC`,
-  lowest: `(${SCORE_SQL}) IS NULL, (${SCORE_SQL}) ASC, t.id ASC`,
+  // Ties: more ratings first, then the higher (or lower) TMDB score, then the more popular
+  rating: `(${RANK_SQL}) IS NULL, (${RANK_SQL}) DESC, ${RATING_COUNT_SQL} DESC, t.tmdb_rating DESC, t.tmdb_popularity DESC, t.id ASC`,
+  lowest: `(${RANK_SQL}) IS NULL, (${RANK_SQL}) ASC, ${RATING_COUNT_SQL} DESC, t.tmdb_rating ASC, t.tmdb_popularity DESC, t.id ASC`,
   newest: "t.year DESC, t.id DESC",
   oldest: "t.year ASC, t.id ASC",
   title: "t.title ASC"

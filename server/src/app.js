@@ -5,8 +5,9 @@ const cors = require("cors");
 
 const app = express();
 
+// The site that may use this API: CLIENT_URL (the Vercel address online), and localhost while you work
 app.use(cors({
-  origin: "http://localhost:5173"
+  origin: [process.env.CLIENT_URL, "http://localhost:5173"].filter(Boolean)
 }));
 
 // 1mb so a profile picture fits in the request

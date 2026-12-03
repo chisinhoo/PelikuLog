@@ -71,10 +71,13 @@ export default function TitleRow({ title, subtitle, linkTo, linkText, titles }) 
         <div
           ref={track}
           onScroll={handleScroll}
-          className="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto"
+          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto lg:gap-6"
         >
           {titles.map((item) => (
-            <div key={item.id} className="w-[calc((100%-6rem)/5)] shrink-0 snap-start">
+            <div
+              key={item.id}
+              className="w-[calc((100%-2rem)/3)] shrink-0 snap-start sm:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-6rem)/5)]"
+            >
               <PosterCard title={item} showRating />
             </div>
           ))}

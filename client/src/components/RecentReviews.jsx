@@ -17,7 +17,7 @@ export default function RecentReviews() {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-x-10">
+    <div className="grid grid-cols-1 gap-x-10 md:grid-cols-2">
       {reviews.map((review) => (
         <ReviewItem key={review.id} review={review} showTitle />
       ))}

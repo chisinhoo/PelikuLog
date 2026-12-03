@@ -7,7 +7,7 @@ export default function FeaturedBanner({ title }) {
   const { likedIds } = useLikes();
 
   if (!title) {
-    return <div className="mx-auto h-[560px] max-w-[1440px] animate-pulse bg-surface/60" />;
+    return <div className="mx-auto h-[460px] max-w-[1440px] animate-pulse bg-surface/60 md:h-[560px]" />;
   }
 
   const meta = [title.year, title.type === "series" ? "Series" : "Film", title.genres]
@@ -15,7 +15,7 @@ export default function FeaturedBanner({ title }) {
     .join(", ");
 
   return (
-    <section className="relative mx-auto h-[560px] max-w-[1440px] overflow-hidden">
+    <section className="relative mx-auto h-[460px] max-w-[1440px] overflow-hidden md:h-[560px]">
       {title.backdrop_url && (
         <img src={title.backdrop_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
       )}
@@ -23,8 +23,8 @@ export default function FeaturedBanner({ title }) {
       {/* Fades every edge into the page, so the banner has no hard border */}
       <div className="featured-edges absolute inset-0" />
 
-      <div className="relative mx-auto flex h-full max-w-[1200px] items-end gap-10 px-6 pb-8">
-        <div className="relative w-56 shrink-0">
+      <div className="relative mx-auto flex h-full max-w-[1200px] items-end gap-6 px-4 pb-8 sm:px-6 md:gap-10">
+        <div className="relative hidden w-40 shrink-0 sm:block md:w-56">
           <img
             src={title.poster_url}
             alt={title.title}
@@ -39,10 +39,10 @@ export default function FeaturedBanner({ title }) {
 
         <div className="max-w-2xl">
           <p className="text-sm font-semibold text-gold">Featured of the Day</p>
-          <h1 className="mt-2 font-display text-5xl font-semibold leading-tight">{title.title}</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold leading-tight md:text-5xl">{title.title}</h1>
           <p className="mt-2 text-muted">{meta}</p>
 
-          <div className="mt-3 flex items-center gap-4 text-sm">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {/* Reviewed on PelikuLog: the garnet badge, out of 5 */}
             {title.avg_rating && (
               <span className="rounded-full bg-garnet px-3 py-1 font-semibold text-white">

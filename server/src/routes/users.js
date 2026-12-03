@@ -35,7 +35,9 @@ router.put("/me", requireAuth, async (req, res) => {
     // The picture is a small JPEG made by the browser, or null to remove it
     const avatar = req.body.avatar_url || null;
 
-    if (avatar && (!String(avatar).startsWith("data:image/") || avatar.length > 500000)) {
+    // A small JPEG made by the browser, or the picture Google gave a Google account
+    const fromGoogle = String(avatar).startsWith("https://lh3.googleusercontent.com/");
+    if (avatar && !fromGoogle && (!String(avatar).startsWith("data:image/") || avatar.length > 500000)) {
       return res.status(400).json({ message: "That picture can't be used. Try a smaller image." });
     }
 

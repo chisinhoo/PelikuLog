@@ -79,6 +79,16 @@ router.get("/", optionalAuth, async (req, res) => {
       params.push(req.query.saved);
     }
 
+    // ?featured=1: the featured PelikuLog lists
+    if (req.query.featured) {
+      sql += " AND l.is_featured = 1 AND l.is_public = 1 AND u.role = 'admin'";
+    }
+
+    // ?members=1: lists posted by members (not PelikuLog)
+    if (req.query.members) {
+      sql += " AND u.role = 'user'";
+    }
+
     sql += " ORDER BY l.created_at DESC";
 
     const [lists] = await db.query(sql, params);

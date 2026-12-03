@@ -5,6 +5,9 @@ import { useAuth } from "../context/AuthContext";
 import ReviewItem from "./ReviewItem";
 import ReviewModal from "./ReviewModal";
 import Toast from "./Toast";
+import LoadMore from "./LoadMore";
+
+const PAGE_SIZE = 10; // reviews shown before "Load more"
 
 // The reviews section at the bottom of a title page.
 // logRating: your log's stars. refreshKey: changes after you log, so the reviews load again.
@@ -15,6 +18,7 @@ export default function TitleReviews({ titleId, onChange, logRating, refreshKey,
   const [reviews, setReviews] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [toast, setToast] = useState(null);
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
   async function loadReviews() {
     const response = await api.get(`/reviews/title/${titleId}`);
@@ -60,7 +64,10 @@ export default function TitleReviews({ titleId, onChange, logRating, refreshKey,
       {reviews.length === 0 ? (
         <p className="mt-4 text-sm text-muted">No reviews yet. Be the first to write one.</p>
       ) : (
-        reviews.map((review) => <ReviewItem key={review.id} review={review} />)
+        <>
+          {reviews.slice(0, limit).map((review) => <ReviewItem key={review.id} review={review} />)}
+          {reviews.length > limit && <LoadMore onClick={() => setLimit(limit + PAGE_SIZE)} />}
+        </>
       )}
 
       {showModal && (

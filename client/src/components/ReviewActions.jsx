@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
 import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
+import LoadMore from "./LoadMore";
 import { timeAgo } from "../utils/format";
 
 const REASONS = ["Unmarked spoiler", "Off-topic review", "Harassment", "Spam"];
@@ -21,6 +22,7 @@ export default function ReviewActions({ review }) {
 
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState([]);
+  const [commentLimit, setCommentLimit] = useState(5); // comments shown before "Load more"
   const [newComment, setNewComment] = useState("");
 
   const [showReport, setShowReport] = useState(false);
@@ -134,7 +136,7 @@ export default function ReviewActions({ review }) {
 
       {showComments && (
         <div className="mt-4 space-y-3">
-          {comments.map((comment) => (
+          {comments.slice(0, commentLimit).map((comment) => (
             <div key={comment.id} className="text-sm">
               <Link to={`/u/${comment.username}`} className="font-semibold hover:underline">
                 {comment.username}
@@ -148,6 +150,8 @@ export default function ReviewActions({ review }) {
               )}
             </div>
           ))}
+
+          {comments.length > commentLimit && <LoadMore onClick={() => setCommentLimit(commentLimit + 5)} />}
 
           <p className="text-sm text-muted">Add your thoughts to the conversation.</p>
           <form onSubmit={handleComment} className="flex gap-3">

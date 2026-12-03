@@ -55,11 +55,11 @@ button:disabled {
   }
 
   .btn-primary {
-    @apply rounded-lg bg-garnet px-4 py-2 text-sm font-medium text-snow transition-colors hover:bg-garnet-hover disabled:opacity-50;
+    @apply whitespace-nowrap rounded-lg bg-garnet px-4 py-2 text-sm font-medium text-snow transition-colors hover:bg-garnet-hover disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply rounded-lg border border-line bg-night px-4 py-2 text-sm font-medium text-snow transition-colors hover:border-lavender disabled:opacity-50;
+    @apply whitespace-nowrap rounded-lg border border-line bg-night px-4 py-2 text-sm font-medium text-snow transition-colors hover:border-lavender disabled:opacity-50;
   }
 
   .btn-text {

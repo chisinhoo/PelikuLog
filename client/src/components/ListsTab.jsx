@@ -30,7 +30,7 @@ export default function ListsTab({ username, isMe }) {
 
   return (
     <div>
-      <div className="mb-6 flex items-end justify-between gap-4">
+      <div className="mb-6 flex flex-col-reverse gap-4 sm:flex-row sm:items-end sm:justify-between">
         <Tabs
           value={view}
           onChange={setView}
@@ -40,7 +40,7 @@ export default function ListsTab({ username, isMe }) {
             { value: "saved", label: "Saved", count: lists.saved.length }
           ]}
         />
-        {isMe && <Link to="/lists/new" className="btn-primary">Create list</Link>}
+        {isMe && <Link to="/lists/new" className="btn-primary self-end sm:self-auto">Create list</Link>}
       </div>
 
       {lists[view].length === 0 ? (

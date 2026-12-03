@@ -30,3 +30,18 @@ export function resizeImage(file, size = 256) {
     reader.readAsDataURL(file);
   });
 }
+
+// Reads a picked file as a picture (for the cropper), or fails if it isn't one
+export function readImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("That file is not a picture."));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Unable to read that file."));
+    reader.readAsDataURL(file);
+  });
+}

@@ -2,7 +2,8 @@ import { useState } from "react";
 import api, { errorMessage } from "../services/api";
 import Modal from "./Modal";
 import Avatar from "./Avatar";
-import { resizeImage } from "../utils/image";
+import AvatarCropper from "./AvatarCropper";
+import { readImageFile } from "../utils/image";
 
 const TABS = [
   { value: "profile", label: "Profile" },
@@ -18,10 +19,11 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
     bio: profile.bio || "",
     avatar_url: profile.avatar_url || null
   });
+  const [cropping, setCropping] = useState(null); // the photo being cropped
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Shrinks the picked picture and shows it right away
+  // Opens the picked photo in the cropper
   async function handlePicture(event) {
     const file = event.target.files[0];
     event.target.value = "";
@@ -29,8 +31,7 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
 
     try {
       setError("");
-      const picture = await resizeImage(file);
-      setForm({ ...form, avatar_url: picture });
+      setCropping(await readImageFile(file));
     } catch (err) {
       setError(err.message);
     }
@@ -100,7 +101,18 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
           </>
         )}
 
-        {tab === "picture" && (
+        {tab === "picture" && cropping && (
+          <AvatarCropper
+            src={cropping}
+            onCancel={() => setCropping(null)}
+            onDone={(picture) => {
+              setForm({ ...form, avatar_url: picture });
+              setCropping(null);
+            }}
+          />
+        )}
+
+        {tab === "picture" && !cropping && (
           <div className="flex items-center gap-5">
             <Avatar
               name={form.display_name || profile.username}
@@ -127,12 +139,14 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
 
         {error && <p className="text-sm text-danger">{error}</p>}
 
-        <div className="flex justify-end gap-3 pt-2">
-          <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
-          <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? "Saving..." : "Save profile"}
-          </button>
-        </div>
+        {!cropping && (
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={saving} className="btn-primary">
+              {saving ? "Saving..." : "Save profile"}
+            </button>
+          </div>
+        )}
       </form>
     </Modal>
   );

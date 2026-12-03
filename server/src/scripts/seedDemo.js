@@ -1,10 +1,12 @@
 // Fills PelikuLog with demo data: 20 popular films and series from 2025-2026 (from TMDB),
-// 10 demo members who log all 20, review about 10 each in Taglish, rate them, make a list,
-// pick favorites, follow each other, and like and comment on things.
+// and 10 demo members, each with their own personality: they log all 20, review about 10
+// in their own Taglish voice, pick top 5 favorites (any year), make a list, follow each other,
+// and like and comment on things.
 //
 // Run it from the server folder:   node src/scripts/seedDemo.js
+//   Running it again replaces the old demo members with fresh ones.
 // Remove all the demo members:      node src/scripts/seedDemo.js --reset
-// (The 20 titles stay in the catalog either way.)
+// (The titles stay in the catalog either way.)
 require("dotenv").config();
 const bcrypt = require("bcrypt");
 const db = require("../config/db");
@@ -13,8 +15,7 @@ const { tmdb, saveItems } = require("../utils/tmdb");
 const DEMO_DOMAIN = "@pelikulog.test";
 
 // ---------------------------------------------------------------------------
-// THE 20 TITLES
-// key: a short name used below. year: the year TMDB lists it under.
+// THE 20 TITLES EVERYONE LOGS
 // Series show their first year on PelikuLog, so watched: when the 2025-2026 season came out
 // (nobody logs it before then).
 // ---------------------------------------------------------------------------
@@ -46,19 +47,19 @@ const SERIES = [
 
 // ---------------------------------------------------------------------------
 // THE 10 DEMO MEMBERS (password = username + 12345)
-// mood: how generous their stars are compared with TMDB (+ is kinder, - is stricter)
+// mood: how generous their stars are compared with TMDB, for the titles they log but don't review
 // ---------------------------------------------------------------------------
 const MEMBERS = [
-  { username: "alex", name: "Alex", mood: 0, bio: "Movie marathon every weekend. Popcorn > sleep." },
-  { username: "bea", name: "Bea", mood: 0.5, bio: "Iyakin sa sinehan. Pixar, musicals at kilig lang ako." },
-  { username: "carlo", name: "Carlo", mood: -0.5, bio: "Film student daw. Strikto sa stars, sorry na agad." },
-  { username: "denise", name: "Denise", mood: 0.25, bio: "Romcom girlie. Basta may kilig, may 5 stars." },
-  { username: "enzo", name: "Enzo", mood: 0, bio: "Gamer by night, movie buff by weekend." },
-  { username: "gab", name: "Gab", mood: -0.25, bio: "Series binger. Isang episode lang daw, sabi ko kagabi." },
-  { username: "jasmine", name: "Jasmine", mood: 0.5, bio: "Comfort watches only ✨" },
-  { username: "kyle", name: "Kyle", mood: -0.5, bio: "Horror at thriller. Mataas standards ko haha." },
-  { username: "mika", name: "Mika", mood: 0.25, bio: "Puyat dahil sa series. Worth it naman lagi." },
-  { username: "paolo", name: "Paolo", mood: 0, bio: "Barkada movie nights organizer." }
+  { username: "alex", name: "Alex", mood: 0.25, bio: "Action, explosions, IMAX. Kung may sequel, nandun ako opening day." },
+  { username: "bea", name: "Bea", mood: 0.5, bio: "Iiyak ako sa kahit anong Pixar. Hindi ito joke. 🥲" },
+  { username: "carlo", name: "Carlo", mood: -0.75, bio: "Film student. Strikto sa stars, pero patas. Lino Brocka supremacy." },
+  { username: "denise", name: "Denise", mood: 0.25, bio: "Romcom girlie 💌 Basta may slow burn, may 5 stars ka sakin." },
+  { username: "enzo", name: "Enzo", mood: 0, bio: "Gamer muna bago movie buff. Lahat ng pelikula may boss fight sa utak ko." },
+  { username: "gab", name: "Gab", mood: -0.25, bio: "Isang episode lang daw. Ngayon 4AM na." },
+  { username: "jasmine", name: "Jasmine", mood: 0.5, bio: "Comfort watches, cozy blanket, iced coffee ✨" },
+  { username: "kyle", name: "Kyle", mood: -0.5, bio: "Horror at thriller lang. Hindi ako natatakot (natatakot ako)." },
+  { username: "mika", name: "Mika", mood: 0.25, bio: "puyat lagi dahil sa series. sad girl films enjoyer." },
+  { username: "paolo", name: "Paolo", mood: 0, bio: "Taga-organize ng movie night ng tropa. Ako rin taga-bili ng chichirya." }
 ];
 
 // The 2 demo members featured on Community (only if there's room for them out of 4)
@@ -70,186 +71,246 @@ const FOLLOW_SOME = "olise";
 const OLISE_FANS = ["alex", "bea", "denise", "gab", "jasmine", "mika"];
 
 // ---------------------------------------------------------------------------
-// REVIEWS: 5 per title, from the happiest to the least happy.
-// Each title is reviewed by 5 of the 10 members, so everyone writes about 10.
-// The happiest review goes to whoever rated it highest.
+// TOP 5 FAVORITES: the best films and series for each personality, from any year.
+// They're also logged as rewatches with high stars. [name, year as TMDB lists it]
+// ---------------------------------------------------------------------------
+const FAVORITES = {
+  alex: {
+    film: [["The Dark Knight", 2008], ["Mad Max: Fury Road", 2015], ["Top Gun: Maverick", 2022], ["Inception", 2010], ["Avengers: Endgame", 2019]],
+    series: [["Breaking Bad", 2008], ["Peaky Blinders", 2013], ["Attack on Titan", 2013], ["The Boys", 2019], ["The Last of Us", 2023]]
+  },
+  bea: {
+    film: [["Coco", 2017], ["Up", 2009], ["Inside Out", 2015], ["La La Land", 2016], ["The Greatest Showman", 2017]],
+    series: [["This Is Us", 2016], ["Crash Landing on You", 2019], ["Hometown Cha-Cha-Cha", 2021], ["Ted Lasso", 2020], ["Stranger Things", 2016]]
+  },
+  carlo: {
+    film: [["Parasite", 2019], ["In the Mood for Love", 2000], ["Heneral Luna", 2015], ["There Will Be Blood", 2007], ["Whiplash", 2014]],
+    series: [["Chernobyl", 2019], ["Succession", 2018], ["True Detective", 2014], ["Severance", 2022], ["Fargo", 2014]]
+  },
+  denise: {
+    film: [["Hello, Love, Goodbye", 2019], ["Crazy Rich Asians", 2018], ["10 Things I Hate About You", 1999], ["That Thing Called Tadhana", 2014], ["To All the Boys I've Loved Before", 2018]],
+    series: [["Bridgerton", 2020], ["Queen of Tears", 2024], ["Business Proposal", 2022], ["Gilmore Girls", 2000], ["Never Have I Ever", 2020]]
+  },
+  enzo: {
+    film: [["Spider-Man: Into the Spider-Verse", 2018], ["Your Name.", 2016], ["Scott Pilgrim vs. the World", 2010], ["The Super Mario Bros. Movie", 2023], ["Ready Player One", 2018]],
+    series: [["Arcane", 2021], ["Cyberpunk: Edgerunners", 2022], ["Fallout", 2024], ["Castlevania", 2017], ["The Last of Us", 2023]]
+  },
+  gab: {
+    film: [["Interstellar", 2014], ["Knives Out", 2019], ["The Social Network", 2010], ["Everything Everywhere All at Once", 2022], ["The Truman Show", 1998]],
+    series: [["Dark", 2017], ["Money Heist", 2017], ["Mindhunter", 2017], ["The Office", 2005], ["Squid Game", 2021]]
+  },
+  jasmine: {
+    film: [["Spirited Away", 2001], ["Paddington 2", 2017], ["The Princess Diaries", 2001], ["Mamma Mia!", 2008], ["Little Women", 2019]],
+    series: [["Friends", 1994], ["Abbott Elementary", 2021], ["Brooklyn Nine-Nine", 2013], ["Emily in Paris", 2020], ["Wednesday", 2022]]
+  },
+  kyle: {
+    film: [["Hereditary", 2018], ["Get Out", 2017], ["Train to Busan", 2016], ["Se7en", 1995], ["The Conjuring", 2013]],
+    series: [["The Haunting of Hill House", 2018], ["Kingdom", 2019], ["Midnight Mass", 2021], ["Black Mirror", 2011], ["Sweet Home", 2020]]
+  },
+  mika: {
+    film: [["Before Sunrise", 1995], ["Eternal Sunshine of the Spotless Mind", 2004], ["Past Lives", 2023], ["Lady Bird", 2017], ["Call Me by Your Name", 2017]],
+    series: [["Normal People", 2020], ["Fleabag", 2016], ["Euphoria", 2019], ["The White Lotus", 2021], ["Skins", 2007]]
+  },
+  paolo: {
+    film: [["The Hangover", 2009], ["Kita Kita", 2017], ["Four Sisters and a Wedding", 2013], ["Jumanji: Welcome to the Jungle", 2017], ["21 Jump Street", 2012]],
+    series: [["How I Met Your Mother", 2005], ["Community", 2009], ["One Piece", 2023], ["The Pitt", 2025], ["FPJ's Ang Probinsyano", 2015]]
+  }
+};
+
+// ---------------------------------------------------------------------------
+// REVIEWS: about 10 per member, in their own voice. s: their stars for it.
 // ---------------------------------------------------------------------------
 const REVIEWS = {
-  kpop: [
-    "Hindi ko na matanggal sa utak ko yung songs!! 😭 Ang ganda ng animation, parang buong music video yung movie. 10/10 sa barkada namin.",
-    "Akala ko pambata lang, pero grabe yung soundtrack at fight scenes. Na-LSS ako buong linggo.",
-    "Solid yung animation at yung kanta, sobrang catchy. Medyo mabilis lang yung story pero sulit.",
-    "Maganda naman, pero overhyped ng konti for me. Yung music talaga yung bida dito.",
-    "Okay lang. Gets ko bakit viral, pero di ako masyadong fan ng K-pop kaya medyo nakakaumay."
+  alex: [
+    { t: "spiderman", s: 5, text: "BRO. Naghiyawan buong IMAX. Yung action scenes pa lang, sulit na yung ticket. Opening day ulit ako next time." },
+    { t: "odyssey", s: 4.5, text: "Ang laki ng scale nito, parang ang liit mo sa upuan. Mahaba pero walang boring na action. Panoorin sa IMAX, period." },
+    { t: "superman", s: 4, text: "Ang saya ng Superman na to! May konting corny pero ang ganda ng fights. Si Krypto MVP." },
+    { t: "sinners", s: 4.5, text: "Akala ko horror lang, pero yung last act? SOBRANG LAKAS. Ang angas ng buong second half." },
+    { t: "mario", s: 3.5, text: "Okay lang, pambata talaga. Pero aaminin ko, napa-wow ako sa mga space scenes." },
+    { t: "squid", s: 4, text: "Ang tension bawat laro, hindi ako makaupo nang maayos. Final season na pero intense pa rin." },
+    { t: "stranger", s: 4.5, text: "Parang blockbuster bawat episode ng final season. Yung huling laban? Goosebumps, pare." },
+    { t: "boys", s: 5, text: "Pinaka-brutal at pinaka-satisfying na finale. Si Butcher pa rin ang hari. Walang pakundangan, gusto ko yan." },
+    { t: "fallout", s: 4.5, text: "Ang angas ng world, tapos ang daming action na weird pero astig. Season 3 na agad please." },
+    { t: "tlou", s: 4, text: "Mas mabigat kesa season 1. Konti yung action pero pag meron, ang lakas ng tama." }
   ],
-  sinners: [
-    "Grabe, iba to. Ang galing ng acting, tapos yung music scenes? Kinilabutan ako sa sinehan. Must watch!",
-    "Hindi siya yung typical na horror. May puso, may music, may takot. Ang ganda ng cinematography.",
-    "Solid! Medyo slow sa simula pero sobrang worth it pag nag-umpisa na yung gulo.",
-    "Maganda pero hindi pang-lahat. Medyo mahaba, at hindi ako sanay sa ganitong style ng horror.",
-    "Ang ganda ng visuals pero medyo naligaw ako sa pacing. Okay lang for me."
+  bea: [
+    { t: "toystory", s: 5, text: "Pumasok ako ng sinehan na okay, lumabas akong mugto ang mata. 😭 Pixar bakit niyo ako ginaganito." },
+    { t: "zootopia", s: 4.5, text: "Ang cute ni Judy at Nick, tapos may lesson pa rin na tumama sakin. Tawa at iyak, solid." },
+    { t: "wicked", s: 4.5, text: "Yung friendship nila ang pinakamaganda dito. Iyak ako sa huling kanta, walang hiya-hiya. 🥹" },
+    { t: "kpop", s: 4.5, text: "Hindi ko inakalang iiyak ako sa animated K-pop movie pero eto na ako. Ang ganda ng message tungkol sa sarili." },
+    { t: "prada", s: 3.5, text: "Na-miss ko sila! Ang saya pero hindi masyadong tumagos sa puso ko gaya ng una." },
+    { t: "stranger", s: 5, text: "Ilang taon ko silang sinamahan. Yung goodbye nila, para akong nagpaalam sa barkada ko. 😭" },
+    { t: "tlou", s: 4.5, text: "Bakit ganito kasakit. Nanonood ako habang yakap yakap ko yung unan. Ang galing ng acting." },
+    { t: "bridgerton", s: 4, text: "Kilig na kilig pero may parts na napaiyak din ako. Ang ganda ng costumes!" },
+    { t: "wednesday", s: 3.5, text: "Cute naman at ang ganda ng outfits, pero mas gusto ko yung mga mas emotional na show." },
+    { t: "pitt", s: 4.5, text: "Hindi ko kinaya yung ibang episodes. Ang bigat pero ang ganda. Saludo sa mga nurse at doctor. 🥺" }
   ],
-  superman: [
-    "Finally, Superman na masaya panoorin! Ang light ng vibe pero may puso. Gusto ko rin si Krypto haha.",
-    "Ang feel-good! Bagay na bagay yung bagong Superman, tapos ang daming fun moments.",
-    "Maganda, colorful at hindi masyadong seryoso. Medyo crowded lang sa dami ng characters.",
-    "Okay siya, nag-enjoy naman ako. Pero parang ang dami nilang sinabay na kwento.",
-    "Disente. Hindi siya bad, pero hindi rin ako na-wow. Pang-isang nood lang for me."
+  carlo: [
+    { t: "sinners", s: 4.5, text: "Pinakamagandang pelikula ng 2025 for me. Yung music sequence, isang take ng purong cinema. Ganyan dapat ang genre film." },
+    { t: "odyssey", s: 4, text: "Technically superb, lalo na yung sound design at practical effects. Pero may mga dialogue scenes na parang nagmamadali." },
+    { t: "superman", s: 3, text: "Masaya pero sobrang siksik. Parang tatlong pelikula ang pinagsama. Mas maganda sana kung may space huminga." },
+    { t: "spiderman", s: 3.5, text: "Crowd-pleaser, walang duda. Pero sa likod ng fan service, medyo safe ang direction." },
+    { t: "wicked", s: 3, text: "Malakas ang performances, pero halatang hinati lang yung kwento. Mas mahina ang structure kumpara sa part 1." },
+    { t: "lotus", s: 4.5, text: "Ang galing ng writing. Bawat character may sariling bulok na sikreto. Satire na hindi preachy." },
+    { t: "euphoria", s: 3.5, text: "Maganda pa rin ang cinematography, pero parang mas inuna ang style kaysa sa kwento this season." },
+    { t: "pitt", s: 4.5, text: "Realistic, tight at walang sinasayang na eksena. Bihira ang drama na ganito ka-disiplinado." },
+    { t: "squid", s: 3, text: "Ang lakas pa rin ng production, pero yung writing ng final season ay paulit-ulit at predictable." },
+    { t: "boys", s: 3.5, text: "Matapang pa rin ang satire, pero minsan ang gore na lang ang punchline." }
   ],
-  zootopia: [
-    "Sulit yung ilang taon na paghihintay! Sina Judy at Nick pa rin, sobrang kulit. Tawang-tawa kami.",
-    "Ang cute at ang funny! Maganda din yung message, hindi lang pambata.",
-    "Solid sequel. Hindi kasing fresh ng una pero ang saya pa rin panoorin.",
-    "Okay siya, cute pero medyo predictable na yung kwento.",
-    "Pang-family movie talaga. Nag-enjoy yung pamangkin ko, ako medyo inantok konti haha."
+  denise: [
+    { t: "bridgerton", s: 5, text: "BEH. Yung slow burn ngayong season?? Sumigaw ako sa unan. Ship na ship ko sila. 💌" },
+    { t: "prada", s: 4.5, text: "Ang ganda ng outfits, ang witty ng lines, at yung kilig moments? Iconic pa rin hanggang ngayon." },
+    { t: "wicked", s: 4, text: "Hindi siya romcom pero yung romance subplot, kinilig ako. Tapos yung vocals, grabe." },
+    { t: "kpop", s: 4.5, text: "Okay hindi ko inexpect na kikiligin ako sa animated movie. Yung isang duet nila, replay ko araw-araw." },
+    { t: "zootopia", s: 4, text: "Nick at Judy pa rin ang pinaka-underrated na love team. Kahit hindi official, ship ko pa rin." },
+    { t: "toystory", s: 3.5, text: "Cute at nakakatuwa, pero hindi ako masyadong naiyak gaya ng iba. Siguro dahil walang love team. 😅" },
+    { t: "wednesday", s: 4, text: "Si Wednesday at yung mga awkward na kilig moments niya, ang cute! Sana may love interest pa next season." },
+    { t: "euphoria", s: 3.5, text: "Ang ganda ng makeup at outfits pero ang bigat ng kwento. Hindi ko siya ma-binge ng isang upuan." },
+    { t: "lotus", s: 3.5, text: "Ang ganda ng Thailand! Pero yung mga couples dito, red flag lahat. Nakaka-stress haha." },
+    { t: "stranger", s: 4, text: "Mas inabangan ko yung mga ships kesa sa monsters, honestly. Masaya ako sa ending nila. 🥹" }
   ],
-  wicked: [
-    "Umiyak ako sa sinehan, walang hiya-hiya. 😭 Ang galing nila, lalo na pag kumakanta.",
-    "Ang ganda ng songs at costumes. Ramdam mo yung friendship nila, sobrang emotional.",
-    "Maganda pero mas gusto ko yung part 1. Pero yung vocals talaga, grabe.",
-    "Okay lang. Medyo mabigat at mabagal yung ibang parts kumpara sa una.",
-    "Hindi ako theater kid kaya medyo nahirapan ako. Pero ang galing ng production."
+  enzo: [
+    { t: "mario", s: 5, text: "Bilang Nintendo kid, iyak-tawa ako sa mga easter egg. Bawat eksena parang level. 10/10 would replay." },
+    { t: "spiderman", s: 4.5, text: "Yung action, parang boss fight na naka-hard mode. Ang angas. Babalikan ko sa sinehan kasama tropa." },
+    { t: "kpop", s: 5, text: "Yung fight choreography plus music? Parang rhythm game na pelikula. GG sa animators." },
+    { t: "superman", s: 4, text: "Solid na power fantasy. Para akong nanonood ng cutscene na hindi ko ma-skip, in a good way." },
+    { t: "zootopia", s: 4, text: "Ang ganda ng world-building, ang daming detalye sa background. Gusto ko ng open-world game nito." },
+    { t: "fallout", s: 5, text: "Ito na yung pinakamagandang video game adaptation, walang kontra. Ramdam mo yung mga quest." },
+    { t: "tlou", s: 4.5, text: "Kahit alam ko na yung kwento sa laro, nasaktan pa rin ako. Faithful pero may sariling puso." },
+    { t: "squid", s: 4, text: "Parang survival game na may pinakamataas na difficulty. Stressful pero hindi ko mabitawan." },
+    { t: "boys", s: 4, text: "Chaotic at brutal, parang naka-cheat code lahat ng villains. Satisfying yung final boss." },
+    { t: "stranger", s: 4.5, text: "Yung final season parang raid sa MMO, buong party magkakasama. Ang ganda ng send-off." }
   ],
-  spiderman: [
-    "SOBRANG SULIT!! Naghiyawan buong sinehan. Isa na to sa pinakagusto kong Spider-Man movie.",
-    "Ang ganda ng action scenes, tapos may puso pa rin yung kwento ni Peter. Babalikan ko to sa sinehan.",
-    "Solid! Ang saya panoorin with barkada. May konting parts na mabagal pero sulit.",
-    "Maganda naman, pero medyo mataas expectations ko kaya hindi ako masyadong na-wow.",
-    "Okay lang. Ang ganda ng effects pero parang safe yung kwento."
+  gab: [
+    { t: "squid", s: 4, text: "Binge ko in one night. Hindi ako natulog. Worth it naman." },
+    { t: "pitt", s: 5, text: "Pinakamagandang na-binge ko ngayong taon. Isang shift, isang season. Galing." },
+    { t: "lotus", s: 4, text: "Slow burn, pero pag tumakbo na, tuloy-tuloy. Ang ganda ng opening song." },
+    { t: "fallout", s: 4.5, text: "Akala ko pang-gamer lang. Hindi pala. Tinapos ko in two nights." },
+    { t: "boys", s: 4, text: "Medyo humina sa gitna, pero sulit yung ending. Mapapa-binge ka pa rin." },
+    { t: "wednesday", s: 3.5, text: "Okay lang. Na-binge ko, pero hindi ko na maalala yung kalahati." },
+    { t: "odyssey", s: 4, text: "Hindi ako sanay sa 3 hours na walang pause button. Pero maganda. Talagang maganda." },
+    { t: "sinners", s: 4, text: "Hindi ko inexpect yung direction ng kwento. In a good way. Ang ganda ng music." },
+    { t: "prada", s: 3, text: "Pinanood ko kasi gusto ng kapatid ko. Okay lang. May mga nakakatawang lines." },
+    { t: "mario", s: 3.5, text: "Simple, colorful, masaya. Hindi ko kailangang mag-isip. Minsan yun lang kailangan mo." }
   ],
-  odyssey: [
-    "Ang laki ng pelikulang to! Ang ganda ng visuals, ramdam mo yung epic na journey. Panoorin niyo sa malaking screen.",
-    "Grabe yung cinematography at sound. Parang kasama ka sa barko. Solid acting din.",
-    "Maganda pero mahaba. Ihanda niyo pantog niyo haha. Pero sulit.",
-    "Ang ganda ng gawa pero medyo mabagal para sa akin. Hindi para sa mga inaantok.",
-    "Ang galing ng visuals pero medyo nahirapan akong sundan. Okay lang overall."
+  jasmine: [
+    { t: "zootopia", s: 5, text: "Pinakamagandang comfort movie ng taon ✨ Cute, funny at ang ganda ng colors. Rewatch value 100%." },
+    { t: "toystory", s: 4.5, text: "Parang yakap sa puso 🧸 Nakakaiyak pero yung masarap na iyak, alam niyo yun?" },
+    { t: "prada", s: 4.5, text: "Yung OUTFITS 😍 Pinause ko para tingnan bawat look. Sobrang fun at chic." },
+    { t: "kpop", s: 5, text: "Bawat panood ko, sumasaya ako. Kumakanta kami ng kapatid ko sa kotse araw-araw ✨" },
+    { t: "wicked", s: 4, text: "Ang gaganda ng costumes at sets, parang fairytale. Medyo mabigat pero maganda pa rin 💚🩷" },
+    { t: "wednesday", s: 4.5, text: "Cozy creepy vibes ✨ Perfect sa maulan na gabi with blanket at hot choco." },
+    { t: "bridgerton", s: 4.5, text: "Pang-Sunday afternoon na pampagaan ng loob. Ang ganda ng dresses at ng music 🌸" },
+    { t: "stranger", s: 4, text: "Medyo nakakatakot para sakin pero mahal ko yung friendship nila. Bittersweet ending 🥲" },
+    { t: "lotus", s: 3.5, text: "Ang ganda ng resort, gusto ko tumira dun. Pero ang toxic ng mga tao haha 🌴" },
+    { t: "pitt", s: 3, text: "Masyadong stressful para sakin 😅 Ang galing ng acting pero hindi ito comfort watch." }
   ],
-  toystory: [
-    "Bakit ganito Pixar, pinaiyak niyo na naman ako. 😭 Ang ganda, parang bumalik ako sa pagkabata.",
-    "Ang cute at ang funny, pero may tagos pa rin sa puso. Sina Woody at Buzz pa rin ang the best.",
-    "Maganda! Siguro hindi kasing ganda ng 3 pero ang saya pa rin.",
-    "Okay siya. Cute pero parang sapat na sana yung Toy Story 4.",
-    "Pambata talaga. Okay lang, pero hindi na ako masyadong na-hook."
+  kyle: [
+    { t: "sinners", s: 4.5, text: "Finally, horror na may utak at may puso. Hindi siya jump scare galore, pero kinabahan ako buong second half." },
+    { t: "squid", s: 4, text: "Mas nakakatakot pa to sa horror films. Yung tension bawat laro, hindi ako makahinga." },
+    { t: "tlou", s: 4, text: "Konti lang yung infected pero pag lumabas, todo kaba. Yung tunay na halimaw, yung mga tao." },
+    { t: "euphoria", s: 3, text: "Hindi ko genre pero pinanood ko. Maganda ang visuals pero sobrang bagal para sakin." },
+    { t: "boys", s: 4, text: "Hindi horror pero mas madugo pa sa karamihan ng horror films. Respeto." },
+    { t: "fallout", s: 4, text: "Yung mga creatures at yung vaults, may creepy factor. Mas nakakatakot sana kung mas dark." },
+    { t: "odyssey", s: 4, text: "May mga sequence dito na mas nakakatakot pa sa horror. Yung mga halimaw sa dagat, sakit sa dibdib." },
+    { t: "spiderman", s: 3, text: "Masaya pero predictable. Walang tension, alam mo na kung paano matatapos." },
+    { t: "toystory", s: 3, text: "Cute naman. Pero kahit ano pang gawin nila, hindi ako iiyak. Siguro." },
+    { t: "mario", s: 2.5, text: "Sinamahan ko lang pamangkin ko. Makulay at maingay. Hindi para sakin." }
   ],
-  mario: [
-    "Gamer since bata kaya iyak-tawa ako sa mga references! Ang ganda ng space levels sa big screen.",
-    "Ang saya! Ang colorful at ang daming easter eggs. Bagay sa buong pamilya.",
-    "Solid na fan service. Simple lang yung kwento pero nag-enjoy ako.",
-    "Ang ganda ng animation pero parang video game cutscene lang yung story.",
-    "Okay lang. Pang-bata at pang-gamer, kaya medyo hindi ako yung target audience."
+  mika: [
+    { t: "euphoria", s: 5, text: "3am na at hindi pa rin ako makatulog pagkatapos ng final episode. ang ganda pa rin ng lahat ng frame." },
+    { t: "lotus", s: 4.5, text: "binge ko buong season kahit may pasok kinabukasan. worth it yung eyebags. ang galing ng writing." },
+    { t: "tlou", s: 4.5, text: "hindi ako okay pagkatapos. ilang araw ko pang inisip. ganito dapat ang sad tv." },
+    { t: "bridgerton", s: 3.5, text: "kilig naman pero parang hindi na kasing intense ng dati. comfort pa rin naman." },
+    { t: "pitt", s: 4.5, text: "napuyat ako dahil sa 'isang episode pa'. ang realistic at ang sakit sa dibdib minsan." },
+    { t: "wicked", s: 4, text: "pinakinggan ko yung soundtrack habang naglalakad pauwi at umiyak ako ulit. yun lang." },
+    { t: "toystory", s: 4.5, text: "akala ko immune na ako sa pixar. hindi pala. iyak sa sinehan, iyak sa jeep pauwi." },
+    { t: "odyssey", s: 4, text: "ang ganda ng visuals, may mga shots na gusto kong gawing wallpaper. medyo mahaba lang." },
+    { t: "kpop", s: 4, text: "pang-good mood. pero yung isang kanta tungkol sa pagtanggap sa sarili? medyo tinamaan ako." },
+    { t: "superman", s: 3.5, text: "masaya, colorful, hopeful. minsan kailangan mo rin ng ganitong pelikula kahit sad girl ka." }
   ],
-  prada: [
-    "Ang saya makita ulit sila! Ang ganda ng outfits at sobrang witty pa rin ng lines. Iconic!",
-    "Nostalgic pero fresh pa rin. Ang galing pa rin ng acting, lalo na si Miranda.",
-    "Nag-enjoy ako! Hindi kasing iconic ng una pero sulit para sa fashion at banter.",
-    "Okay siya, fun panoorin. Pero parang wala nang masyadong bago.",
-    "Medyo bitin. Ang ganda ng outfits pero mas gusto ko pa rin yung original."
-  ],
-  squid: [
-    "Grabe yung final season, hindi ako nakahinga. Ang lakas pa rin ng tensyon hanggang dulo.",
-    "Ang ganda ng games at ang intense ng bawat episode. Nag-binge ako overnight.",
-    "Maganda pero mas gusto ko pa rin yung season 1. Pero sulit pa rin tapusin.",
-    "Okay lang. Medyo mabigat at may mga parts na hinila masyado.",
-    "Medyo disappointed ako sa takbo ng kwento. Pero ang galing pa rin ng production."
-  ],
-  wednesday: [
-    "Si Wednesday pa rin ang pinaka-iconic! Ang ganda ng vibe, outfits at mystery. Binge agad.",
-    "Ang saya at ang creepy at the same time. Bagay na bagay pa rin yung role sa kanya.",
-    "Solid season. Medyo mabagal sa gitna pero maganda yung ending.",
-    "Okay lang. Mas nagustuhan ko yung season 1, parang mas fresh noon.",
-    "Medyo bumaba yung hype for me. Okay pa rin naman pang-chill watch."
-  ],
-  stranger: [
-    "Ilang taon ko silang sinamahan tapos ganun yung finale?! Iyak malala. 😭 Salamat, Hawkins.",
-    "Ang ganda ng huling season, ang laki ng scale. Parang pelikula bawat episode.",
-    "Maganda at emotional. May mga episode na mahaba masyado pero sulit yung payoff.",
-    "Okay siya pero parang ang daming characters na hindi nabigyan ng moment.",
-    "Medyo humaba masyado. Pero dahil sa nostalgia, tinapos ko pa rin."
-  ],
-  tlou: [
-    "Ang bigat ng season na to, hindi ako okay pagkatapos. Ang galing ng acting nila.",
-    "Ang ganda ng world at ng mga eksena. Tense pero emotional, parang laro talaga.",
-    "Solid pero ang sakit sa puso. Medyo mabagal lang yung ilang episode.",
-    "Maganda pero hindi ko trip yung pacing ng season na to.",
-    "Okay lang. Mas gusto ko yung season 1, mas tight yung kwento."
-  ],
-  lotus: [
-    "Ang ganda ng Thailand season! Ang gaganda ng views tapos ang daming tsismis bawat character. Adik ako.",
-    "Ang galing ng writing, ang awkward pero nakakatuwa. Hindi mo alam ang mangyayari hanggang dulo.",
-    "Maganda pero slow burn talaga. Pag na-hook ka na, tuloy-tuloy na.",
-    "Okay lang. Ang ganda ng setting pero ang bagal ng kwento for me.",
-    "Medyo nainip ako sa mga unang episode. Pero gets ko bakit pinag-uusapan."
-  ],
-  bridgerton: [
-    "KILIG OVERLOAD! 😍 Ang ganda ng love story ngayong season, ang ganda din ng costumes.",
-    "Ang ganda ng chemistry ng leads. Isang upuan ko lang tinapos haha.",
-    "Kilig pa rin naman pero medyo predictable na. Okay lang, guilty pleasure ko to.",
-    "Maganda yung costumes at music, pero parang paulit-ulit na yung formula.",
-    "Medyo nawala na yung magic for me. Pero okay pang background watch."
-  ],
-  euphoria: [
-    "Ang ganda ng final season, ang galing pa rin ng acting at yung visuals parang painting.",
-    "Mabigat pero sobrang galing. Ang ganda pa rin ng music at cinematography.",
-    "Maganda pero hindi para sa lahat. Medyo mabigat yung mga tema.",
-    "Ang ganda tingnan pero parang ang gulo ng kwento this season.",
-    "Medyo nabitin ako sa ending. Ang tagal ng hinintay ko tapos ganun lang."
-  ],
-  boys: [
-    "Ang wild pa rin hanggang dulo! Ang sarap kainisan ni Homelander, ang galing ng acting.",
-    "Brutal at funny at the same time. Satisfying yung final season.",
-    "Solid pero hindi para sa mahina ang sikmura haha. Ang ganda ng ending.",
-    "Okay lang. Medyo naging sobra na yung gore for me.",
-    "Medyo humina na kumpara sa early seasons. Pero okay pa rin tapusin."
-  ],
-  fallout: [
-    "Ang saya ng season 2! Ang ganda ng world, weird pero sobrang nakakaaliw. Gusto ko na ng season 3.",
-    "Ang ganda ng gawa, parang laro talaga. Ang galing ni Lucy at ng Ghoul.",
-    "Solid. Medyo weird yung humor pero masasanay ka rin.",
-    "Okay lang. Ang ganda ng sets pero minsan nalilito ako sa kwento.",
-    "Hindi ako gamer kaya medyo naligaw ako. Pero ang ganda ng production."
-  ],
-  pitt: [
-    "Pinakamagandang medical drama na napanood ko! Ang realistic, parang nasa ER ka talaga.",
-    "Ang intense ng bawat episode. Saludo sa mga doctor at nurse dahil dito.",
-    "Maganda pero nakaka-stress haha. Hindi pang-chill watch.",
-    "Okay lang. Ang galing ng acting pero sobrang bigat para sa akin.",
-    "Medyo hindi ko trip ang medical shows. Pero gets ko bakit gusto ng iba."
+  paolo: [
+    { t: "spiderman", s: 5, text: "Labing-isa kaming tropa na nanood nito. Lahat sumigaw sa parehong eksena. Ganyan dapat ang sinehan." },
+    { t: "mario", s: 4.5, text: "Perfect pang-movie night kasama tropa at mga pamangkin. Walang nainip, lahat masaya." },
+    { t: "superman", s: 4, text: "Pinagtalunan namin to pagkatapos. Sabi ng iba overrated, sabi ko solid. Ako tama haha." },
+    { t: "zootopia", s: 4, text: "Pinanood namin ng pamilya. Tawang-tawa yung Lola ko kay Flash ulit." },
+    { t: "sinners", s: 4, text: "Hindi ko pinilit ang tropa dito, pero lahat sila nag-thank you pagkatapos." },
+    { t: "squid", s: 4, text: "Nag-watch party kami bawat Biyernes. Nagpustahan pa kami kung sino mananalo." },
+    { t: "wednesday", s: 3.5, text: "Pinanood ko dahil sa kapatid ko. Okay naman. Ginaya nila yung sayaw ulit." },
+    { t: "fallout", s: 4.5, text: "Ni-recommend ko sa GC at lahat na-hook. Proud ako dito." },
+    { t: "euphoria", s: 3, text: "Hindi pang-tropa night. Masyadong mabigat. Pinanood ko mag-isa at medyo nalungkot ako." },
+    { t: "bridgerton", s: 3.5, text: "Napilitan ako ng girlfriend ko. Fine, kinilig ako ng konti. Huwag niyo sasabihin." }
   ]
 };
 
-// How much each of the 5 reviews moves the stars (the happiest review gets a bit more)
-const REVIEW_TONE = [0.5, 0.25, 0, -0.5, -1];
-
-// Short replies left on some reviews and lists
-const COMMENTS = [
-  "Sameee 😭",
-  "Agree ako dito!",
-  "Grabe ka naman haha",
-  "Panoorin ko na nga to",
-  "Salamat, walang spoiler!",
-  "Hindi ako agree pero respeto 😂",
-  "Ito talaga yung pinaka-hype!",
-  "Nood tayo ulit next week!",
-  "Kaya pala ang ingay sa GC",
-  "Underrated tong review mo",
-  "Solid list! Sinave ko na",
-  "Dagdag mo pa yung isa pa haha"
-];
+// Replies each member leaves on reviews and lists, in their own voice
+const COMMENTS = {
+  alex: ["SAME BRO 🔥", "Tara IMAX ulit!", "Underrated take to ah"],
+  bea: ["Umiyak din ako dito 😭", "Ang ganda ng sinabi mo 🥹", "Huhu same feels"],
+  carlo: ["Patas na review. Agree ako.", "Medyo mataas pero respeto.", "Ganda ng point mo sa pacing."],
+  denise: ["Beh kinilig din ako 💌", "Ship ko rin sila!!", "Ang ganda ng list mo beh"],
+  enzo: ["GG review 🎮", "10/10 would read again", "Boss fight talaga yung part na yun"],
+  gab: ["Binge ko na to mamaya", "Same, napuyat din ako", "Sige, isang episode lang"],
+  jasmine: ["Sameee ✨", "Sinave ko na to 🥰", "Comfort watch ko rin to!"],
+  kyle: ["Hindi ako natakot (natakot ako)", "Medyo mataas stars mo haha", "Fair."],
+  mika: ["3am na pero same", "tinamaan ako dito", "ganda ng list, sinave ko"],
+  paolo: ["Movie night natin to next week!", "Ni-share ko na sa GC", "Tropa approved ✅"]
+};
 
 // ---------------------------------------------------------------------------
-// ONE LIST PER MEMBER (titles by key; "top10" means their 10 highest rated)
+// ONE LIST PER MEMBER (items: keys of the 20 titles or names of favorites; "top10" = their 10 highest)
 // ---------------------------------------------------------------------------
 const LISTS = {
-  alex: { name: "My Top 10 ng 2025-2026", description: "Pinakagusto ko ngayong taon, ranked. Huwag kayong magalit.", titles: "top10" },
-  bea: { name: "Iyak Malala 😭", description: "Magdala kayo ng tissue. Seryoso.", titles: ["toystory", "wicked", "tlou", "stranger", "zootopia", "kpop"] },
-  carlo: { name: "Sulit sa Sinehan", description: "Panoorin niyo to sa pinakamalaking screen na kaya niyo.", titles: ["odyssey", "sinners", "superman", "spiderman", "mario", "wicked"] },
-  denise: { name: "Kilig Overload", description: "Para sa mga hopeless romantic na tulad ko.", titles: ["bridgerton", "prada", "wicked", "kpop", "wednesday", "euphoria"] },
-  enzo: { name: "Pang-Barkada Movie Night", description: "Mga pinanood namin ng tropa, walang tapon.", titles: ["spiderman", "mario", "kpop", "superman", "zootopia", "toystory", "fallout"] },
-  gab: { name: "Binge mo 'to sa Weekend", description: "Isang episode lang daw. Sige.", titles: ["squid", "stranger", "pitt", "fallout", "boys", "lotus", "wednesday"] },
-  jasmine: { name: "Comfort Watches ✨", description: "Pag pagod ka at gusto mo lang sumaya.", titles: ["zootopia", "toystory", "prada", "wednesday", "bridgerton", "kpop"] },
-  kyle: { name: "Pampakaba Night", description: "Hindi ako natakot. (Sinungaling.)", titles: ["sinners", "stranger", "tlou", "squid", "wednesday", "fallout"] },
-  mika: { name: "Mga Series na Sumira ng Tulog Ko", description: "3AM na naman. Worth it.", titles: ["euphoria", "lotus", "stranger", "squid", "pitt", "tlou", "boys"] },
-  paolo: { name: "Rewatch Ko 'to, Promise", description: "Isang beses ay hindi sapat.", titles: ["sinners", "odyssey", "fallout", "pitt", "superman", "spiderman"] }
+  alex: {
+    name: "Pang-IMAX o Wag Na Lang",
+    description: "Mga pelikulang pinanood ko sa pinakamalaking screen na kaya ko. Wala akong pinagsisihan.",
+    items: ["The Dark Knight", "Mad Max: Fury Road", "Top Gun: Maverick", "spiderman", "odyssey", "Inception", "superman", "sinners", "Avengers: Endgame"]
+  },
+  bea: {
+    name: "Mga Pelikulang Nagpaiyak Sakin (Ranked by Gaano Kalala)",
+    description: "Magdala ng tissue. Seryoso ako. Ang #1 ay iniyakan ko nang tatlong araw. 😭",
+    items: ["Coco", "Up", "toystory", "Inside Out", "wicked", "La La Land", "zootopia", "kpop"]
+  },
+  carlo: {
+    name: "Hindi Lahat ng Sikat ay Maganda (Pero Ito, Oo)",
+    description: "Mga pelikulang pasado sa strikto kong standards. Kung wala dito ang paborito mo, pasensya na.",
+    items: ["Parasite", "In the Mood for Love", "Heneral Luna", "sinners", "There Will Be Blood", "Whiplash", "odyssey"]
+  },
+  denise: {
+    name: "Para sa mga Single na Umaasa Pa Rin 💌",
+    description: "Slow burn, enemies to lovers, at mga love team na hindi ko maka-move on.",
+    items: ["Hello, Love, Goodbye", "That Thing Called Tadhana", "Crazy Rich Asians", "10 Things I Hate About You", "bridgerton", "prada", "To All the Boys I've Loved Before"]
+  },
+  enzo: {
+    name: "Mga Pelikulang Parang Cutscene (In a Good Way)",
+    description: "Para sa mga gamer na gusto ng pelikula na may boss fight, easter eggs at magandang soundtrack.",
+    items: ["Spider-Man: Into the Spider-Verse", "mario", "kpop", "Your Name.", "Scott Pilgrim vs. the World", "spiderman", "The Super Mario Bros. Movie"]
+  },
+  gab: {
+    name: "Isang Episode Lang Daw",
+    description: "Mga series na sumira sa sleep schedule ko. Ranked by kung anong oras na nung natapos ko.",
+    items: ["pitt", "Dark", "squid", "fallout", "Money Heist", "lotus", "Mindhunter", "boys"]
+  },
+  jasmine: {
+    name: "Pang-Sunday Reset ✨",
+    description: "Kumot, iced coffee, at isa sa mga ito. Garantisadong gagaan ang loob mo. ☕🌸",
+    items: ["Spirited Away", "Paddington 2", "zootopia", "The Princess Diaries", "prada", "Mamma Mia!", "toystory", "kpop"]
+  },
+  kyle: {
+    name: "Kung Matapang Ka, Panoorin Mo 'to Mag-isa",
+    description: "Patay ang ilaw, naka-headphones. Kung hindi ka natakot, sinungaling ka (tulad ko).",
+    items: ["Hereditary", "Get Out", "Train to Busan", "sinners", "Se7en", "The Conjuring", "tlou", "squid"]
+  },
+  mika: {
+    name: "3AM Thoughts Starter Pack",
+    description: "mga pinapanood ko pag hindi ako makatulog at gusto kong maramdaman ang lahat.",
+    items: ["Before Sunrise", "Past Lives", "Eternal Sunshine of the Spotless Mind", "euphoria", "Lady Bird", "lotus", "Call Me by Your Name"]
+  },
+  paolo: {
+    name: "Tropa Approved: Pang-Movie Night sa Bahay",
+    description: "Na-test na sa tropa namin. Walang nakatulog, lahat tumawa, may konting nag-away kung sino magbabayad ng pizza.",
+    items: ["The Hangover", "Kita Kita", "Four Sisters and a Wedding", "spiderman", "21 Jump Street", "mario", "Jumanji: Welcome to the Jungle", "zootopia"]
+  }
 };
 
 // ---------------------------------------------------------------------------
@@ -283,6 +344,8 @@ function stars(value) {
   return Math.min(5, Math.max(1, Math.round(value * 2) / 2));
 }
 
+const pad = (n) => String(n).padStart(2, "0");
+
 // "2026-03-14 19:42:00", a random time on a day between from and to (YYYY-MM-DD)
 function randomMoment(from, to) {
   const start = new Date(`${from}T00:00:00`).getTime();
@@ -290,7 +353,6 @@ function randomMoment(from, to) {
   const day = new Date(start + random() * (end - start));
   const hour = 9 + Math.floor(random() * 14);
   const minute = Math.floor(random() * 60);
-  const pad = (n) => String(n).padStart(2, "0");
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())} ${pad(hour)}:${pad(minute)}:00`;
 }
 
@@ -298,74 +360,99 @@ function randomMoment(from, to) {
 function later(moment, days, today) {
   const date = moment.slice(0, 10);
   const until = new Date(new Date(`${date}T00:00:00`).getTime() + days * 86400000);
-  const last = until.toISOString().slice(0, 10) > today ? today : until.toISOString().slice(0, 10);
-  return randomMoment(date, last);
+  const last = `${until.getFullYear()}-${pad(until.getMonth() + 1)}-${pad(until.getDate())}`;
+  return randomMoment(date, last > today ? today : last);
 }
 
-// Finds a title on TMDB by name and year, saves it, and returns our title row
-async function loadTitle(item, mediaType) {
+// Finds a title on TMDB by name and year, saves it, and returns our title row (null if not found)
+const loaded = {};
+async function loadTitle(name, year, mediaType) {
+  const cacheKey = `${mediaType}:${name}:${year}`;
+  if (cacheKey in loaded) return loaded[cacheKey];
+
   const path = mediaType === "movie" ? "search/movie" : "search/tv";
   const yearKey = mediaType === "movie" ? "primary_release_year" : "first_air_date_year";
-  const data = await tmdb(path, { query: item.name, [yearKey]: item.year, include_adult: "false" });
+  let data = await tmdb(path, { query: name, [yearKey]: year, include_adult: "false" });
+
+  // Some titles are listed a year off on TMDB, so try again without the year
+  if (!(data.results || []).some((result) => result.poster_path)) {
+    data = await tmdb(path, { query: name, include_adult: "false" });
+  }
+
   const results = (data.results || []).filter((result) => result.poster_path);
-  const exact = results.find((result) => (result.title || result.name || "").toLowerCase() === item.name.toLowerCase());
+  const exact = results.find((result) => (result.title || result.name || "").toLowerCase() === name.toLowerCase());
   const found = exact || results[0];
 
-  if (!found) return null;
+  if (!found) {
+    loaded[cacheKey] = null;
+    return null;
+  }
 
   await saveItems([found], mediaType);
 
   const type = mediaType === "movie" ? "film" : "series";
   const [rows] = await db.query("SELECT * FROM titles WHERE tmdb_id = ? AND type = ?", [found.id, type]);
-  const title = rows[0];
-
-  title.key = item.key;
-  title.watchedFrom = item.watched || found.release_date || `${item.year}-01-01`;
-  return title;
+  rows[0].releaseDate = found.release_date || found.first_air_date || `${year}-01-01`;
+  loaded[cacheKey] = rows[0];
+  return rows[0];
 }
 
 // ---------------------------------------------------------------------------
 // MAIN
 // ---------------------------------------------------------------------------
-async function reset() {
+async function removeDemo() {
   const [result] = await db.query("DELETE FROM users WHERE email LIKE ?", [`%${DEMO_DOMAIN}`]);
-  console.log(`Removed ${result.affectedRows} demo members and everything they made.`);
+  return result.affectedRows;
 }
 
 async function main() {
   if (process.argv.includes("--reset")) {
-    await reset();
+    console.log(`Removed ${await removeDemo()} demo members and everything they made.`);
     return;
   }
 
-  const [existing] = await db.query("SELECT COUNT(*) AS total FROM users WHERE email LIKE ?", [`%${DEMO_DOMAIN}`]);
-  if (existing[0].total > 0) {
-    console.log("The demo members are already there. To make them again, run:  node src/scripts/seedDemo.js --reset");
-    return;
-  }
+  // Running it again replaces the old demo members
+  const removed = await removeDemo();
+  if (removed > 0) console.log(`Replaced the ${removed} old demo members.`);
 
   const today = new Date().toISOString().slice(0, 10);
 
-  // 1. The 20 titles
+  // 1. The 20 titles everyone logs
   console.log("Loading the 20 titles from TMDB...");
-  const titles = [];
-  for (const item of FILMS) titles.push({ item, row: await loadTitle(item, "movie") });
-  for (const item of SERIES) titles.push({ item, row: await loadTitle(item, "tv") });
+  const shows = [];
+  for (const item of [...FILMS, ...SERIES]) {
+    const row = await loadTitle(item.name, item.year, FILMS.includes(item) ? "movie" : "tv");
+    const watchedFrom = item.watched || (row && row.releaseDate);
 
-  const usable = [];
-  titles.forEach(({ item, row }) => {
     if (!row) {
       console.log(`  Not found on TMDB, skipped: ${item.name}`);
-    } else if (row.watchedFrom > today) {
+    } else if (watchedFrom > today) {
       console.log(`  Not out yet, skipped: ${item.name}`);
     } else {
-      usable.push(row);
+      shows.push({ ...row, key: item.key, watchedFrom });
       console.log(`  ${row.title} (${row.year})`);
     }
-  });
-  const byKey = Object.fromEntries(usable.map((title) => [title.key, title]));
+  }
+  const byKey = Object.fromEntries(shows.map((title) => [title.key, title]));
 
-  // 2. The 10 members
+  // 2. Everyone's favorites, from any year
+  console.log("Loading everyone's favorites from TMDB...");
+  const favoritesOf = {};
+  for (const [username, picks] of Object.entries(FAVORITES)) {
+    favoritesOf[username] = { film: [], series: [] };
+    for (const kind of ["film", "series"]) {
+      for (const [name, year] of picks[kind]) {
+        const row = await loadTitle(name, year, kind === "film" ? "movie" : "tv");
+        if (row) {
+          favoritesOf[username][kind].push({ ...row, pickedAs: name });
+        } else {
+          console.log(`  Not found on TMDB, skipped: ${name}`);
+        }
+      }
+    }
+  }
+
+  // 3. The 10 members
   console.log("Making the 10 demo members...");
   const members = [];
   for (const member of MEMBERS) {
@@ -382,62 +469,42 @@ async function main() {
        VALUES (?, ?, ?, ?, ?, ?)`,
       [member.username, `${member.username}${DEMO_DOMAIN}`, hash, member.name, member.bio, joined]
     );
-    members.push({ ...member, id: result.insertId, ratings: {} });
+    members.push({ ...member, id: result.insertId });
   }
-  const byName = Object.fromEntries(members.map((member) => [member.username, member]));
 
-  // 3. Star ratings: TMDB's score out of 10 turned into stars, moved by each member's mood
-  usable.forEach((title) => {
-    const base = title.tmdb_rating ? Number(title.tmdb_rating) / 2 : 3.5;
-    members.forEach((member) => {
-      member.ratings[title.key] = stars(base + member.mood + pick([-0.5, 0, 0, 0.5]));
-    });
-  });
-
-  // 4. Reviews: 5 members per title, the happiest review to the highest rating
-  const reviewsOf = {}; // username -> { titleKey: { text, rating } }
-  members.forEach((member) => { reviewsOf[member.username] = {}; });
-
-  const reviewCount = Object.fromEntries(members.map((member) => [member.username, 0]));
-
-  shuffle(usable).forEach((title) => {
-    // The 5 members with the fewest reviews so far (ties picked at random), so everyone ends up with about 10
-    const reviewers = shuffle(members)
-      .sort((a, b) => reviewCount[a.username] - reviewCount[b.username])
-      .slice(0, 5)
-      .sort((a, b) => b.ratings[title.key] - a.ratings[title.key]);
-
-    reviewers.forEach((member, i) => {
-      reviewCount[member.username] += 1;
-      const rating = stars(member.ratings[title.key] + REVIEW_TONE[i]);
-      member.ratings[title.key] = rating; // the diary uses the same stars as the review
-      reviewsOf[member.username][title.key] = { text: REVIEWS[title.key][i], rating };
-    });
-  });
-
-  // 5. Diary entries (all 20 for everyone) and reviews
+  // 4. Logs: all 20 for everyone. Reviewed titles use the review's stars; the rest start
+  //    from TMDB's score out of 10 turned into stars, moved by the member's mood.
   console.log("Logging, rating and reviewing...");
   const reviewIds = [];
+  const ratingsOf = {};
+  let logCount = 0;
+
   for (const member of members) {
-    for (const title of usable) {
+    const myReviews = Object.fromEntries((REVIEWS[member.username] || []).map((review) => [review.t, review]));
+    ratingsOf[member.username] = {};
+
+    for (const title of shows) {
+      const review = myReviews[title.key];
+      const base = title.tmdb_rating ? Number(title.tmdb_rating) / 2 : 3.5;
+      const rating = review ? review.s : stars(base + member.mood + pick([-0.5, 0, 0, 0.5]));
       const moment = randomMoment(title.watchedFrom, today);
-      const rating = member.ratings[title.key];
+      ratingsOf[member.username][title.key] = rating;
 
       await db.query(
         `INSERT INTO diary_entries (user_id, title_id, status, rating, watched_on, created_at, updated_at)
          VALUES (?, ?, 'completed', ?, ?, ?, ?)`,
         [member.id, title.id, rating, moment.slice(0, 10), moment, moment]
       );
+      logCount += 1;
 
-      const review = reviewsOf[member.username][title.key];
       if (review) {
         const posted = later(moment, 1, today);
         const [result] = await db.query(
           `INSERT INTO reviews (user_id, title_id, rating, body, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?)`,
-          [member.id, title.id, review.rating, review.text, posted, posted]
+          [member.id, title.id, review.s, review.text, posted, posted]
         );
-        reviewIds.push({ id: result.insertId, author: member.id, posted });
+        reviewIds.push({ id: result.insertId, author: member, posted });
       }
 
       // Liked titles: everything rated 4.5 or more, and some of the 4s
@@ -447,28 +514,53 @@ async function main() {
     }
   }
 
-  // 6. Top 5 favorite films and series: their highest rated
+  // 5. Favorites: their top 5 films and series, also logged as rewatches with high stars
+  console.log("Saving favorites...");
+  const byFavoriteName = {};
   for (const member of members) {
-    for (const type of ["film", "series"]) {
-      const top = shuffle(usable.filter((title) => title.type === type))
-        .sort((a, b) => member.ratings[b.key] - member.ratings[a.key])
-        .slice(0, 5);
+    const loggedIds = new Set(shows.map((title) => title.id));
 
-      for (let i = 0; i < top.length; i++) {
-        await db.query("INSERT INTO favorites (user_id, kind, position, title_id) VALUES (?, ?, ?, ?)", [member.id, type, i + 1, top[i].id]);
+    for (const kind of ["film", "series"]) {
+      const picks = favoritesOf[member.username][kind].slice(0, 5);
+
+      for (let i = 0; i < picks.length; i++) {
+        const title = picks[i];
+        byFavoriteName[title.pickedAs] = title;
+
+        await db.query("INSERT INTO favorites (user_id, kind, position, title_id) VALUES (?, ?, ?, ?)", [member.id, kind, i + 1, title.id]);
+
+        // Favorites they haven't logged yet: a rewatch this year, 4.5 or 5 stars, liked
+        if (!loggedIds.has(title.id)) {
+          loggedIds.add(title.id);
+          const moment = randomMoment("2025-02-01", today);
+          const rating = i < 3 ? 5 : pick([4.5, 5]);
+
+          await db.query(
+            `INSERT INTO diary_entries (user_id, title_id, status, rating, watched_on, created_at, updated_at)
+             VALUES (?, ?, 'completed', ?, ?, ?, ?)`,
+            [member.id, title.id, rating, moment.slice(0, 10), moment, moment]
+          );
+          await db.query("INSERT IGNORE INTO title_likes (user_id, title_id, created_at) VALUES (?, ?, ?)", [member.id, title.id, moment]);
+          logCount += 1;
+        } else {
+          // Already logged as one of the 20: make sure it's liked
+          await db.query("INSERT IGNORE INTO title_likes (user_id, title_id) VALUES (?, ?)", [member.id, title.id]);
+        }
       }
     }
   }
 
-  // 7. One list each
+  // 6. One list each
   console.log("Making the lists...");
   const listIds = [];
   for (const member of members) {
     const plan = LISTS[member.username];
-    const keys = plan.titles === "top10"
-      ? [...usable].sort((a, b) => member.ratings[b.key] - member.ratings[a.key]).slice(0, 10).map((title) => title.key)
-      : plan.titles;
-    const items = keys.map((key) => byKey[key]).filter(Boolean);
+    if (!plan) continue;
+
+    const items = plan.items
+      .map((item) => byKey[item] || byFavoriteName[item])
+      .filter(Boolean)
+      .filter((title, i, list) => list.findIndex((other) => other.id === title.id) === i);
     const made = randomMoment("2026-05-01", today);
 
     const [result] = await db.query(
@@ -478,18 +570,17 @@ async function main() {
     for (let i = 0; i < items.length; i++) {
       await db.query("INSERT INTO list_items (list_id, title_id, position) VALUES (?, ?, ?)", [result.insertId, items[i].id, i + 1]);
     }
-    listIds.push({ id: result.insertId, author: member.id, made });
+    listIds.push({ id: result.insertId, author: member, made });
   }
 
-  // 8. Follows: everyone follows ney, some follow olise, and each follows 3 to 5 other demo members
+  // 7. Follows: everyone follows ney, some follow olise, and each follows 3 to 5 other demo members
   console.log("Following, liking and commenting...");
   const [special] = await db.query(
-    "SELECT id, username FROM users WHERE LOWER(username) IN (?, ?) OR LOWER(display_name) IN (?, ?)",
-    [FOLLOW_ALL, FOLLOW_SOME, FOLLOW_ALL, FOLLOW_SOME]
+    "SELECT id, username FROM users WHERE LOWER(username) IN (?, ?)",
+    [FOLLOW_ALL, FOLLOW_SOME]
   );
-  const findSpecial = (name) => special.find((user) => user.username.toLowerCase() === name) || null;
-  const ney = findSpecial(FOLLOW_ALL);
-  const olise = findSpecial(FOLLOW_SOME);
+  const ney = special.find((user) => user.username.toLowerCase() === FOLLOW_ALL);
+  const olise = special.find((user) => user.username.toLowerCase() === FOLLOW_SOME);
 
   for (const member of members) {
     const follows = new Set();
@@ -505,35 +596,38 @@ async function main() {
       ]);
     }
   }
-  if (!ney) console.log(`  No account named "${FOLLOW_ALL}" was found, so nobody followed it.`);
-  if (!olise) console.log(`  No account named "${FOLLOW_SOME}" was found, so nobody followed it.`);
+  if (!ney) console.log(`  No account with the username "${FOLLOW_ALL}" was found, so nobody followed it.`);
+  if (!olise) console.log(`  No account with the username "${FOLLOW_SOME}" was found, so nobody followed it.`);
 
-  // 9. Likes and comments on reviews, likes and saves on lists
+  // 8. Likes and comments on reviews (each member comments in their own voice)
   for (const review of reviewIds) {
-    const fans = shuffle(members.filter((member) => member.id !== review.author)).slice(0, Math.floor(random() * 6));
+    const others = members.filter((member) => member.id !== review.author.id);
+    const fans = shuffle(others).slice(0, Math.floor(random() * 6));
     for (const fan of fans) {
       await db.query("INSERT INTO likes (user_id, review_id, created_at) VALUES (?, ?, ?)", [fan.id, review.id, later(review.posted, 5, today)]);
     }
     if (random() < 0.3) {
-      const commenter = pick(members.filter((member) => member.id !== review.author));
+      const commenter = pick(others);
       await db.query("INSERT INTO comments (review_id, user_id, body, created_at) VALUES (?, ?, ?, ?)", [
-        review.id, commenter.id, pick(COMMENTS), later(review.posted, 3, today)
+        review.id, commenter.id, pick(COMMENTS[commenter.username]), later(review.posted, 3, today)
       ]);
     }
   }
 
+  // 9. Likes, saves and comments on lists
   for (const list of listIds) {
-    const fans = shuffle(members.filter((member) => member.id !== list.author)).slice(0, 2 + Math.floor(random() * 5));
+    const others = members.filter((member) => member.id !== list.author.id);
+    const fans = shuffle(others).slice(0, 2 + Math.floor(random() * 5));
     for (const fan of fans) {
       await db.query("INSERT INTO list_likes (user_id, list_id, created_at) VALUES (?, ?, ?)", [fan.id, list.id, later(list.made, 7, today)]);
       if (random() < 0.4) {
         await db.query("INSERT INTO list_saves (user_id, list_id, created_at) VALUES (?, ?, ?)", [fan.id, list.id, later(list.made, 7, today)]);
       }
     }
-    if (random() < 0.6) {
-      const commenter = pick(members.filter((member) => member.id !== list.author));
+    if (random() < 0.7) {
+      const commenter = pick(others);
       await db.query("INSERT INTO list_comments (list_id, user_id, body, created_at) VALUES (?, ?, ?, ?)", [
-        list.id, commenter.id, pick(COMMENTS), later(list.made, 5, today)
+        list.id, commenter.id, pick(COMMENTS[commenter.username]), later(list.made, 5, today)
       ]);
     }
   }
@@ -541,13 +635,13 @@ async function main() {
   // 10. Feature 2 demo members on Community, if there's room (4 at most)
   const [[{ featured }]] = await db.query("SELECT COUNT(*) AS featured FROM users WHERE is_featured = 1");
   const room = Math.max(0, 4 - Number(featured));
-  const toFeature = FEATURE.map((username) => byName[username]).filter(Boolean).slice(0, room);
+  const toFeature = FEATURE.map((username) => members.find((member) => member.username === username)).filter(Boolean).slice(0, room);
   for (const member of toFeature) {
     await db.query("UPDATE users SET is_featured = 1 WHERE id = ?", [member.id]);
   }
 
   console.log("");
-  console.log(`Done: ${members.length} members, ${usable.length} titles, ${members.length * usable.length} logs, ${reviewIds.length} reviews, ${listIds.length} lists.`);
+  console.log(`Done: ${members.length} members, ${shows.length} titles, ${logCount} logs, ${reviewIds.length} reviews, ${listIds.length} lists.`);
   if (toFeature.length > 0) console.log(`Featured on Community: ${toFeature.map((m) => m.name).join(", ")}`);
   console.log("Log in as any of them with the username + 12345, e.g. alex / alex12345.");
 }

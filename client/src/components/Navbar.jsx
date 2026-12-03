@@ -32,6 +32,7 @@ export default function Navbar() {
   const [search, setSearch] = useState("");
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false); // the ☰ menu on phones
   const closeTimer = useRef(null);
   const [quickLog, setQuickLog] = useState(false);
   const [toast, setToast] = useState(null);
@@ -52,6 +53,7 @@ export default function Navbar() {
     event.preventDefault();
     navigate(`/browse?q=${encodeURIComponent(search.trim())}`);
     setSearch("");
+    setMobileOpen(false);
   }
 
   function handleLogout() {
@@ -62,10 +64,10 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-black">
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-6 py-3">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6 md:gap-6">
         <Logo />
 
-        <form onSubmit={handleSearch} className="relative w-full max-w-sm">
+        <form onSubmit={handleSearch} className="relative hidden w-full max-w-sm md:block">
           <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             value={search}
@@ -75,10 +77,12 @@ export default function Navbar() {
           />
         </form>
 
-        <nav className="flex items-center gap-5">
-          <NavLink to="/browse" className={navClass}>Browse</NavLink>
-          <NavLink to="/lists" className={navClass}>Lists</NavLink>
-          <NavLink to="/community" className={navClass}>Community</NavLink>
+        <nav className="flex items-center gap-3 sm:gap-5">
+          <div className="hidden items-center gap-5 md:flex">
+            <NavLink to="/browse" className={navClass}>Browse</NavLink>
+            <NavLink to="/lists" className={navClass}>Lists</NavLink>
+            <NavLink to="/community" className={navClass}>Community</NavLink>
+          </div>
 
           {user && (
             <button
@@ -86,7 +90,8 @@ export default function Navbar() {
               onClick={() => setQuickLog(true)}
               className="btn-primary flex items-center gap-1.5 py-1.5"
             >
-              <Icon name="plus" size={16} strokeWidth={3} /> Log
+              <Icon name="plus" size={16} strokeWidth={3} />
+              <span className="hidden sm:inline">Log</span>
             </button>
           )}
 
@@ -104,7 +109,7 @@ export default function Navbar() {
 
               {menuOpen && (
                 <div
-                  className="absolute right-0 top-full w-48 rounded-lg border border-line bg-surface py-2 text-sm shadow-xl"
+                  className="absolute right-0 top-full max-h-[80vh] w-48 overflow-y-auto rounded-lg border border-line bg-surface py-2 text-sm shadow-xl"
                   onClick={() => setMenuOpen(false)}
                 >
                   <p className="px-4 pb-2 text-xs text-muted">@{user.username}</p>
@@ -130,12 +135,44 @@ export default function Navbar() {
             </div>
           ) : (
             <>
-              <Link to="/login" className="text-sm text-muted hover:text-snow">Log in</Link>
+              <Link to="/login" className="hidden text-sm text-muted hover:text-snow md:inline">Log in</Link>
               <Link to="/register" className="btn-primary">Sign up</Link>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label="Menu"
+            aria-expanded={mobileOpen}
+            className="rounded-lg p-1.5 text-muted hover:text-snow md:hidden"
+          >
+            <Icon name={mobileOpen ? "x" : "menu"} size={22} />
+          </button>
         </nav>
       </div>
+
+      {/* PHONES: search and the page links, under the navbar */}
+      {mobileOpen && (
+        <div className="border-t border-line px-4 pb-4 pt-3 md:hidden">
+          <form onSubmit={handleSearch} className="relative">
+            <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search a film or series"
+              className="input pl-9"
+            />
+          </form>
+
+          <div className="mt-3 flex flex-col text-[15px]" onClick={() => setMobileOpen(false)}>
+            <NavLink to="/browse" className="border-b border-line py-3">Browse</NavLink>
+            <NavLink to="/lists" className="border-b border-line py-3">Lists</NavLink>
+            <NavLink to="/community" className="border-b border-line py-3">Community</NavLink>
+            {!user && <NavLink to="/login" className="py-3 text-muted">Log in</NavLink>}
+          </div>
+        </div>
+      )}
 
       {quickLog && (
         <QuickLog

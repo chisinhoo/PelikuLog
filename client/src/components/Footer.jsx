@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Logo from "./Logo";
+import { CONTACT_EMAIL } from "../utils/site";
 
 // Phones: the logo and copyright on one row, then the TMDB credit in small text.
 // Laptops: the logo and description on the left, the copyright and TMDB credit on the right.
@@ -48,6 +49,9 @@ export default function Footer() {
             <div className="mt-2 flex gap-4 text-[11px] md:mt-3 md:justify-end md:text-xs">
               <Link to="/privacy" className="hover:text-snow hover:underline">Privacy Policy</Link>
               <Link to="/terms" className="hover:text-snow hover:underline">Terms of Service</Link>
+              <a href={`mailto:${CONTACT_EMAIL}`} title={CONTACT_EMAIL} className="hover:text-snow hover:underline">
+                Contact
+              </a>
             </div>
           </div>
         </div>

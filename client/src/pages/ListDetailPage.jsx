@@ -88,7 +88,8 @@ export default function ListDetailPage() {
   if (!list) return <p className="page text-muted">Loading...</p>;
 
   const isOwner = user && user.id === list.user_id;
-  const owner = list.display_name || list.username;
+  const byPelikuLog = list.owner_role === "admin";
+  const owner = byPelikuLog ? "PelikuLog" : list.display_name || list.username;
   const joined = (list.collaborators || []).filter((person) => person.status === "accepted");
 
   // The decades this list has titles from, newest first
@@ -127,10 +128,14 @@ export default function ListDetailPage() {
 
           <div className="mt-8 flex items-center justify-between gap-6">
             <div className="flex items-center gap-3 text-sm">
-              <Avatar name={owner} src={list.avatar_url} size="h-9 w-9 text-sm" />
+              <Avatar name={owner} src={byPelikuLog ? null : list.avatar_url} size="h-9 w-9 text-sm" />
               <p>
                 <span className="text-muted">List by </span>
-                <Link to={`/u/${list.username}`} className="font-semibold hover:underline">{owner}</Link>
+                {byPelikuLog ? (
+                  <span className="font-semibold">PelikuLog</span>
+                ) : (
+                  <Link to={`/u/${list.username}`} className="font-semibold hover:underline">{owner}</Link>
+                )}
                 {joined.length > 0 && (
                   <span className="text-muted">
                     {" "}with {joined.map((person) => person.display_name || person.username).join(", ")}

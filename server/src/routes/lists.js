@@ -46,7 +46,7 @@ router.get("/", optionalAuth, async (req, res) => {
     const viewerId = req.user ? req.user.id : 0;
     let sql = `
       SELECT l.id, l.name, l.description, l.is_public, l.created_at,
-        u.username, u.display_name, u.avatar_url,
+        u.username, u.display_name, u.avatar_url, u.role AS owner_role,
         (SELECT COUNT(*) FROM list_items li WHERE li.list_id = l.id) AS item_count,
         (SELECT COUNT(*) FROM list_likes ll WHERE ll.list_id = l.id) AS like_count,
         (SELECT COUNT(*) FROM list_comments lc WHERE lc.list_id = l.id) AS comment_count,
@@ -144,7 +144,7 @@ router.post("/:id/invite", requireAuth, blockAdmin, async (req, res) => {
 router.get("/:id", optionalAuth, async (req, res) => {
   try {
     const [lists] = await db.query(
-      `SELECT l.*, u.username, u.display_name, u.avatar_url FROM lists l
+      `SELECT l.*, u.username, u.display_name, u.avatar_url, u.role AS owner_role FROM lists l
        JOIN users u ON u.id = l.user_id
        WHERE l.id = ?`,
       [Number(req.params.id)]
@@ -215,7 +215,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
 });
 
 // POST: Create a list
-router.post("/", requireAuth, blockAdmin, async (req, res) => {
+router.post("/", requireAuth, async (req, res) => {
   try {
     const { error, data } = cleanList(req.body);
 
@@ -238,7 +238,7 @@ router.post("/", requireAuth, blockAdmin, async (req, res) => {
 });
 
 // PUT: Update my list
-router.put("/:id", requireAuth, blockAdmin, async (req, res) => {
+router.put("/:id", requireAuth, async (req, res) => {
   try {
     const listId = Number(req.params.id);
     const { error, data } = cleanList(req.body);
@@ -275,7 +275,7 @@ router.put("/:id", requireAuth, blockAdmin, async (req, res) => {
 });
 
 // DELETE: Delete my list
-router.delete("/:id", requireAuth, blockAdmin, async (req, res) => {
+router.delete("/:id", requireAuth, async (req, res) => {
   try {
     const [result] = await db.query(
       "DELETE FROM lists WHERE id = ? AND user_id = ?",

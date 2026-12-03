@@ -10,6 +10,7 @@ const LINKS = [
   { to: "/admin", label: "Dashboard", end: true },
   { to: "/admin/users", label: "Users" },
   { to: "/admin/titles", label: "Titles" },
+  { to: "/admin/lists", label: "Lists" },
   { to: "/admin/reviews", label: "Reviews" },
   { to: "/admin/reports", label: "Reports" }
 ];
@@ -58,6 +59,13 @@ export default function AdminLayout() {
               <p className="px-4 pb-2 text-xs text-muted">
                 Signed in as <span className="text-snow">@{user.username}</span>
               </p>
+              <button
+                type="button"
+                onClick={() => { setMenuOpen(false); navigate("/admin/lists"); }}
+                className="block w-full px-4 py-2 text-left hover:bg-raised"
+              >
+                PelikuLog lists
+              </button>
               <button
                 type="button"
                 onClick={() => { setMenuOpen(false); setShowEdit(true); }}

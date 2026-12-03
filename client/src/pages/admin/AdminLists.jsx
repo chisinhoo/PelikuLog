@@ -1,0 +1,110 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import api, { errorMessage } from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
+import ConfirmModal from "../../components/ConfirmModal";
+import Toast from "../../components/Toast";
+import { formatDate } from "../../utils/format";
+
+// The admin's PelikuLog lists: recommendation lists shown on the site as "By PelikuLog"
+export default function AdminLists() {
+  const { user } = useAuth();
+  const [lists, setLists] = useState(null); // null = still loading
+  const [deleting, setDeleting] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  async function loadLists() {
+    const response = await api.get("/lists", { params: { user: user.username } });
+    setLists(response.data);
+  }
+
+  useEffect(() => {
+    loadLists().catch(console.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function confirmDelete() {
+    try {
+      await api.delete(`/lists/${deleting.id}`);
+      setToast({ text: `${deleting.name} was deleted.` });
+      setDeleting(null);
+      await loadLists();
+    } catch (err) {
+      setDeleting(null);
+      setToast({ text: errorMessage(err, "Unable to delete the list."), error: true });
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex items-end justify-between">
+        <div>
+          <h1 className="heading">PelikuLog lists</h1>
+          <p className="mt-1 text-base text-muted">Recommendation lists shown on the site as "By PelikuLog".</p>
+        </div>
+        <Link to="/admin/lists/new" className="btn-primary">New list</Link>
+      </div>
+
+      {lists === null ? (
+        <p className="mt-8 text-base text-muted">Loading lists...</p>
+      ) : lists.length === 0 ? (
+        <p className="mt-8 text-base text-muted">No PelikuLog lists yet. Make the first one.</p>
+      ) : (
+        <table className="admin-table mt-8">
+          <thead>
+            <tr>
+              <th>List</th>
+              <th>Titles</th>
+              <th>Visibility</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lists.map((list) => (
+              <tr key={list.id}>
+                <td>
+                  <div className="flex items-center gap-3">
+                    <div className="flex">
+                      {list.posters.slice(0, 3).map((poster, index) => (
+                        <img
+                          key={index}
+                          src={poster}
+                          alt=""
+                          style={{ zIndex: 3 - index }}
+                          className={`${index ? "-ml-4" : ""} h-12 w-8 rounded object-cover ring-1 ring-black/60`}
+                        />
+                      ))}
+                    </div>
+                    <span className="font-semibold">{list.name}</span>
+                  </div>
+                </td>
+                <td>{list.item_count}</td>
+                <td>{list.is_public ? "Public" : "Private"}</td>
+                <td className="whitespace-nowrap">{formatDate(list.created_at)}</td>
+                <td>
+                  <div className="flex flex-wrap gap-2">
+                    <Link to={`/admin/lists/${list.id}/edit`} className="btn-view">Edit</Link>
+                    <button type="button" onClick={() => setDeleting(list)} className="btn-delete">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {deleting && (
+        <ConfirmModal
+          title={`Delete ${deleting.name}?`}
+          message="The list and its titles will be deleted. This cannot be undone."
+          confirmText="Delete list"
+          onConfirm={confirmDelete}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
+    </div>
+  );
+}

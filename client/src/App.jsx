@@ -19,6 +19,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminReviews from "./pages/admin/AdminReviews";
 import AdminReports from "./pages/admin/AdminReports";
+import AdminLists from "./pages/admin/AdminLists";
 
 function NotFound() {
   return (
@@ -60,6 +61,9 @@ export default function App() {
             <Route index element={<AdminDashboard />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="titles" element={<AdminTitles />} />
+            <Route path="lists" element={<AdminLists />} />
+            <Route path="lists/new" element={<ListEditorPage />} />
+            <Route path="lists/:id/edit" element={<ListEditorPage />} />
             <Route path="reviews" element={<AdminReviews />} />
             <Route path="reports" element={<AdminReports />} />
           </Route>

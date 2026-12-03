@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import Icon from "../components/Icon";
 import CollaboratorsPanel from "../components/CollaboratorsPanel";
+import { useAuth } from "../context/AuthContext";
 
 const NO_POSTER = "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster";
 
@@ -11,6 +12,8 @@ export default function ListEditorPage() {
   const { id } = useParams();
   const isEditing = Boolean(id);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = Boolean(user) && user.role === "admin"; // making a PelikuLog list
 
   const [form, setForm] = useState({ name: "", description: "", is_public: true });
   const [added, setAdded] = useState([]);
@@ -97,10 +100,10 @@ export default function ListEditorPage() {
 
       if (isEditing) {
         await api.put(`/lists/${id}`, data);
-        navigate(`/lists/${id}`);
+        navigate(isAdmin ? "/admin/lists" : `/lists/${id}`);
       } else {
         const response = await api.post("/lists", data);
-        navigate(`/lists/${response.data.id}`);
+        navigate(isAdmin ? "/admin/lists" : `/lists/${response.data.id}`);
       }
     } catch (err) {
       setError(errorMessage(err, "Unable to save this list."));
@@ -177,7 +180,7 @@ export default function ListEditorPage() {
               </div>
             </div>
 
-            {isOwner && <CollaboratorsPanel listId={id} />}
+            {isOwner && !isAdmin && <CollaboratorsPanel listId={id} />}
           </div>
 
           {/* RIGHT: find titles to add */}

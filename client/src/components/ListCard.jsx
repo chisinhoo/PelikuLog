@@ -35,10 +35,17 @@ export default function ListCard({ list }) {
         </Link>
         {!list.is_public && <span className="mt-1 text-xs text-muted">Private</span>}
 
-        <Link to={`/u/${list.username}`} className="mt-3 flex items-center gap-2 text-sm hover:underline">
-          <Avatar name={owner} src={list.avatar_url} size="h-6 w-6 text-xs" />
-          {owner}
-        </Link>
+        {list.owner_role === "admin" ? (
+          <p className="mt-3 flex items-center gap-2 text-sm">
+            <Avatar name="PelikuLog" size="h-6 w-6 text-xs" />
+            PelikuLog
+          </p>
+        ) : (
+          <Link to={`/u/${list.username}`} className="mt-3 flex items-center gap-2 text-sm hover:underline">
+            <Avatar name={owner} src={list.avatar_url} size="h-6 w-6 text-xs" />
+            {owner}
+          </Link>
+        )}
 
         <div className="mt-auto flex items-center gap-5 pt-4 text-sm text-muted">
           <span>{list.item_count} {Number(list.item_count) === 1 ? "title" : "titles"}</span>

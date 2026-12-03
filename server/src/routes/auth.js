@@ -163,6 +163,12 @@ router.post("/google", async (req, res) => {
       user = created[0];
     }
 
+    // An account with no picture yet takes the Google picture
+    if (!user.avatar_url && google.picture) {
+      await db.query("UPDATE users SET avatar_url = ? WHERE id = ?", [google.picture, user.id]);
+      user.avatar_url = google.picture;
+    }
+
     if (user.status === "suspended") {
       return res.status(403).json({ message: "Your account is suspended." });
     }

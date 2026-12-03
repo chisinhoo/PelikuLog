@@ -4,8 +4,15 @@ import Modal from "./Modal";
 import Avatar from "./Avatar";
 import { resizeImage } from "../utils/image";
 
+const TABS = [
+  { value: "profile", label: "Profile" },
+  { value: "picture", label: "Picture" }
+];
+
+// The Edit profile window, with a tab for each part.
 // showBio: false for the admin, who has no public profile
 export default function EditProfileModal({ profile, onClose, onSaved, showBio = true }) {
+  const [tab, setTab] = useState("profile");
   const [form, setForm] = useState({
     display_name: profile.display_name || profile.username,
     bio: profile.bio || "",
@@ -46,53 +53,75 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
 
   return (
     <Modal title="Edit profile" onClose={onClose}>
+      {/* TABS */}
+      <div className="mb-5 flex gap-6 border-b border-line text-sm">
+        {TABS.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            onClick={() => setTab(item.value)}
+            className={`-mb-px border-b-2 pb-2.5 font-medium transition-colors ${
+              tab === item.value ? "border-garnet text-snow" : "border-transparent text-muted hover:text-snow"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <form onSubmit={handleSave} className="space-y-4">
-        <div className="flex items-center gap-4">
-          <Avatar
-            name={form.display_name || profile.username}
-            src={form.avatar_url}
-            size="h-20 w-20 text-3xl"
-          />
-          <div className="flex flex-col items-start gap-2">
-            <label className="btn-secondary cursor-pointer">
-              Upload picture
-              <input type="file" accept="image/*" onChange={handlePicture} className="hidden" />
-            </label>
-            {form.avatar_url && (
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, avatar_url: null })}
-                className="btn-text text-danger"
-              >
-                Remove picture
-              </button>
+        {tab === "profile" && (
+          <>
+            <div>
+              <label className="label" htmlFor="display_name">Display name</label>
+              <input
+                id="display_name"
+                value={form.display_name}
+                onChange={(e) => setForm({ ...form, display_name: e.target.value })}
+                maxLength={80}
+                required
+                className="input"
+              />
+            </div>
+
+            {showBio && (
+              <div>
+                <label className="label" htmlFor="bio">Bio</label>
+                <textarea
+                  id="bio"
+                  rows="4"
+                  value={form.bio}
+                  onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                  maxLength={160}
+                  className="input"
+                />
+              </div>
             )}
-          </div>
-        </div>
+          </>
+        )}
 
-        <div>
-          <label className="label" htmlFor="display_name">Display name</label>
-          <input
-            id="display_name"
-            value={form.display_name}
-            onChange={(e) => setForm({ ...form, display_name: e.target.value })}
-            maxLength={80}
-            required
-            className="input"
-          />
-        </div>
-
-        {showBio && (
-          <div>
-            <label className="label" htmlFor="bio">Bio</label>
-            <textarea
-              id="bio"
-              rows="4"
-              value={form.bio}
-              onChange={(e) => setForm({ ...form, bio: e.target.value })}
-              maxLength={160}
-              className="input"
+        {tab === "picture" && (
+          <div className="flex items-center gap-5">
+            <Avatar
+              name={form.display_name || profile.username}
+              src={form.avatar_url}
+              size="h-24 w-24 text-4xl"
             />
+            <div className="flex flex-col items-start gap-2">
+              <label className="btn-secondary cursor-pointer">
+                Upload picture
+                <input type="file" accept="image/*" onChange={handlePicture} className="hidden" />
+              </label>
+              {form.avatar_url && (
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, avatar_url: null })}
+                  className="btn-text text-danger"
+                >
+                  Remove picture
+                </button>
+              )}
+            </div>
           </div>
         )}
 

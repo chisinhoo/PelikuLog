@@ -3,11 +3,13 @@ import api, { errorMessage } from "../services/api";
 import Modal from "./Modal";
 import Avatar from "./Avatar";
 import AvatarCropper from "./AvatarCropper";
+import ChangePassword from "./ChangePassword";
 import { readImageFile } from "../utils/image";
 
 const TABS = [
   { value: "profile", label: "Profile" },
-  { value: "picture", label: "Picture" }
+  { value: "picture", label: "Picture" },
+  { value: "password", label: "Password" }
 ];
 
 // The Edit profile window, with a tab for each part.
@@ -70,7 +72,9 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
         ))}
       </div>
 
-      <form onSubmit={handleSave} className="space-y-4">
+      {tab === "password" && <ChangePassword />}
+
+      <form onSubmit={handleSave} className={tab === "password" ? "hidden" : "space-y-4"}>
         {tab === "profile" && (
           <>
             <div>

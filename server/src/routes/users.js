@@ -1,4 +1,5 @@
 const express = require("express");
+const bcrypt = require("bcrypt");
 const router = express.Router();
 const db = require("../config/db");
 const { requireAuth, optionalAuth, blockAdmin } = require("../middleware/auth");
@@ -47,6 +48,36 @@ router.put("/me", requireAuth, async (req, res) => {
   } catch (error) {
     console.error("Error saving profile:", error);
     res.status(500).json({ message: "Failed to save profile" });
+  }
+});
+
+// PUT: Change my password. Body: { current_password, new_password }
+router.put("/me/password", requireAuth, async (req, res) => {
+  try {
+    const current = String(req.body.current_password || "");
+    const next = String(req.body.new_password || "");
+
+    if (next.length < 8) {
+      return res.status(400).json({ message: "Your new password must be at least 8 characters." });
+    }
+
+    const [users] = await db.query("SELECT password_hash FROM users WHERE id = ?", [req.user.id]);
+
+    if (users.length === 0 || !(await bcrypt.compare(current, users[0].password_hash))) {
+      return res.status(400).json({ message: "Your current password is wrong." });
+    }
+
+    if (await bcrypt.compare(next, users[0].password_hash)) {
+      return res.status(400).json({ message: "Pick a password that's different from your current one." });
+    }
+
+    const passwordHash = await bcrypt.hash(next, 10);
+    await db.query("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, req.user.id]);
+
+    res.json({ message: "Your password was changed." });
+  } catch (error) {
+    console.error("Error changing password:", error);
+    res.status(500).json({ message: "Failed to change your password" });
   }
 });
 

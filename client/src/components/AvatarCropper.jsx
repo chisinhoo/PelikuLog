@@ -93,7 +93,7 @@ export default function AvatarCropper({ src, onCancel, onDone }) {
         <div className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_9999px_rgba(0,0,0,0.6)] ring-2 ring-white/70" />
       </div>
 
-      <label className="flex w-64 items-center gap-3 text-xs text-muted">
+      <label className="flex w-full max-w-64 items-center gap-3 text-xs text-muted">
         Zoom
         <input
           type="range"

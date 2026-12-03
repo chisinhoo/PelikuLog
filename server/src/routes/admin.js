@@ -160,6 +160,52 @@ router.delete("/titles/:id", async (req, res) => {
 });
 
 
+/* ---------- LIST COMMENT REPORTS ---------- */
+
+// GET: Reports on list comments, open ones first
+router.get("/comment-reports", async (req, res) => {
+  try {
+    const [reports] = await db.query(`
+      SELECT cr.id, cr.reason, cr.status, cr.created_at, cr.comment_id,
+             c.body AS comment_body, author.username AS comment_author,
+             l.id AS list_id, l.name AS list_name, u.username AS reported_by
+      FROM list_comment_reports cr
+      JOIN list_comments c ON c.id = cr.comment_id
+      JOIN lists l ON l.id = c.list_id
+      JOIN users author ON author.id = c.user_id
+      JOIN users u ON u.id = cr.reporter_id
+      ORDER BY cr.status = 'resolved', cr.created_at DESC
+    `);
+
+    res.json(reports);
+  } catch (error) {
+    console.error("Error loading comment reports:", error);
+    res.status(500).json({ message: "Failed to load comment reports" });
+  }
+});
+
+// PATCH: Mark a comment report as resolved (the comment stays)
+router.patch("/comment-reports/:id/resolve", async (req, res) => {
+  try {
+    await db.query("UPDATE list_comment_reports SET status = 'resolved' WHERE id = ?", [Number(req.params.id)]);
+    res.json({ message: "Report resolved." });
+  } catch (error) {
+    console.error("Error resolving comment report:", error);
+    res.status(500).json({ message: "Failed to resolve report" });
+  }
+});
+
+// DELETE: Remove a list comment (its reports go with it)
+router.delete("/list-comments/:id", async (req, res) => {
+  try {
+    await db.query("DELETE FROM list_comments WHERE id = ?", [Number(req.params.id)]);
+    res.json({ message: "Comment removed." });
+  } catch (error) {
+    console.error("Error removing list comment:", error);
+    res.status(500).json({ message: "Failed to remove comment" });
+  }
+});
+
 /* ---------- TMDB ---------- */
 
 // Calls the TMDB API and returns its JSON
@@ -299,7 +345,8 @@ router.get("/stats", async (req, res) => {
         (SELECT COUNT(*) FROM reviews) AS reviews,
         (SELECT COUNT(*) FROM diary_entries WHERE status <> 'plan') AS diary_logs,
         (SELECT COUNT(*) FROM lists) AS lists,
-        (SELECT COUNT(*) FROM reports WHERE status = 'open') AS open_reports,
+        (SELECT COUNT(*) FROM reports WHERE status = 'open')
+          + (SELECT COUNT(*) FROM list_comment_reports WHERE status = 'open') AS open_reports,
         (SELECT COUNT(*) FROM users WHERE status = 'suspended') AS suspended_users,
         (SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL 7 DAY) AS users_week,
         (SELECT COUNT(*) FROM reviews WHERE created_at >= NOW() - INTERVAL 7 DAY) AS reviews_week,

@@ -1,50 +1,49 @@
 import { useEffect, useState } from "react";
 import api, { errorMessage } from "../../services/api";
 import ReportsTable from "../../components/ReportsTable";
+import CommentReportsTable from "../../components/CommentReportsTable";
 import Toast from "../../components/Toast";
 import Tabs from "../../components/Tabs";
 import Icon from "../../components/Icon";
 
 export default function AdminReports() {
+  const [kind, setKind] = useState("reviews"); // "reviews" or "comments"
   const [reports, setReports] = useState(null); // null = still loading
+  const [commentReports, setCommentReports] = useState([]);
   const [toast, setToast] = useState(null);
   const [tab, setTab] = useState("open"); // "open", "resolved" or "all"
   const [search, setSearch] = useState("");
 
   async function loadReports() {
-    const response = await api.get("/admin/reports");
-    setReports(response.data);
+    const [reviewResponse, commentResponse] = await Promise.all([
+      api.get("/admin/reports"),
+      api.get("/admin/comment-reports")
+    ]);
+    setReports(reviewResponse.data);
+    setCommentReports(commentResponse.data);
   }
 
   useEffect(() => {
     loadReports().catch(console.error);
   }, []);
 
-  async function handleResolve(id) {
+  // Runs one admin action, then shows a message and reloads the reports
+  async function run(action, success, failure) {
     try {
-      await api.patch(`/admin/reports/${id}/resolve`);
-      setToast({ text: "Report resolved. The review was kept." });
+      await action();
+      setToast({ text: success });
       await loadReports();
     } catch (err) {
-      setToast({ text: errorMessage(err, "Unable to resolve the report."), error: true });
+      setToast({ text: errorMessage(err, failure), error: true });
     }
   }
 
-  async function handleRemoveReview(reviewId) {
-    try {
-      await api.delete(`/admin/reviews/${reviewId}`);
-      setToast({ text: "Review removed." });
-      await loadReports();
-    } catch (err) {
-      setToast({ text: errorMessage(err, "Unable to remove the review."), error: true });
-    }
-  }
-
-  // Reports that match the search (reason, reporter, review author or title)
+  // Reports that match the search (reason, reporter, author, title or list)
   const word = search.trim().toLowerCase();
-  const all = (reports || []).filter((report) =>
+  const source = kind === "reviews" ? reports || [] : commentReports;
+  const all = source.filter((report) =>
     !word ||
-    [report.reason, report.reported_by, report.review_author, report.title]
+    [report.reason, report.reported_by, report.review_author, report.title, report.comment_author, report.list_name]
       .some((text) => String(text || "").toLowerCase().includes(word))
   );
   const counts = {
@@ -53,12 +52,30 @@ export default function AdminReports() {
     all: all.length
   };
   const shown = tab === "all" ? all : all.filter((report) => report.status === tab);
+  const openComments = commentReports.filter((report) => report.status === "open").length;
 
   return (
     <div>
       <h1 className="heading">Reports</h1>
 
-      <div className="mb-6 mt-8">
+      {/* What was reported: reviews or list comments */}
+      <div className="mt-6 inline-flex rounded-full border border-line p-0.5 text-base">
+        {[["reviews", "Reviews"], ["comments", "List comments"]].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setKind(value)}
+            className={`rounded-full px-5 py-1.5 ${kind === value ? "bg-garnet text-white" : "text-muted hover:text-snow"}`}
+          >
+            {label}
+            {value === "comments" && openComments > 0 && (
+              <span className="ml-2 rounded-full bg-gold px-2 text-sm font-semibold text-night">{openComments}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div className="mb-6 mt-6">
         <Tabs
           value={tab}
           onChange={setTab}
@@ -82,8 +99,18 @@ export default function AdminReports() {
 
       {reports === null ? (
         <p className="text-base text-muted">Loading reports...</p>
+      ) : kind === "reviews" ? (
+        <ReportsTable
+          reports={shown}
+          onResolve={(id) => run(() => api.patch(`/admin/reports/${id}/resolve`), "Report resolved. The review was kept.", "Unable to resolve the report.")}
+          onRemoveReview={(id) => run(() => api.delete(`/admin/reviews/${id}`), "Review removed.", "Unable to remove the review.")}
+        />
       ) : (
-        <ReportsTable reports={shown} onResolve={handleResolve} onRemoveReview={handleRemoveReview} />
+        <CommentReportsTable
+          reports={shown}
+          onResolve={(id) => run(() => api.patch(`/admin/comment-reports/${id}/resolve`), "Report resolved. The comment was kept.", "Unable to resolve the report.")}
+          onRemoveComment={(id) => run(() => api.delete(`/admin/list-comments/${id}`), "Comment removed.", "Unable to remove the comment.")}
+        />
       )}
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

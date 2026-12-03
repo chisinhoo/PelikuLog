@@ -43,15 +43,15 @@ button:disabled {
 /* Reusable classes so every page looks the same */
 @layer components {
   .page {
-    @apply mx-auto w-full max-w-[1200px] px-6 py-10;
+    @apply mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 sm:py-10;
   }
 
   .heading {
-    @apply font-display text-4xl font-semibold;
+    @apply font-display text-3xl font-semibold sm:text-4xl;
   }
 
   .section-title {
-    @apply font-display text-2xl font-semibold;
+    @apply font-display text-xl font-semibold sm:text-2xl;
   }
 
   .btn-primary {
@@ -277,6 +277,13 @@ select option {
   pointer-events: none;
 }
 
+/* Phones and tablets swipe the rows instead */
+@media (hover: none) {
+  .carousel-btn {
+    display: none;
+  }
+}
+
 /* Fades both sides of the Featured of the Day banner evenly, like a title page's backdrop,
    and darkens the bottom (where the text sits) so it stays readable */
 .featured-shade {
@@ -302,6 +309,12 @@ select option {
   max-width: 1440px;
   margin: 0 auto;
   overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .backdrop-wrap {
+    height: 260px;
+  }
 }
 
 .backdrop-fade {

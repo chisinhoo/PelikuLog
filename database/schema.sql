@@ -72,6 +72,7 @@ CREATE TABLE lists (
     name VARCHAR(100) NOT NULL,
     description TEXT,
     is_public BOOLEAN NOT NULL DEFAULT TRUE,
+    is_featured BOOLEAN NOT NULL DEFAULT FALSE, -- shown in Featured lists (PelikuLog lists only, up to 3)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

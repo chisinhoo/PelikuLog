@@ -160,6 +160,42 @@ router.delete("/titles/:id", async (req, res) => {
 });
 
 
+/* ---------- PELIKULOG LISTS ---------- */
+
+// PATCH: Feature or unfeature one of my lists. Body: { featured: true or false }
+// Only 3 lists can be featured at a time.
+router.patch("/lists/:id/feature", async (req, res) => {
+  try {
+    const listId = Number(req.params.id);
+    const featured = req.body.featured === true;
+
+    if (featured) {
+      const [[{ total }]] = await db.query(
+        "SELECT COUNT(*) AS total FROM lists WHERE is_featured = 1 AND id <> ?",
+        [listId]
+      );
+
+      if (total >= 3) {
+        return res.status(400).json({ message: "Only 3 lists can be featured. Unfeature one first." });
+      }
+    }
+
+    const [result] = await db.query(
+      "UPDATE lists SET is_featured = ? WHERE id = ? AND user_id = ?",
+      [featured, listId, req.user.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "List not found." });
+    }
+
+    res.json({ message: featured ? "List featured." : "List unfeatured." });
+  } catch (error) {
+    console.error("Error featuring list:", error);
+    res.status(500).json({ message: "Failed to feature the list" });
+  }
+});
+
 /* ---------- LIST COMMENT REPORTS ---------- */
 
 // GET: Reports on list comments, open ones first

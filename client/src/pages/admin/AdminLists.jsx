@@ -23,6 +23,16 @@ export default function AdminLists() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function toggleFeatured(list) {
+    try {
+      const response = await api.patch(`/admin/lists/${list.id}/feature`, { featured: !list.is_featured });
+      setToast({ text: response.data.message });
+      await loadLists();
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to change the featured lists."), error: true });
+    }
+  }
+
   async function confirmDelete() {
     try {
       await api.delete(`/lists/${deleting.id}`);
@@ -35,12 +45,16 @@ export default function AdminLists() {
     }
   }
 
+  const featuredCount = (lists || []).filter((list) => list.is_featured).length;
+
   return (
     <div>
       <div className="flex items-end justify-between">
         <div>
           <h1 className="heading">PelikuLog lists</h1>
-          <p className="mt-1 text-base text-muted">Recommendation lists shown on the site as "By PelikuLog".</p>
+          <p className="mt-1 text-base text-muted">
+            Recommendation lists shown on the site as "By PelikuLog". Featured: {featuredCount} of 3.
+          </p>
         </div>
         <Link to="/admin/lists/new" className="btn-primary">New list</Link>
       </div>
@@ -56,6 +70,7 @@ export default function AdminLists() {
               <th>List</th>
               <th>Titles</th>
               <th>Visibility</th>
+              <th>Featured</th>
               <th>Created</th>
               <th>Actions</th>
             </tr>
@@ -81,6 +96,17 @@ export default function AdminLists() {
                 </td>
                 <td>{list.item_count}</td>
                 <td>{list.is_public ? "Public" : "Private"}</td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => toggleFeatured(list)}
+                    disabled={!list.is_featured && (featuredCount >= 3 || !list.is_public)}
+                    title={!list.is_public ? "Private lists can't be featured" : undefined}
+                    className={list.is_featured ? "btn-success" : "btn-view"}
+                  >
+                    {list.is_featured ? "★ Featured" : "Feature"}
+                  </button>
+                </td>
                 <td className="whitespace-nowrap">{formatDate(list.created_at)}</td>
                 <td>
                   <div className="flex flex-wrap gap-2">

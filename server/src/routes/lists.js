@@ -45,7 +45,7 @@ router.get("/", optionalAuth, async (req, res) => {
   try {
     const viewerId = req.user ? req.user.id : 0;
     let sql = `
-      SELECT l.id, l.name, l.description, l.is_public, l.created_at,
+      SELECT l.id, l.name, l.description, l.is_public, l.is_featured, l.created_at,
         u.username, u.display_name, u.avatar_url, u.role AS owner_role,
         (SELECT COUNT(*) FROM list_items li WHERE li.list_id = l.id) AS item_count,
         (SELECT COUNT(*) FROM list_likes ll WHERE ll.list_id = l.id) AS like_count,

@@ -39,6 +39,9 @@ async function saveItems(listId, titleIds) {
   }
 }
 
+// How many lists one page of the Lists page shows
+const LISTS_PAGE = 20;
+
 // GET: Public lists. Add ?user=username for one person's lists,
 // ?shared=username for lists they collaborate on, or ?saved=username for lists they saved.
 router.get("/", optionalAuth, async (req, res) => {
@@ -91,6 +94,13 @@ router.get("/", optionalAuth, async (req, res) => {
 
     sql += " ORDER BY l.created_at DESC";
 
+    // ?page=N: one page of 20 lists
+    const page = req.query.page ? Math.max(1, Math.floor(Number(req.query.page) || 1)) : null;
+
+    if (page) {
+      sql += ` LIMIT ${LISTS_PAGE + 1} OFFSET ${(page - 1) * LISTS_PAGE}`;
+    }
+
     const [lists] = await db.query(sql, params);
 
     // Turn "url1|url2|url3" into an array of the first 5 posters
@@ -99,7 +109,7 @@ router.get("/", optionalAuth, async (req, res) => {
       posters: list.posters ? list.posters.split("|").slice(0, 5) : []
     }));
 
-    res.json(result);
+    res.json(page ? { items: result.slice(0, LISTS_PAGE), has_more: result.length > LISTS_PAGE } : result);
   } catch (error) {
     console.error("Error loading lists:", error);
     res.status(500).json({ message: "Failed to load lists" });

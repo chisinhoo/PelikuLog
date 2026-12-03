@@ -49,20 +49,23 @@ export default function HomePage() {
   }
 
   return (
-    <div className="page">
+    <>
+      {/* Full width, like the backdrop on a title page */}
       <FeaturedBanner title={featured} />
 
-      {TOP_ROWS.map(renderRow)}
+      <div className="page">
+        {TOP_ROWS.map(renderRow)}
 
-      <section className="mt-14">
-        <div className="mb-2 flex items-center justify-between border-b border-line pb-3">
-          <h2 className="section-title">Recent reviews</h2>
-          <Link to="/feed" className="link">Activity feed</Link>
-        </div>
-        <RecentReviews />
-      </section>
+        <section className="mt-14">
+          <div className="mb-2 flex items-center justify-between border-b border-line pb-3">
+            <h2 className="section-title">Recent reviews</h2>
+            <Link to="/feed" className="link">Activity feed</Link>
+          </div>
+          <RecentReviews />
+        </section>
 
-      {BOTTOM_ROWS.map(renderRow)}
-    </div>
+        {BOTTOM_ROWS.map(renderRow)}
+      </div>
+    </>
   );
 }

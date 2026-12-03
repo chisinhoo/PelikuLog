@@ -7,7 +7,7 @@ export default function FeaturedBanner({ title }) {
   const { likedIds } = useLikes();
 
   if (!title) {
-    return <div className="h-[520px] animate-pulse rounded-2xl bg-surface/60" />;
+    return <div className="mx-auto h-[560px] max-w-[1440px] animate-pulse bg-surface/60" />;
   }
 
   const meta = [title.year, title.type === "series" ? "Series" : "Film", title.genres]
@@ -15,7 +15,7 @@ export default function FeaturedBanner({ title }) {
     .join(", ");
 
   return (
-    <section className="relative min-h-[520px] overflow-hidden">
+    <section className="relative mx-auto h-[560px] max-w-[1440px] overflow-hidden">
       {title.backdrop_url && (
         <img src={title.backdrop_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
       )}
@@ -23,7 +23,7 @@ export default function FeaturedBanner({ title }) {
       {/* Fades every edge into the page, so the banner has no hard border */}
       <div className="featured-edges absolute inset-0" />
 
-      <div className="relative flex min-h-[520px] items-end gap-10 px-10 pb-12 pt-10">
+      <div className="relative mx-auto flex h-full max-w-[1200px] items-end gap-10 px-6 pb-12">
         <div className="relative w-56 shrink-0">
           <img
             src={title.poster_url}

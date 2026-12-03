@@ -75,6 +75,11 @@ export default function LoginPage() {
             required
             className={FIELD}
           />
+          <div className="mt-1.5 text-right">
+            <Link to="/forgot-password" className="text-[12px] text-muted hover:text-snow hover:underline">
+              Forgot password?
+            </Link>
+          </div>
         </div>
 
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}

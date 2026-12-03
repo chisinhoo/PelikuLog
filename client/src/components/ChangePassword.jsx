@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import PasswordInput from "./PasswordInput";
 
@@ -43,6 +44,9 @@ export default function ChangePassword() {
           autoComplete="current-password"
           required
         />
+        <Link to="/forgot-password" className="mt-1 inline-block text-xs text-muted hover:text-snow hover:underline">
+          Forgot your current password?
+        </Link>
       </div>
 
       <div>

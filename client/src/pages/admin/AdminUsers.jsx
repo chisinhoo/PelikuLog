@@ -112,7 +112,7 @@ export default function AdminUsers() {
               <tr key={user.id}>
                 <td>
                   <div className="flex items-center gap-3">
-                    <Avatar name={user.display_name || user.username} />
+                    <Avatar name={user.display_name || user.username} src={user.avatar_url} />
                     <span className="font-semibold">{user.display_name || user.username}</span>
                     {isMe && <span className="text-sm text-muted">(you)</span>}
                   </div>

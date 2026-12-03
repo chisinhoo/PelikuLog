@@ -7,6 +7,7 @@ import ConfirmModal from "../components/ConfirmModal";
 import Icon from "../components/Icon";
 import Toast from "../components/Toast";
 import ListComments from "../components/ListComments";
+import LoadMore from "../components/LoadMore";
 import { GENRES } from "../utils/format";
 
 // How to sort a list's titles (the list's own order is the default)
@@ -35,6 +36,12 @@ export default function ListDetailPage() {
   const [sort, setSort] = useState("list");
   const [genre, setGenre] = useState("");
   const [decade, setDecade] = useState(""); // e.g. "1990"
+  const [limit, setLimit] = useState(36); // 6 rows of 6 posters
+
+  // A new sort or filter starts again from the first 6 rows
+  useEffect(() => {
+    setLimit(36);
+  }, [sort, genre, decade]);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -237,7 +244,7 @@ export default function ListDetailPage() {
           {shown.length === 0 && <p className="mt-6 text-sm text-muted">No titles match these filters.</p>}
 
           <div className="mt-6 grid grid-cols-6 gap-4">
-            {shown.map((title) => (
+            {shown.slice(0, limit).map((title) => (
               <Link
                 key={title.id}
                 to={`/titles/${title.id}`}
@@ -252,6 +259,8 @@ export default function ListDetailPage() {
               </Link>
             ))}
           </div>
+
+          {shown.length > limit && <LoadMore onClick={() => setLimit(limit + 36)} />}
         </>
       )}
 

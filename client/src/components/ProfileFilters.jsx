@@ -15,7 +15,7 @@ export default function ProfileFilters({ sorts, sort, onSort, genre, onGenre, ra
         value={sort}
         onChange={(e) => onSort(e.target.value)}
         aria-label="Sort"
-        className="input w-48 py-1.5"
+        className="input min-w-0 flex-1 py-1.5 sm:w-48 sm:flex-none"
       >
         {sorts.map((item) => (
           <option key={item.value} value={item.value}>{item.label}</option>
@@ -26,7 +26,7 @@ export default function ProfileFilters({ sorts, sort, onSort, genre, onGenre, ra
         value={genre}
         onChange={(e) => onGenre(e.target.value)}
         aria-label="Genre"
-        className="input w-40 py-1.5"
+        className="input min-w-0 flex-1 py-1.5 sm:w-40 sm:flex-none"
       >
         <option value="">All genres</option>
         {GENRES.map((name) => (

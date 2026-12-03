@@ -218,22 +218,22 @@ export default function ListDetailPage() {
                 : `${shown.length} of ${list.items.length} titles`}
             </p>
 
-            <div className="flex flex-wrap gap-3">
-              <select value={decade} onChange={(e) => setDecade(e.target.value)} aria-label="Year" className="input w-36 py-1.5">
+            <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:gap-3">
+              <select value={decade} onChange={(e) => setDecade(e.target.value)} aria-label="Year" className="input min-w-0 py-1.5 sm:w-36">
                 <option value="">All years</option>
                 {decades.map((value) => (
                   <option key={value} value={value}>{value}s</option>
                 ))}
               </select>
 
-              <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="Genre" className="input w-40 py-1.5">
+              <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="Genre" className="input min-w-0 py-1.5 sm:w-40">
                 <option value="">All genres</option>
                 {GENRES.map((name) => (
                   <option key={name} value={name}>{name}</option>
                 ))}
               </select>
 
-              <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort" className="input w-44 py-1.5">
+              <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort" className="input min-w-0 py-1.5 sm:w-44">
                 {SORTS.map((item) => (
                   <option key={item.value} value={item.value}>{item.label}</option>
                 ))}

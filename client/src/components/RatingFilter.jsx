@@ -6,7 +6,7 @@ import Icon from "./Icon";
 // value is 0 when no rating is picked.
 export default function RatingFilter({ value, onChange }) {
   return (
-    <div className="flex h-[34px] items-center gap-2 rounded-lg border border-line bg-surface px-3">
+    <div className="flex h-[34px] w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 sm:w-auto">
       <span className="text-xs text-muted">Rating</span>
       <StarRating
         value={value}

@@ -6,6 +6,7 @@ import Icon from "../../components/Icon";
 import ConfirmModal from "../../components/ConfirmModal";
 import Toast from "../../components/Toast";
 import Tabs from "../../components/Tabs";
+import LoadMore from "../../components/LoadMore";
 import { formatDate } from "../../utils/format";
 
 export default function AdminUsers() {
@@ -17,6 +18,7 @@ export default function AdminUsers() {
   const [counts, setCounts] = useState({ all: 0, active: 0, suspended: 0 });
   const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState(null);
+  const [limit, setLimit] = useState(25); // rows shown before "Load more"
 
   async function loadUsers() {
     const response = await api.get("/admin/users", { params: { q: search, status, sort } });
@@ -25,6 +27,7 @@ export default function AdminUsers() {
   }
 
   useEffect(() => {
+    setLimit(25);
     loadUsers().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, status, sort]);
@@ -101,7 +104,7 @@ export default function AdminUsers() {
           </tr>
         </thead>
         <tbody>
-          {users.map((user) => {
+          {users.slice(0, limit).map((user) => {
             const isMe = user.id === me.id;
             const active = user.status === "active";
 
@@ -152,6 +155,8 @@ export default function AdminUsers() {
           })}
         </tbody>
       </table>
+
+      {users.length > limit && <LoadMore onClick={() => setLimit(limit + 25)} />}
 
       {deleting && (
         <ConfirmModal

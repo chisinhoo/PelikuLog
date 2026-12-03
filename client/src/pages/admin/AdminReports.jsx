@@ -5,6 +5,7 @@ import CommentReportsTable from "../../components/CommentReportsTable";
 import Toast from "../../components/Toast";
 import Tabs from "../../components/Tabs";
 import Icon from "../../components/Icon";
+import LoadMore from "../../components/LoadMore";
 
 export default function AdminReports() {
   const [kind, setKind] = useState("reviews"); // "reviews" or "comments"
@@ -13,6 +14,12 @@ export default function AdminReports() {
   const [toast, setToast] = useState(null);
   const [tab, setTab] = useState("open"); // "open", "resolved" or "all"
   const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(25); // rows shown before "Load more"
+
+  // A new kind, tab or search starts again from the first 25
+  useEffect(() => {
+    setLimit(25);
+  }, [kind, tab, search]);
 
   async function loadReports() {
     const [reviewResponse, commentResponse] = await Promise.all([
@@ -101,17 +108,19 @@ export default function AdminReports() {
         <p className="text-base text-muted">Loading reports...</p>
       ) : kind === "reviews" ? (
         <ReportsTable
-          reports={shown}
+          reports={shown.slice(0, limit)}
           onResolve={(id) => run(() => api.patch(`/admin/reports/${id}/resolve`), "Report resolved. The review was kept.", "Unable to resolve the report.")}
           onRemoveReview={(id) => run(() => api.delete(`/admin/reviews/${id}`), "Review removed.", "Unable to remove the review.")}
         />
       ) : (
         <CommentReportsTable
-          reports={shown}
+          reports={shown.slice(0, limit)}
           onResolve={(id) => run(() => api.patch(`/admin/comment-reports/${id}/resolve`), "Report resolved. The comment was kept.", "Unable to resolve the report.")}
           onRemoveComment={(id) => run(() => api.delete(`/admin/list-comments/${id}`), "Comment removed.", "Unable to remove the comment.")}
         />
       )}
+
+      {shown.length > limit && <LoadMore onClick={() => setLimit(limit + 25)} />}
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>

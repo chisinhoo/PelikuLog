@@ -4,6 +4,7 @@ import StarRating from "../../components/StarRating";
 import Icon from "../../components/Icon";
 import ConfirmModal from "../../components/ConfirmModal";
 import Toast from "../../components/Toast";
+import LoadMore from "../../components/LoadMore";
 import { formatDate } from "../../utils/format";
 
 // Every rating a review can have, from 5 stars down to half a star
@@ -16,6 +17,7 @@ export default function AdminReviews() {
   const [sort, setSort] = useState("newest");
   const [removing, setRemoving] = useState(null);
   const [toast, setToast] = useState(null);
+  const [limit, setLimit] = useState(25); // rows shown before "Load more"
 
   async function loadReviews() {
     const response = await api.get("/admin/reviews", { params: { q: search, rating, sort } });
@@ -23,6 +25,7 @@ export default function AdminReviews() {
   }
 
   useEffect(() => {
+    setLimit(25);
     loadReviews().catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, rating, sort]);
@@ -89,7 +92,7 @@ export default function AdminReviews() {
             </tr>
           </thead>
           <tbody>
-            {reviews.map((review) => (
+            {reviews.slice(0, limit).map((review) => (
               <tr key={review.id}>
                 <td className="font-semibold">{review.title}</td>
                 <td>@{review.username}</td>
@@ -111,6 +114,8 @@ export default function AdminReviews() {
           </tbody>
         </table>
       )}
+
+      {reviews && reviews.length > limit && <LoadMore onClick={() => setLimit(limit + 25)} />}
 
       {removing && (
         <ConfirmModal

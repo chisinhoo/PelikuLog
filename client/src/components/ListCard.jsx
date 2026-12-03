@@ -10,7 +10,7 @@ export default function ListCard({ list }) {
   const posters = [...list.posters, null, null, null, null, null].slice(0, 5);
 
   return (
-    <article className="flex gap-6 rounded-xl border border-line bg-surface/60 p-5 transition-colors hover:border-lavender/50">
+    <article className="flex flex-col gap-4 rounded-xl border border-line bg-surface/60 p-4 transition-colors hover:border-lavender/50 sm:flex-row sm:gap-6 sm:p-5">
       <Link to={`/lists/${list.id}`} aria-label={list.name} className="flex shrink-0 items-end">
         {posters.map((poster, index) => {
           const size = index === 0 ? "h-44 w-[117px]" : "-ml-20 h-44 w-[117px]";
@@ -30,7 +30,7 @@ export default function ListCard({ list }) {
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Link to={`/lists/${list.id}`} className="font-display text-2xl font-semibold leading-tight hover:text-lavender">
+        <Link to={`/lists/${list.id}`} className="break-words font-display text-xl font-semibold leading-tight hover:text-lavender sm:text-2xl">
           {list.name}
         </Link>
         {!list.is_public && <span className="mt-1 text-xs text-muted">Private</span>}

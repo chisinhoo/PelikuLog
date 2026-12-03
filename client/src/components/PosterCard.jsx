@@ -26,14 +26,16 @@ export default function PosterCard({ title, showRating = false }) {
         <span>{title.year}</span>
         {showRating && title.avg_rating ? (
           // Reviewed on PelikuLog: a garnet badge, out of 5
-          <span className="rounded-full bg-garnet px-2 py-0.5 text-[11px] font-semibold text-white">
-            <span className="text-gold">★</span> {Number(title.avg_rating).toFixed(1)} <span className="font-normal">PelikuLog</span>
+          <span className="whitespace-nowrap rounded-full bg-garnet px-2 py-0.5 text-[11px] font-semibold text-white">
+            <span className="text-gold">★</span> {Number(title.avg_rating).toFixed(1)}
+            <span className="hidden font-normal sm:inline"> PelikuLog</span>
           </span>
         ) : showRating && title.tmdb_rating ? (
           // No PelikuLog reviews yet: the TMDB rating in gray, out of 10
-          <span title="TMDB rating out of 10" className="flex items-center gap-1">
-            ★ {Number(title.tmdb_rating).toFixed(1)}/10
-            <span className="rounded border border-line px-1 text-[10px] leading-4">TMDB</span>
+          <span title="TMDB rating out of 10" className="flex items-center gap-1 whitespace-nowrap">
+            ★ {Number(title.tmdb_rating).toFixed(1)}
+            <span className="hidden sm:inline">/10</span>
+            <span className="hidden rounded border border-line px-1 text-[10px] leading-4 sm:inline">TMDB</span>
           </span>
         ) : null}
       </div>

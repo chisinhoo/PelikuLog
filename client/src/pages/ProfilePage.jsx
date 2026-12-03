@@ -101,15 +101,15 @@ export default function ProfilePage() {
   return (
     <div className="page">
       {/* HEADER: picture, name, bio and button on the left; counts on the right */}
-      <div className="flex items-center justify-between gap-10">
-        <div className="flex items-center gap-6">
+      <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between md:gap-10">
+        <div className="flex items-center gap-4 sm:gap-6">
           <Avatar
             name={profile.display_name || profile.username}
             src={profile.avatar_url}
-            size="h-36 w-36 text-6xl"
+            size="h-20 w-20 text-3xl sm:h-28 sm:w-28 sm:text-5xl md:h-36 md:w-36 md:text-6xl"
           />
-          <div>
-            <div className="flex items-center gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h1 className="heading">{profile.display_name || profile.username}</h1>
               {!profile.is_me && (
                 <button
@@ -127,22 +127,27 @@ export default function ProfilePage() {
         </div>
 
         {/* Edit profile above the counts. Each count opens its tab. */}
-        <div className="flex flex-col items-end gap-5">
+        <div className="flex w-full flex-col items-start gap-5 md:w-auto md:items-end">
           {profile.is_me && (
             <button type="button" onClick={() => setShowEdit(true)} className="btn-secondary">
               Edit profile
             </button>
           )}
 
-          <div className="flex divide-x divide-line">
+          <div className="flex w-full divide-x divide-line md:w-auto">
             {[
               { label: "Films", value: profile.films, to: `${base}/films` },
               { label: "Series", value: profile.series, to: `${base}/series` },
               { label: "Following", value: profile.following, to: `${base}/network?show=following` },
               { label: "Followers", value: profile.followers, to: `${base}/network?show=followers` }
             ].map((stat) => (
-              <Link key={stat.label} to={stat.to} state={{ keepScroll: true }} className="group px-6 text-center last:pr-0">
-                <p className="font-display text-3xl font-semibold group-hover:text-lavender">
+              <Link
+                key={stat.label}
+                to={stat.to}
+                state={{ keepScroll: true }}
+                className="group flex-1 px-2 text-center first:pl-0 last:pr-0 sm:px-6 md:flex-none"
+              >
+                <p className="font-display text-2xl font-semibold group-hover:text-lavender sm:text-3xl">
                   {Number(stat.value).toLocaleString()}
                 </p>
                 <p className="text-xs uppercase tracking-wide text-muted">{stat.label}</p>
@@ -156,7 +161,10 @@ export default function ProfilePage() {
       <Favorites favorites={profile.favorites} isMe={profile.is_me} onChange={loadProfile} />
 
       {/* TABS */}
-      <div ref={tabsRef} className="mt-12 flex scroll-mt-20 justify-center gap-10 border-b border-line text-sm">
+      <div
+        ref={tabsRef}
+        className="no-scrollbar mt-10 flex scroll-mt-20 gap-6 overflow-x-auto whitespace-nowrap border-b border-line text-sm md:mt-12 md:justify-center md:gap-10"
+      >
         {TABS.map((item) => (
           <Link
             key={item.key}

@@ -8,10 +8,10 @@ import { STATUSES, formatDate, statusInfo } from "../utils/format";
 // When "editable" is true, each row gets a status dropdown, an edit button and a delete button.
 export default function DiaryTable({ entries, editable = false, onStatusChange, onEdit, onDelete }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-chalk/60 bg-black">
-      <div className="slate-bar" />
+    <div className="overflow-x-auto rounded-lg border border-chalk/60 bg-black">
+      <div className="slate-bar min-w-[720px]" />
 
-      <table className="w-full text-left text-sm">
+      <table className="w-full min-w-[720px] text-left text-sm">
         <thead>
           <tr className="border-b border-chalk/40 text-xs text-muted">
             <th className="w-14 p-3"></th>

@@ -6,8 +6,8 @@ import RatingFilter from "./RatingFilter";
 // Pass rating and onRating to add the clickable rating stars.
 export default function ProfileFilters({ sorts, sort, onSort, genre, onGenre, rating, onRating, children }) {
   return (
-    <div className="mb-6 flex items-end gap-4">
-      <div className="flex-1">{children}</div>
+    <div className="mb-6 flex flex-wrap items-end gap-3 sm:gap-4">
+      <div className="w-full sm:w-auto sm:flex-1">{children}</div>
 
       {onRating && <RatingFilter value={rating} onChange={onRating} />}
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import Icon from "./Icon";
 import FavoritePicker from "./FavoritePicker";
@@ -8,7 +8,22 @@ import Toast from "./Toast";
 // Top 5 favorite films and top 5 favorite series on a profile, with a switch between them.
 // The owner fills empty spots with the + box and removes a favorite with the x.
 export default function Favorites({ favorites, isMe, onChange }) {
-  const [kind, setKind] = useState("film"); // "film" or "series"
+  // Films or Series, kept in the address (?favorites=series) so Back returns to the same one
+  const [searchParams, setSearchParams] = useSearchParams();
+  const kind = searchParams.get("favorites") === "series" ? "series" : "film";
+
+  function setKind(value) {
+    const next = new URLSearchParams(searchParams);
+
+    if (value === "series") {
+      next.set("favorites", "series");
+    } else {
+      next.delete("favorites");
+    }
+
+    // replace: no extra Back step; keepScroll: the page doesn't jump to the top
+    setSearchParams(next, { replace: true, state: { keepScroll: true } });
+  }
   const [picking, setPicking] = useState(null); // the spot (1 to 5) being filled
   const [dragIndex, setDragIndex] = useState(null); // the favorite being dragged
   const [toast, setToast] = useState(null);

@@ -473,4 +473,39 @@ router.delete("/comments/:commentId", requireAuth, async (req, res) => {
   }
 });
 
+// The reasons a member can pick when reporting a list comment
+const COMMENT_REPORT_REASONS = ["Spoiler", "Harassment", "Spam", "Off-topic"];
+
+// POST: Report someone else's comment on a list. Body: { reason }
+router.post("/comments/:commentId/report", requireAuth, blockAdmin, async (req, res) => {
+  try {
+    const commentId = Number(req.params.commentId);
+
+    if (!COMMENT_REPORT_REASONS.includes(req.body.reason)) {
+      return res.status(400).json({ message: "Choose a reason." });
+    }
+
+    const [comments] = await db.query("SELECT user_id FROM list_comments WHERE id = ?", [commentId]);
+
+    if (comments.length === 0) {
+      return res.status(404).json({ message: "Comment not found." });
+    }
+
+    if (comments[0].user_id === req.user.id) {
+      return res.status(400).json({ message: "You can't report your own comment." });
+    }
+
+    // Reporting the same comment twice just keeps the first report
+    await db.query(
+      "INSERT IGNORE INTO list_comment_reports (comment_id, reporter_id, reason) VALUES (?, ?, ?)",
+      [commentId, req.user.id, req.body.reason]
+    );
+
+    res.status(201).json({ message: "Thanks. An admin will look at this comment." });
+  } catch (error) {
+    console.error("Error reporting list comment:", error);
+    res.status(500).json({ message: "Failed to report the comment" });
+  }
+});
+
 module.exports = router;

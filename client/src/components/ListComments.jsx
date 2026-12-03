@@ -9,6 +9,7 @@ import { timeAgo } from "../utils/format";
 
 const MAX_LENGTH = 500;
 const COUNTER_FROM = 400; // the counter only shows once a comment gets this long
+const REPORT_REASONS = ["Spoiler", "Harassment", "Spam", "Off-topic"];
 
 // The comments under a list, in a card as wide as the page. Members write one at the top;
 // the author of a comment and the list's owner (ownerId) can delete it.
@@ -18,6 +19,8 @@ export default function ListComments({ listId, ownerId }) {
   const [body, setBody] = useState("");
   const [posting, setPosting] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [reporting, setReporting] = useState(null); // the comment with the report form open
+  const [reason, setReason] = useState(REPORT_REASONS[0]);
   const [toast, setToast] = useState(null);
 
   async function loadComments() {
@@ -43,6 +46,18 @@ export default function ListComments({ listId, ownerId }) {
       setToast({ text: errorMessage(err, "Unable to post your comment."), error: true });
     } finally {
       setPosting(false);
+    }
+  }
+
+  async function handleReport(event) {
+    event.preventDefault();
+
+    try {
+      const response = await api.post(`/lists/comments/${reporting}/report`, { reason });
+      setReporting(null);
+      setToast({ text: response.data.message });
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to send the report."), error: true });
     }
   }
 
@@ -107,12 +122,32 @@ export default function ListComments({ listId, ownerId }) {
                 <span className="ml-2 text-xs text-muted">{timeAgo(comment.created_at)}</span>
               </p>
               <p className="mt-1.5 whitespace-pre-line break-words leading-7">{comment.body}</p>
+
+              {reporting === comment.id && (
+                <form onSubmit={handleReport} className="mt-3 flex items-center gap-2">
+                  <select value={reason} onChange={(e) => setReason(e.target.value)} className="input w-48 py-1">
+                    {REPORT_REASONS.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                  <button type="submit" className="btn-secondary py-1">Send report</button>
+                </form>
+              )}
             </div>
-            {user && (user.id === comment.user_id || user.id === ownerId) && (
-              <button type="button" onClick={() => setDeleting(comment)} className="self-start text-xs text-muted hover:text-danger">
-                Delete
-              </button>
-            )}
+            <div className="flex flex-col items-end gap-1 self-start text-xs">
+              {user && (user.id === comment.user_id || user.id === ownerId) && (
+                <button type="button" onClick={() => setDeleting(comment)} className="text-muted hover:text-danger">
+                  Delete
+                </button>
+              )}
+              {user && user.id !== comment.user_id && (
+                <button
+                  type="button"
+                  onClick={() => setReporting(reporting === comment.id ? null : comment.id)}
+                  className="text-muted hover:text-snow"
+                >
+                  Report
+                </button>
+              )}
+            </div>
           </article>
         ))}
       </div>

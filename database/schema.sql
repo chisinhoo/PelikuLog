@@ -193,3 +193,16 @@ CREATE TABLE list_collaborators (
     FOREIGN KEY (list_id) REFERENCES lists(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- 17. Reports on list comments (one per member per comment)
+CREATE TABLE list_comment_reports (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    comment_id INT NOT NULL,
+    reporter_id INT NOT NULL,
+    reason VARCHAR(100) NOT NULL,
+    status ENUM('open', 'resolved') NOT NULL DEFAULT 'open',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (comment_id, reporter_id),
+    FOREIGN KEY (comment_id) REFERENCES list_comments(id) ON DELETE CASCADE,
+    FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE
+);

@@ -78,6 +78,7 @@ export default function Navbar() {
         <nav className="flex items-center gap-5">
           <NavLink to="/browse" className={navClass}>Browse</NavLink>
           <NavLink to="/lists" className={navClass}>Lists</NavLink>
+          <NavLink to="/community" className={navClass}>Community</NavLink>
 
           {user && (
             <button

@@ -67,8 +67,6 @@ export default function Favorites({ favorites, isMe, onChange }) {
             </button>
           ))}
         </div>
-
-        {isMe && <span className="text-xs text-muted">Drag a poster to move it.</span>}
       </div>
 
       <div className="mx-auto grid max-w-4xl grid-cols-5 gap-6">

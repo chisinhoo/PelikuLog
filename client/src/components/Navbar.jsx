@@ -24,7 +24,7 @@ const PROFILE_LINKS = [
   { to: "/profile/reviews", label: "Reviews" },
   { to: "/profile/watchlist", label: "Watchlist" },
   { to: "/profile/lists", label: "Lists" },
-  { to: "/profile/community", label: "Community" }
+  { to: "/profile/network", label: "Network" }
 ];
 
 export default function Navbar() {

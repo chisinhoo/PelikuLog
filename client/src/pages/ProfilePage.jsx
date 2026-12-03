@@ -26,7 +26,7 @@ const TABS = [
   { key: "reviews", label: "Reviews" },
   { key: "watchlist", label: "Watchlist" },
   { key: "lists", label: "Lists" },
-  { key: "community", label: "Community" }
+  { key: "network", label: "Network" }
 ];
 
 // /profile shows my own profile, /u/:username shows anyone's
@@ -138,8 +138,8 @@ export default function ProfilePage() {
             {[
               { label: "Films", value: profile.films, to: `${base}/films` },
               { label: "Series", value: profile.series, to: `${base}/series` },
-              { label: "Following", value: profile.following, to: `${base}/community?show=following` },
-              { label: "Followers", value: profile.followers, to: `${base}/community?show=followers` }
+              { label: "Following", value: profile.following, to: `${base}/network?show=following` },
+              { label: "Followers", value: profile.followers, to: `${base}/network?show=followers` }
             ].map((stat) => (
               <Link key={stat.label} to={stat.to} state={{ keepScroll: true }} className="group px-6 text-center last:pr-0">
                 <p className="font-display text-3xl font-semibold group-hover:text-lavender">
@@ -194,7 +194,7 @@ export default function ProfilePage() {
 
         {tab === "lists" && <ListsTab username={username} isMe={profile.is_me} />}
 
-        {tab === "community" && <CommunityTab username={username} profile={profile} onChange={loadProfile} />}
+        {tab === "network" && <CommunityTab username={username} profile={profile} onChange={loadProfile} />}
       </div>
 
       {showEdit && (

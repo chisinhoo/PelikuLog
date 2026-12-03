@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
-import PosterCard from "./PosterCard";
 import Icon from "./Icon";
 import FavoritePicker from "./FavoritePicker";
 import Toast from "./Toast";
@@ -56,7 +56,17 @@ export default function Favorites({ favorites, isMe, onChange }) {
         {slots.map((title, index) =>
           title ? (
             <div key={title.id} className="group relative">
-              <PosterCard title={title} />
+              <Link
+                to={`/titles/${title.id}`}
+                title={title.year ? `${title.title} (${title.year})` : title.title}
+                className="block"
+              >
+                <img
+                  src={title.poster_url}
+                  alt={title.title}
+                  className="aspect-[2/3] w-full rounded object-cover ring-1 ring-white/5 transition-transform duration-150 group-hover:-translate-y-1"
+                />
+              </Link>
               {isMe && (
                 <button
                   type="button"

@@ -84,7 +84,7 @@ export default function Favorites({ favorites, isMe, onChange }) {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-4xl grid-cols-5 gap-6">
+      <div className="mx-auto grid max-w-4xl grid-cols-5 gap-2 sm:gap-6">
         {slots.map((title, index) =>
           title ? (
             <div
@@ -117,7 +117,7 @@ export default function Favorites({ favorites, isMe, onChange }) {
                   type="button"
                   onClick={() => save(index + 1, null)}
                   aria-label={`Remove ${title.title} from favorites`}
-                  className="absolute right-2 top-2 hidden rounded-full bg-black/80 p-1.5 text-snow hover:text-danger group-hover:block"
+                  className="absolute right-1 top-1 hidden rounded-full bg-black/80 p-1 text-snow hover:text-danger group-hover:block sm:right-2 sm:top-2 sm:p-1.5 [@media(hover:none)]:block"
                 >
                   <Icon name="x" size={14} />
                 </button>
@@ -131,7 +131,7 @@ export default function Favorites({ favorites, isMe, onChange }) {
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => dropOn(index)}
               aria-label="Add a favorite"
-              className="flex aspect-[2/3] w-full items-center justify-center rounded border-2 border-dashed border-line text-5xl font-light text-muted transition-colors hover:border-lavender hover:text-snow"
+              className="flex aspect-[2/3] w-full items-center justify-center rounded border-2 border-dashed border-line text-3xl font-light text-muted transition-colors hover:border-lavender hover:text-snow sm:text-5xl"
             >
               +
             </button>

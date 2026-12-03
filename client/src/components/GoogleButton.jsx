@@ -45,10 +45,12 @@ export default function GoogleButton({ text = "signin_with", onCredential }) {
           callback: (response) => callbackRef.current(response.credential)
         });
 
+        // Google allows a width of up to 400px, so the button fills the form like the inputs
         window.google.accounts.id.renderButton(boxRef.current, {
           theme: "filled_black",
           size: "large",
-          shape: "pill",
+          shape: "rectangular",
+          logo_alignment: "left",
           text,
           width: Math.min(400, boxRef.current.offsetWidth || 320)
         });
@@ -62,12 +64,12 @@ export default function GoogleButton({ text = "signin_with", onCredential }) {
 
   return (
     <div>
-      <div className="my-5 flex items-center gap-3 text-[12px] text-muted">
+      <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted">
         <span className="h-px flex-1 bg-line" />
-        or
+        or continue with
         <span className="h-px flex-1 bg-line" />
       </div>
-      <div ref={boxRef} className="flex justify-center" />
+      <div ref={boxRef} className="flex min-h-10 w-full justify-center" />
       {error && <p className="mt-2 text-center text-[12px] text-muted">{error}</p>}
     </div>
   );

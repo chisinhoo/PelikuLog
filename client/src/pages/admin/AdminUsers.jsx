@@ -32,6 +32,16 @@ export default function AdminUsers() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, status, sort]);
 
+  async function toggleFeatured(user) {
+    try {
+      const response = await api.patch(`/admin/users/${user.id}/feature`, { featured: !user.is_featured });
+      setToast({ text: response.data.message });
+      await loadUsers();
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to change the featured members."), error: true });
+    }
+  }
+
   async function toggleStatus(user) {
     const status = user.status === "active" ? "suspended" : "active";
 
@@ -59,6 +69,9 @@ export default function AdminUsers() {
   return (
     <div>
       <h1 className="heading">Users</h1>
+      <p className="mt-1 text-sm text-muted">
+        Featured on Community: {counts.featured || 0} of 4.
+      </p>
 
       <div className="mt-8">
         <Tabs
@@ -132,6 +145,17 @@ export default function AdminUsers() {
                 <td>{user.review_count}</td>
                 <td>
                   <div className="flex gap-2">
+                    {user.role === "user" && (
+                      <button
+                        type="button"
+                        onClick={() => toggleFeatured(user)}
+                        disabled={!user.is_featured && ((counts.featured || 0) >= 4 || !active)}
+                        title={!active ? "Suspended members can't be featured" : undefined}
+                        className={user.is_featured ? "btn-success" : "btn-view"}
+                      >
+                        {user.is_featured ? "★ Featured" : "Feature"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={isMe}

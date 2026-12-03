@@ -196,6 +196,40 @@ router.patch("/lists/:id/feature", async (req, res) => {
   }
 });
 
+// PATCH: Feature a member on the Community page (up to 4). Body: { featured: true or false }
+router.patch("/users/:id/feature", async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    const featured = req.body.featured === true;
+
+    if (featured) {
+      const [[{ total }]] = await db.query(
+        "SELECT COUNT(*) AS total FROM users WHERE is_featured = 1 AND id <> ?",
+        [userId]
+      );
+
+      if (total >= 4) {
+        return res.status(400).json({ message: "Only 4 members can be featured. Unfeature one first." });
+      }
+    }
+
+    // Only members can be featured (not admins), and only active ones
+    const [result] = await db.query(
+      "UPDATE users SET is_featured = ? WHERE id = ? AND role = 'user' AND (? = FALSE OR status = 'active')",
+      [featured, userId, featured]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Only active members can be featured." });
+    }
+
+    res.json({ message: featured ? "Member featured on Community." : "Member unfeatured." });
+  } catch (error) {
+    console.error("Error featuring member:", error);
+    res.status(500).json({ message: "Failed to feature the member" });
+  }
+});
+
 /* ---------- LIST COMMENT REPORTS ---------- */
 
 // GET: Reports on list comments, open ones first
@@ -507,7 +541,7 @@ router.get("/users", async (req, res) => {
     }
 
     const [users] = await db.query(
-      `SELECT id, username, email, display_name, avatar_url, role, status, created_at,
+      `SELECT id, username, email, display_name, avatar_url, role, status, is_featured, created_at,
          (SELECT COUNT(*) FROM diary_entries d WHERE d.user_id = users.id AND d.status <> 'plan') AS log_count,
          (SELECT COUNT(*) FROM reviews r WHERE r.user_id = users.id) AS review_count
        FROM users
@@ -533,6 +567,9 @@ router.get("/users", async (req, res) => {
       counts[row.status] = Number(row.total);
       counts.all += Number(row.total);
     });
+
+    const [[{ featured }]] = await db.query("SELECT COUNT(*) AS featured FROM users WHERE is_featured = 1");
+    counts.featured = Number(featured);
 
     res.json({ users, counts });
   } catch (error) {

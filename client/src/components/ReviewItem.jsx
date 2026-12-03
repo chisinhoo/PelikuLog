@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
+import { useAuth } from "../context/AuthContext";
 import StarRating from "./StarRating";
 import ReviewActions from "./ReviewActions";
 
 // One review. With showTitle (home page and profiles) it also shows
 // a small poster and the title in bold with its year.
 export default function ReviewItem({ review, showTitle = false }) {
+  const { user } = useAuth();
+  const mine = user && user.id === review.user_id;
+  const picture = mine ? user.avatar_url : review.avatar_url;
   const [showSpoiler, setShowSpoiler] = useState(false);
   const hasSpoilers = Boolean(review.has_spoilers);
   const hidden = hasSpoilers && !showSpoiler;
@@ -39,7 +43,7 @@ export default function ReviewItem({ review, showTitle = false }) {
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Avatar name={review.display_name || review.username} src={review.avatar_url} size="h-6 w-6 text-xs" />
+            <Avatar name={review.display_name || review.username} src={picture} size="h-6 w-6 text-xs" />
             <Link to={`/u/${review.username}`} className="text-sm text-muted hover:text-snow">
               {review.username}
             </Link>
@@ -63,7 +67,7 @@ export default function ReviewItem({ review, showTitle = false }) {
 
   return (
     <article className="flex gap-3 border-b border-line py-5">
-      <Avatar name={review.display_name || review.username} src={review.avatar_url} />
+      <Avatar name={review.display_name || review.username} src={picture} />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3">

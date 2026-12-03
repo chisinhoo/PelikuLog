@@ -116,7 +116,11 @@ export default function ListComments({ listId, ownerId }) {
 
         {comments.slice(0, limit).map((comment) => (
           <article key={comment.id} className="flex gap-4 border-b border-line py-5 last:border-0 last:pb-0">
-            <Avatar name={comment.display_name || comment.username} src={comment.avatar_url} size="h-10 w-10 text-base" />
+            <Avatar
+              name={comment.display_name || comment.username}
+              src={user && user.id === comment.user_id ? user.avatar_url : comment.avatar_url}
+              size="h-10 w-10 text-base"
+            />
             <div className="min-w-0 flex-1">
               <p className="text-sm">
                 <Link to={`/u/${comment.username}`} className="font-semibold hover:underline">

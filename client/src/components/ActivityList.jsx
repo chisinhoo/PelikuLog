@@ -62,12 +62,15 @@ export default function ActivityList({ items, empty }) {
           key={`${item.kind}-${item.id}-${item.username}`}
           className="flex items-center gap-3 border-b border-line py-4"
         >
-          <Avatar name={item.display_name || item.username} src={item.avatar_url} />
+          <Avatar
+            name={item.display_name || item.username}
+            src={user && item.username === user.username ? user.avatar_url : item.avatar_url}
+          />
 
           <div className="flex-1 text-sm">
             <p>
               <Link to={`/u/${item.username}`} className="font-semibold hover:underline">
-                {item.display_name || item.username}
+                {user && item.username === user.username ? user.display_name || user.username : item.display_name || item.username}
               </Link>{" "}
               {describe(item, user && user.username)}
             </p>

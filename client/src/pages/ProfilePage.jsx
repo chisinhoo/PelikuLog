@@ -11,6 +11,7 @@ import LikesTab from "../components/LikesTab";
 import ActivityTab from "../components/ActivityTab";
 import CommunityTab from "../components/CommunityTab";
 import ReviewItem from "../components/ReviewItem";
+import LoadMore from "../components/LoadMore";
 import ListsTab from "../components/ListsTab";
 import EditProfileModal from "../components/EditProfileModal";
 
@@ -52,6 +53,7 @@ export default function ProfilePage() {
   }, [location.key, loaded, location.state]);
 
   const [reviews, setReviews] = useState([]);
+  const [reviewLimit, setReviewLimit] = useState(10); // reviews shown before "Load more"
   const [showEdit, setShowEdit] = useState(false);
   const [error, setError] = useState("");
 
@@ -181,9 +183,14 @@ export default function ProfilePage() {
         {tab === "watchlist" && <WatchlistTab username={username} />}
 
         {tab === "reviews" &&
-          (reviews.length
-            ? reviews.map((review) => <ReviewItem key={review.id} review={review} showTitle />)
-            : <p className="text-sm text-muted">No reviews yet.</p>)}
+          (reviews.length ? (
+            <>
+              {reviews.slice(0, reviewLimit).map((review) => <ReviewItem key={review.id} review={review} showTitle />)}
+              {reviews.length > reviewLimit && <LoadMore onClick={() => setReviewLimit(reviewLimit + 10)} />}
+            </>
+          ) : (
+            <p className="text-sm text-muted">No reviews yet.</p>
+          ))}
 
         {tab === "lists" && <ListsTab username={username} isMe={profile.is_me} />}
 

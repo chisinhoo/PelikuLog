@@ -10,6 +10,7 @@ import Toast from "./Toast";
 export default function Favorites({ favorites, isMe, onChange }) {
   const [kind, setKind] = useState("film"); // "film" or "series"
   const [picking, setPicking] = useState(null); // the spot (1 to 5) being filled
+  const [dragIndex, setDragIndex] = useState(null); // the favorite being dragged
   const [toast, setToast] = useState(null);
   const slots = favorites[kind];
 
@@ -22,6 +23,22 @@ export default function Favorites({ favorites, isMe, onChange }) {
       await onChange();
     } catch (err) {
       setToast({ text: errorMessage(err, "Unable to save your favorites."), error: true });
+    }
+  }
+
+  // Swaps the dragged favorite with the spot it was dropped on, then saves the order
+  async function dropOn(target) {
+    if (dragIndex === null || dragIndex === target) return;
+
+    const ids = slots.map((title) => (title ? title.id : null));
+    [ids[dragIndex], ids[target]] = [ids[target], ids[dragIndex]];
+    setDragIndex(null);
+
+    try {
+      await api.put("/users/me/favorites/order", { kind, title_ids: ids });
+      await onChange();
+    } catch (err) {
+      setToast({ text: errorMessage(err, "Unable to move your favorites."), error: true });
     }
   }
 
@@ -50,20 +67,35 @@ export default function Favorites({ favorites, isMe, onChange }) {
             </button>
           ))}
         </div>
+
+        {isMe && <span className="text-xs text-muted">Drag a poster to move it.</span>}
       </div>
 
       <div className="mx-auto grid max-w-4xl grid-cols-5 gap-6">
         {slots.map((title, index) =>
           title ? (
-            <div key={title.id} className="group relative">
+            <div
+              key={title.id}
+              draggable={isMe}
+              onDragStart={(e) => {
+                e.dataTransfer.setData("text/plain", String(index));
+                setDragIndex(index);
+              }}
+              onDragEnd={() => setDragIndex(null)}
+              onDragOver={(e) => isMe && e.preventDefault()}
+              onDrop={() => dropOn(index)}
+              className={`group relative ${isMe ? "cursor-grab active:cursor-grabbing" : ""} ${dragIndex === index ? "opacity-40" : ""}`}
+            >
               <Link
                 to={`/titles/${title.id}`}
                 title={title.year ? `${title.title} (${title.year})` : title.title}
+                draggable={false}
                 className="block"
               >
                 <img
                   src={title.poster_url}
                   alt={title.title}
+                  draggable={false}
                   className="aspect-[2/3] w-full rounded object-cover ring-1 ring-white/5 transition-transform duration-150 group-hover:-translate-y-1"
                 />
               </Link>
@@ -83,6 +115,8 @@ export default function Favorites({ favorites, isMe, onChange }) {
               key={`empty-${index}`}
               type="button"
               onClick={() => setPicking(index + 1)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => dropOn(index)}
               aria-label="Add a favorite"
               className="flex aspect-[2/3] w-full items-center justify-center rounded border-2 border-dashed border-line text-5xl font-light text-muted transition-colors hover:border-lavender hover:text-snow"
             >

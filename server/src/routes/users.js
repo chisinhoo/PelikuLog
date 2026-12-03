@@ -121,6 +121,46 @@ router.put("/me/favorites", requireAuth, blockAdmin, async (req, res) => {
   }
 });
 
+// PUT: Save the order of my favorites after dragging.
+// Body: { kind: "film" or "series", title_ids: [5 ids, null for an empty spot] }
+router.put("/me/favorites/order", requireAuth, blockAdmin, async (req, res) => {
+  try {
+    const kind = req.body.kind;
+    const titleIds = req.body.title_ids;
+
+    if (!["film", "series"].includes(kind) || !Array.isArray(titleIds) || titleIds.length !== 5) {
+      return res.status(400).json({ message: "Send the 5 favorite spots in order." });
+    }
+
+    // Only titles that are already in my favorites for this kind can be moved
+    const [current] = await db.query(
+      "SELECT title_id FROM favorites WHERE user_id = ? AND kind = ?",
+      [req.user.id, kind]
+    );
+    const allowed = new Set(current.map((row) => row.title_id));
+    const ids = titleIds.map((id) => (id ? Number(id) : null));
+
+    if (ids.some((id) => id && !allowed.has(id))) {
+      return res.status(400).json({ message: "Only your favorites can be moved." });
+    }
+
+    await db.query("DELETE FROM favorites WHERE user_id = ? AND kind = ?", [req.user.id, kind]);
+
+    const rows = ids
+      .map((id, index) => (id ? [req.user.id, kind, index + 1, id] : null))
+      .filter(Boolean);
+
+    if (rows.length > 0) {
+      await db.query("INSERT INTO favorites (user_id, kind, position, title_id) VALUES ?", [rows]);
+    }
+
+    res.json({ message: "Favorites moved." });
+  } catch (error) {
+    console.error("Error moving favorites:", error);
+    res.status(500).json({ message: "Failed to move your favorites" });
+  }
+});
+
 // The ids of every title a person watched (Watching or Completed) or reviewed.
 // It needs the person's id twice.
 const WATCHED_IDS = `

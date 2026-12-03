@@ -152,10 +152,11 @@ export default function TitlePage() {
         </div>
       )}
 
-      <div className={`page ${backdrop ? "relative -mt-44" : ""}`}>
-        <div className="grid grid-cols-[250px_minmax(0,1fr)_260px] gap-x-10">
-          {/* POSTER: spans both rows */}
-          <div className="row-span-2">
+      <div className={`page ${backdrop ? "relative -mt-24 md:-mt-44" : ""}`}>
+        {/* Phones and tablets: 2 columns (poster and title). Laptops: 3 columns. */}
+        <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[200px_minmax(0,1fr)] lg:grid-cols-[250px_minmax(0,1fr)_260px] lg:gap-x-10 lg:gap-y-0">
+          {/* POSTER: spans both rows on laptops */}
+          <div className="lg:row-span-2">
             <img
               src={title.poster_url || "https://placehold.co/300x450/14122A/A9A4C9?text=No+poster"}
               alt={title.title}
@@ -165,10 +166,12 @@ export default function TitlePage() {
 
           {/* TITLE: spans the middle and right columns,
               so the log box starts level with the director line */}
-          <h1 className="col-span-2 font-display text-5xl font-semibold leading-tight">{title.title}</h1>
+          <h1 className="self-end font-display text-3xl font-semibold leading-tight md:text-4xl lg:col-span-2 lg:self-auto lg:text-5xl">
+            {title.title}
+          </h1>
 
           {/* DIRECTOR, OVERVIEW AND TABS */}
-          <section>
+          <section className="order-4 col-span-2 lg:order-none lg:col-span-1">
             <p className="mt-3 text-lg text-muted">
               <span className="text-snow">{title.year}</span>
               {details && details.directors.length > 0 && (
@@ -239,7 +242,7 @@ export default function TitlePage() {
                 ) : (
                   <dl className="divide-y divide-line">
                     {details.crew.map((group) => (
-                      <div key={group.job} className="grid grid-cols-[180px_1fr] gap-4 py-3 text-sm">
+                      <div key={group.job} className="grid grid-cols-[110px_1fr] gap-4 py-3 text-sm sm:grid-cols-[180px_1fr]">
                         <dt className="text-muted">{JOB_NAMES[group.job] || group.job}</dt>
                         <dd className="flex flex-wrap gap-2">
                           {group.names.map((name) => (
@@ -255,13 +258,13 @@ export default function TitlePage() {
               {tab === "Details" && (
                 <dl className="divide-y divide-line">
                   {runtime && (
-                    <div className="grid grid-cols-[180px_1fr] gap-4 py-3 text-sm">
+                    <div className="grid grid-cols-[110px_1fr] gap-4 py-3 text-sm sm:grid-cols-[180px_1fr]">
                       <dt className="text-muted">Runtime</dt>
                       <dd>{runtime}</dd>
                     </div>
                   )}
                   {(details ? details.facts : []).map((fact) => (
-                    <div key={fact.label} className="grid grid-cols-[180px_1fr] gap-4 py-3 text-sm">
+                    <div key={fact.label} className="grid grid-cols-[110px_1fr] gap-4 py-3 text-sm sm:grid-cols-[180px_1fr]">
                       <dt className="text-muted">{fact.label}</dt>
                       <dd>{fact.label === "Release date" ? formatDate(fact.value) : fact.value}</dd>
                     </div>
@@ -292,8 +295,8 @@ export default function TitlePage() {
             </div>
           </section>
 
-          {/* ACTION PANEL */}
-          <aside className="mt-3">
+          {/* ACTION PANEL: right under the poster and title on phones */}
+          <aside className="order-3 col-span-2 lg:order-none lg:col-span-1 lg:mt-3">
             <div className="rounded-xl border border-line bg-surface p-5">
               <p className="text-xs text-muted">PelikuLog rating</p>
               <div className="mt-1 flex items-center justify-between gap-2">

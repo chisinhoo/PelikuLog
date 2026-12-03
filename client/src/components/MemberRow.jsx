@@ -8,7 +8,7 @@ export default function MemberRow({ member, onFollow }) {
   const name = member.display_name || member.username;
 
   return (
-    <li className="flex items-center gap-4 border-b border-line py-4">
+    <li className="flex items-center gap-3 border-b border-line py-4 sm:gap-4">
       <Link to={`/u/${member.username}`} aria-label={name}>
         <Avatar name={name} src={member.avatar_url} size="h-12 w-12 text-lg" />
       </Link>
@@ -22,7 +22,7 @@ export default function MemberRow({ member, onFollow }) {
         </p>
       </div>
 
-      <div className="flex items-center gap-5 text-[12.5px] text-muted">
+      <div className="flex items-center gap-3 text-[12px] text-muted sm:gap-5 sm:text-[12.5px]">
         <span title="Logs" className="flex items-center gap-1.5">
           <Icon name="eye" size={15} /> {member.logs}
         </span>

@@ -123,8 +123,8 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
               src={form.avatar_url}
               size="h-24 w-24 text-4xl"
             />
-            <div className="flex flex-col items-start gap-2">
-              <label className="btn-secondary cursor-pointer">
+            <div className="flex w-44 flex-col gap-2">
+              <label className="btn-secondary cursor-pointer text-center">
                 Upload picture
                 <input type="file" accept="image/*" onChange={handlePicture} className="hidden" />
               </label>
@@ -132,7 +132,7 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, avatar_url: null })}
-                  className="btn-text text-danger"
+                  className="btn-secondary text-danger hover:border-danger"
                 >
                   Remove picture
                 </button>

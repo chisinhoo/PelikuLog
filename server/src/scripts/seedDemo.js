@@ -49,7 +49,7 @@ const SERIES = [
 ];
 
 // ---------------------------------------------------------------------------
-// THE 10 DEMO MEMBERS (password = username + 12345)
+// THE 10 DEMO MEMBERS (password = name + "@pelikulog", e.g. Alex@pelikulog)
 // mood: how generous their stars are compared with TMDB, for the titles they log but don't review
 // ---------------------------------------------------------------------------
 const MEMBERS = [
@@ -467,7 +467,7 @@ async function main() {
       continue;
     }
 
-    const hash = await bcrypt.hash(`${member.username}12345`, 10);
+    const hash = await bcrypt.hash(`${member.name}@pelikulog`, 10);
     const joined = randomMoment("2026-11-27", "2026-11-28");
     const [result] = await db.query(
       `INSERT INTO users (username, email, password_hash, display_name, bio, created_at)
@@ -649,7 +649,7 @@ async function main() {
   console.log("");
   console.log(`Done: ${members.length} members, ${shows.length} titles, ${logCount} logs, ${reviewIds.length} reviews, ${listIds.length} lists.`);
   if (toFeature.length > 0) console.log(`Featured on Community: ${toFeature.map((m) => m.name).join(", ")}`);
-  console.log("Log in as any of them with the username + 12345, e.g. alex / alex12345.");
+  console.log("Log in as any of them with the username and Name@pelikulog, e.g. alex / Alex@pelikulog.");
 }
 
 main()

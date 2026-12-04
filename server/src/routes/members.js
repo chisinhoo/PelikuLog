@@ -47,7 +47,7 @@ router.get("/featured", optionalAuth, async (req, res) => {
   try {
     const viewerId = req.user ? req.user.id : 0;
     const [rows] = await db.query(
-      `${MEMBER_SELECT} AND u.is_featured = 1 ORDER BY u.username LIMIT 4`,
+      `${MEMBER_SELECT} AND u.is_featured = 1 ORDER BY u.featured_rank IS NULL, u.featured_rank LIMIT 4`,
       [viewerId, viewerId]
     );
     const members = rows.map(tidy);

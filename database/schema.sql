@@ -16,6 +16,7 @@ CREATE TABLE users (
     role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
     status ENUM('active', 'suspended') NOT NULL DEFAULT 'active',
     is_featured BOOLEAN NOT NULL DEFAULT FALSE, -- shown in Featured members on Community (members only, up to 4)
+    featured_rank TINYINT NULL, -- 1 to 4: the order of the featured members
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

@@ -639,11 +639,14 @@ async function main() {
   }
 
   // 10. Feature 2 demo members on Community, if there's room (4 at most)
-  const [[{ featured }]] = await db.query("SELECT COUNT(*) AS featured FROM users WHERE is_featured = 1");
-  const room = Math.max(0, 4 - Number(featured));
-  const toFeature = FEATURE.map((username) => members.find((member) => member.username === username)).filter(Boolean).slice(0, room);
-  for (const member of toFeature) {
-    await db.query("UPDATE users SET is_featured = 1 WHERE id = ?", [member.id]);
+  const [taken] = await db.query("SELECT featured_rank FROM users WHERE featured_rank IS NOT NULL");
+  const used = new Set(taken.map((row) => row.featured_rank));
+  const freeRanks = [1, 2, 3, 4].filter((rank) => !used.has(rank));
+  const toFeature = FEATURE.map((username) => members.find((member) => member.username === username))
+    .filter(Boolean)
+    .slice(0, freeRanks.length);
+  for (let i = 0; i < toFeature.length; i++) {
+    await db.query("UPDATE users SET is_featured = 1, featured_rank = ? WHERE id = ?", [freeRanks[i], toFeature[i].id]);
   }
 
   console.log("");

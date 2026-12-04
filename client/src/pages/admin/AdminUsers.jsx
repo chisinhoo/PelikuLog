@@ -32,9 +32,10 @@ export default function AdminUsers() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, status, sort]);
 
-  async function toggleFeatured(user) {
+  // rank: "1" to "4", or "" to unfeature
+  async function setRank(user, rank) {
     try {
-      const response = await api.patch(`/admin/users/${user.id}/feature`, { featured: !user.is_featured });
+      const response = await api.patch(`/admin/users/${user.id}/feature`, { rank: rank ? Number(rank) : null });
       setToast({ text: response.data.message });
       await loadUsers();
     } catch (err) {
@@ -146,15 +147,19 @@ export default function AdminUsers() {
                 <td>
                   <div className="flex gap-2">
                     {user.role === "user" && (
-                      <button
-                        type="button"
-                        onClick={() => toggleFeatured(user)}
-                        disabled={!user.is_featured && ((counts.featured || 0) >= 4 || !active)}
-                        title={!active ? "Suspended members can't be featured" : undefined}
-                        className={user.is_featured ? "btn-success" : "btn-view"}
+                      <select
+                        value={user.featured_rank || ""}
+                        onChange={(e) => setRank(user, e.target.value)}
+                        disabled={!active && !user.featured_rank}
+                        title={!active ? "Suspended members can't be featured" : "Featured spot on Community"}
+                        aria-label={`Featured spot for ${user.username}`}
+                        className={`input w-32 shrink-0 py-1 text-xs ${user.featured_rank ? "border-gold text-gold" : ""}`}
                       >
-                        {user.is_featured ? "★ Featured" : "Feature"}
-                      </button>
+                        <option value="">Not featured</option>
+                        {[1, 2, 3, 4].map((rank) => (
+                          <option key={rank} value={rank}>★ Featured #{rank}</option>
+                        ))}
+                      </select>
                     )}
                     <button
                       type="button"

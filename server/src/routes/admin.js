@@ -196,34 +196,31 @@ router.patch("/lists/:id/feature", async (req, res) => {
   }
 });
 
-// PATCH: Feature a member on the Community page (up to 4). Body: { featured: true or false }
+// PATCH: Feature a member on the Community page in a spot from 1 to 4.
+// Body: { rank: 1, 2, 3 or 4 } or { rank: null } to unfeature
 router.patch("/users/:id/feature", async (req, res) => {
   try {
     const userId = Number(req.params.id);
-    const featured = req.body.featured === true;
+    const rank = req.body.rank === null ? null : Number(req.body.rank);
 
-    if (featured) {
-      const [[{ total }]] = await db.query(
-        "SELECT COUNT(*) AS total FROM users WHERE is_featured = 1 AND id <> ?",
-        [userId]
-      );
-
-      if (total >= 4) {
-        return res.status(400).json({ message: "Only 4 members can be featured. Unfeature one first." });
-      }
+    if (rank !== null && ![1, 2, 3, 4].includes(rank)) {
+      return res.status(400).json({ message: "Pick a spot from 1 to 4." });
     }
 
     // Only members can be featured (not admins), and only active ones
-    const [result] = await db.query(
-      "UPDATE users SET is_featured = ? WHERE id = ? AND role = 'user' AND (? = FALSE OR status = 'active')",
-      [featured, userId, featured]
-    );
-
-    if (result.affectedRows === 0) {
+    const [rows] = await db.query("SELECT id FROM users WHERE id = ? AND role = 'user' AND (? IS NULL OR status = 'active')", [userId, rank]);
+    if (rows.length === 0) {
       return res.status(404).json({ message: "Only active members can be featured." });
     }
 
-    res.json({ message: featured ? "Member featured on Community." : "Member unfeatured." });
+    // Whoever had this spot moves off it
+    if (rank !== null) {
+      await db.query("UPDATE users SET featured_rank = NULL, is_featured = 0 WHERE featured_rank = ? AND id <> ?", [rank, userId]);
+    }
+
+    await db.query("UPDATE users SET featured_rank = ?, is_featured = ? WHERE id = ?", [rank, rank !== null, userId]);
+
+    res.json({ message: rank ? `Featured as #${rank} on Community.` : "Member unfeatured." });
   } catch (error) {
     console.error("Error featuring member:", error);
     res.status(500).json({ message: "Failed to feature the member" });
@@ -541,7 +538,7 @@ router.get("/users", async (req, res) => {
     }
 
     const [users] = await db.query(
-      `SELECT id, username, email, display_name, avatar_url, role, status, is_featured, created_at,
+      `SELECT id, username, email, display_name, avatar_url, role, status, is_featured, featured_rank, created_at,
          (SELECT COUNT(*) FROM diary_entries d WHERE d.user_id = users.id AND d.status <> 'plan') AS log_count,
          (SELECT COUNT(*) FROM reviews r WHERE r.user_id = users.id) AS review_count
        FROM users

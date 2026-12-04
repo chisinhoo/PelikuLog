@@ -17,6 +17,7 @@ const TABS = [
 export default function EditProfileModal({ profile, onClose, onSaved, showBio = true }) {
   const [tab, setTab] = useState("profile");
   const [form, setForm] = useState({
+    username: profile.username,
     display_name: profile.display_name || profile.username,
     bio: profile.bio || "",
     avatar_url: profile.avatar_url || null
@@ -77,6 +78,25 @@ export default function EditProfileModal({ profile, onClose, onSaved, showBio = 
       <form onSubmit={handleSave} className={tab === "password" ? "hidden" : "space-y-4"}>
         {tab === "profile" && (
           <>
+            <div>
+              <label className="label" htmlFor="username">Username</label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">@</span>
+                <input
+                  id="username"
+                  value={form.username}
+                  onChange={(e) => setForm({ ...form, username: e.target.value.replace(/\s/g, "") })}
+                  minLength={3}
+                  maxLength={30}
+                  pattern="[A-Za-z0-9_]{3,30}"
+                  title="3 to 30 letters, numbers or _"
+                  required
+                  className="input pl-7"
+                />
+              </div>
+              <p className="mt-1 text-xs text-muted">Your profile link: /u/{form.username || "username"}</p>
+            </div>
+
             <div>
               <label className="label" htmlFor="display_name">Display name</label>
               <input

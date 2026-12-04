@@ -32,6 +32,19 @@ router.put("/me", requireAuth, async (req, res) => {
       return res.status(400).json({ message: "Bio must be 160 characters or less." });
     }
 
+    // The @username: the same rules as signing up, and no one else can have it
+    const [me] = await db.query("SELECT username FROM users WHERE id = ?", [req.user.id]);
+    const username = req.body.username === undefined ? me[0].username : String(req.body.username).trim();
+
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) {
+      return res.status(400).json({ message: "Your username must be 3 to 30 letters, numbers or _." });
+    }
+
+    const [taken] = await db.query("SELECT id FROM users WHERE username = ? AND id <> ?", [username, req.user.id]);
+    if (taken.length > 0) {
+      return res.status(400).json({ message: "That username is already taken." });
+    }
+
     // The picture is a small JPEG made by the browser, or null to remove it
     const avatar = req.body.avatar_url || null;
 
@@ -42,11 +55,11 @@ router.put("/me", requireAuth, async (req, res) => {
     }
 
     await db.query(
-      "UPDATE users SET display_name = ?, bio = ?, avatar_url = ? WHERE id = ?",
-      [displayName, bio || null, avatar, req.user.id]
+      "UPDATE users SET username = ?, display_name = ?, bio = ?, avatar_url = ? WHERE id = ?",
+      [username, displayName, bio || null, avatar, req.user.id]
     );
 
-    res.json({ message: "Profile saved.", display_name: displayName, bio, avatar_url: avatar });
+    res.json({ message: "Profile saved.", username, display_name: displayName, bio, avatar_url: avatar });
   } catch (error) {
     console.error("Error saving profile:", error);
     res.status(500).json({ message: "Failed to save profile" });

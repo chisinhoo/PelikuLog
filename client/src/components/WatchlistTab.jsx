@@ -3,6 +3,7 @@ import api from "../services/api";
 import TitleGrid from "./TitleGrid";
 import Tabs from "./Tabs";
 import ProfileFilters from "./ProfileFilters";
+import { useOnChange } from "../utils/events";
 
 const SORTS = [
   { value: "added", label: "Recently added" },
@@ -25,21 +26,24 @@ function compare(sort, a, b) {
 // with Films and Series tabs
 export default function WatchlistTab({ username }) {
   const [entries, setEntries] = useState(null);
-  const [type, setType] = useState("film"); // "film" or "series"
+  const [type, setType] = useState("all"); // "all", "film" or "series"
   const [sort, setSort] = useState("added");
   const [genre, setGenre] = useState("");
+  const [version, setVersion] = useState(0); // goes up when a log changes, to load again
+
+  useOnChange(() => setVersion((current) => current + 1));
 
   useEffect(() => {
     api.get(`/users/${username}/diary`)
       .then((response) => setEntries(response.data.filter((entry) => entry.status === "plan")))
       .catch(console.error);
-  }, [username]);
+  }, [username, version]);
 
   if (!entries) return <p className="text-sm text-muted">Loading...</p>;
 
   // TitleGrid links each poster with "id", so use the title's id
   const items = entries
-    .filter((entry) => entry.type === type)
+    .filter((entry) => type === "all" || entry.type === type)
     .filter((entry) => !genre || (entry.genres || "").includes(genre))
     .sort((a, b) => compare(sort, a, b))
     .map((entry) => ({ ...entry, id: entry.title_id, rating: null }));
@@ -51,6 +55,7 @@ export default function WatchlistTab({ username }) {
           value={type}
           onChange={setType}
           tabs={[
+            { value: "all", label: "All", count: entries.length },
             { value: "film", label: "Films", count: entries.filter((e) => e.type === "film").length },
             { value: "series", label: "Series", count: entries.filter((e) => e.type === "series").length }
           ]}
@@ -61,7 +66,7 @@ export default function WatchlistTab({ username }) {
         key={`${type}-${sort}-${genre}`}
         items={items}
         pageSize={40}
-        empty={`No ${type === "film" ? "films" : "series"} on the watchlist.`}
+        empty={`No ${{ all: "titles", film: "films", series: "series" }[type]} on the watchlist.`}
       />
     </div>
   );

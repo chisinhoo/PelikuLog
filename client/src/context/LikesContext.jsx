@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "./AuthContext";
+import { announceChange } from "../utils/events";
 
 const LikesContext = createContext(null);
 
@@ -32,6 +33,7 @@ export function LikesProvider({ children }) {
       }
       return next;
     });
+    announceChange();
   }
 
   return (

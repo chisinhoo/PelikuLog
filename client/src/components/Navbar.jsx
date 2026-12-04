@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import SearchBox from "./SearchBox";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import Icon from "./Icon";
@@ -29,7 +30,7 @@ const PROFILE_LINKS = [
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
+
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false); // the ☰ menu on phones
@@ -64,17 +65,12 @@ export default function Navbar() {
     closeTimer.current = setTimeout(() => setMenuOpen(false), 300);
   }
 
-  function handleSearch(event) {
-    event.preventDefault();
-    navigate(`/browse?q=${encodeURIComponent(search.trim())}`);
-    setSearch("");
-    setMobileOpen(false);
-  }
+
 
   function handleLogout() {
     setMenuOpen(false);
     logout();
-    navigate("/");
+    navigate("/login");
   }
 
   return (
@@ -82,15 +78,9 @@ export default function Navbar() {
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6 md:gap-6">
         <Logo />
 
-        <form onSubmit={handleSearch} className="relative hidden w-full max-w-sm md:block">
-          <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search a film or series"
-            className="input pl-9"
-          />
-        </form>
+        <div className="hidden w-full max-w-sm md:block">
+          <SearchBox />
+        </div>
 
         <nav className="flex items-center gap-3 sm:gap-5">
           <div className="hidden items-center gap-5 md:flex">
@@ -175,15 +165,7 @@ export default function Navbar() {
       {/* PHONES: search and the page links, under the navbar */}
       {mobileOpen && (
         <div className="border-t border-line px-4 pb-4 pt-3 md:hidden">
-          <form onSubmit={handleSearch} className="relative">
-            <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search a film or series"
-              className="input pl-9"
-            />
-          </form>
+          <SearchBox onDone={() => setMobileOpen(false)} />
 
           <div className="mt-3 flex flex-col text-[15px]" onClick={() => setMobileOpen(false)}>
             <NavLink to="/browse" className="border-b border-line py-3">Browse</NavLink>

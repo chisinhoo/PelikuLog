@@ -14,6 +14,7 @@ import ReviewItem from "../components/ReviewItem";
 import LoadMore from "../components/LoadMore";
 import ListsTab from "../components/ListsTab";
 import EditProfileModal from "../components/EditProfileModal";
+import { useOnChange } from "../utils/events";
 
 // The profile tabs, in order. Each tab has its own address (for example /profile/reviews),
 // so the browser's Back button returns to the tab you were on.
@@ -75,6 +76,9 @@ export default function ProfilePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username]);
 
+  // A log or like saved anywhere updates the Films and Series counts
+  useOnChange(loadProfile);
+
   async function handleFollow() {
     if (!user) {
       navigate("/login");
@@ -91,8 +95,13 @@ export default function ProfilePage() {
 
   function handleProfileSaved(data) {
     setShowEdit(false);
-    setProfile({ ...profile, display_name: data.display_name, bio: data.bio, avatar_url: data.avatar_url });
-    setUser({ ...user, display_name: data.display_name, avatar_url: data.avatar_url });
+    setProfile({ ...profile, username: data.username, display_name: data.display_name, bio: data.bio, avatar_url: data.avatar_url });
+    setUser({ ...user, username: data.username, display_name: data.display_name, avatar_url: data.avatar_url });
+
+    // On /u/old-name, move to the new address
+    if (params.username && params.username !== data.username) {
+      navigate(`/u/${data.username}`, { replace: true });
+    }
   }
 
   if (error) return <p className="page text-danger">{error}</p>;

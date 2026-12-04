@@ -5,6 +5,7 @@ import StarRating from "./StarRating";
 import ConfirmModal from "./ConfirmModal";
 import { useLikes } from "../context/LikesContext";
 import { STATUSES, today } from "../utils/format";
+import { announceChange } from "../utils/events";
 
 // Add a title to the diary, or edit an existing diary entry.
 // onSaved(message) is called with a short message for a notification.
@@ -44,6 +45,7 @@ export default function LogModal({ titleId, titleName, entry, onClose, onSaved }
         await api.post("/diary", { ...data, title_id: titleId });
         onSaved(`${titleName} was saved to your diary.`);
       }
+      announceChange();
     } catch (err) {
       setError(errorMessage(err, "Unable to save."));
     } finally {
@@ -56,6 +58,7 @@ export default function LogModal({ titleId, titleName, entry, onClose, onSaved }
       await api.delete(`/diary/${entry.id}`);
       setLiked(titleId, false);
       onSaved(`${titleName} was removed from your diary.`);
+      announceChange();
     } catch (err) {
       setError(errorMessage(err, "Unable to remove."));
       setConfirmRemove(false);

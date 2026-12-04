@@ -48,21 +48,25 @@ export default function AvatarCropper({ src, onCancel, onDone }) {
     dragRef.current = null;
   }
 
-  // Draws the part inside the box onto a canvas and saves it as a small JPEG
+  // Draws the part inside the box onto a 512px canvas (sharp on every screen) and saves it as a JPEG
   function finish() {
+    const OUT = 512;
     const left = (BOX - width) / 2 + offset.x;
     const top = (BOX - height) / 2 + offset.y;
 
     const canvas = document.createElement("canvas");
-    canvas.width = BOX;
-    canvas.height = BOX;
-    canvas.getContext("2d").drawImage(
+    canvas.width = OUT;
+    canvas.height = OUT;
+
+    const context = canvas.getContext("2d");
+    context.imageSmoothingQuality = "high";
+    context.drawImage(
       imageRef.current,
       -left / scale, -top / scale, BOX / scale, BOX / scale,
-      0, 0, BOX, BOX
+      0, 0, OUT, OUT
     );
 
-    onDone(canvas.toDataURL("image/jpeg", 0.85));
+    onDone(canvas.toDataURL("image/jpeg", 0.9));
   }
 
   return (

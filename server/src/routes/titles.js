@@ -143,7 +143,8 @@ router.get("/", async (req, res) => {
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 18));
 
     // Not in our catalog yet? Ask TMDB first and save what it finds
-    if (q && q.trim().length >= 2 && page === 1) {
+    // (suggest=1 is the search box's quick suggestions: our catalog only, so it's instant)
+    if (q && q.trim().length >= 2 && page === 1 && !req.query.suggest) {
       await addFromTmdb(q.trim());
     }
 

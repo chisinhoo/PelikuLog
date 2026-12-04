@@ -13,6 +13,12 @@ app.use(cors({
 // 1mb so a profile picture fits in the request
 app.use(express.json({ limit: "1mb" }));
 
+// Always send fresh data: the browser must not keep old copies of API answers
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
 app.get("/api/health", (req, res) => {
   res.json({ message: "PelikuLog API is running" });
 });

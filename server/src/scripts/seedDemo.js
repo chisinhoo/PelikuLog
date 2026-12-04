@@ -6,8 +6,11 @@
 // Run it from the server folder:   node src/scripts/seedDemo.js
 //   Running it again replaces the old demo members with fresh ones.
 // Remove all the demo members:      node src/scripts/seedDemo.js --reset
+// The live database (TiDB):         node src/scripts/seedDemo.js --env=.env.live
 // (The titles stay in the catalog either way.)
-require("dotenv").config();
+// --env=.env.live reads another settings file (the live TiDB database); otherwise .env
+const envArg = process.argv.find((arg) => arg.startsWith("--env="));
+require("dotenv").config({ path: envArg ? envArg.slice("--env=".length) : ".env" });
 const bcrypt = require("bcrypt");
 const db = require("../config/db");
 const { tmdb, saveItems } = require("../utils/tmdb");
@@ -415,7 +418,9 @@ async function main() {
   const removed = await removeDemo();
   if (removed > 0) console.log(`Replaced the ${removed} old demo members.`);
 
-  const today = new Date().toISOString().slice(0, 10);
+  // The demo data covers the week before launch: members join on Nov 27-28, everything ends on Dec 3
+  const today = "2026-12-03";
+  console.log(`Using the database at ${process.env.DB_HOST}`);
 
   // 1. The 20 titles everyone logs
   console.log("Loading the 20 titles from TMDB...");
@@ -463,13 +468,13 @@ async function main() {
     }
 
     const hash = await bcrypt.hash(`${member.username}12345`, 10);
-    const joined = randomMoment("2025-01-05", "2025-02-10");
+    const joined = randomMoment("2026-11-27", "2026-11-28");
     const [result] = await db.query(
       `INSERT INTO users (username, email, password_hash, display_name, bio, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [member.username, `${member.username}${DEMO_DOMAIN}`, hash, member.name, member.bio, joined]
     );
-    members.push({ ...member, id: result.insertId });
+    members.push({ ...member, id: result.insertId, joinedDay: joined.slice(0, 10) });
   }
 
   // 4. Logs: all 20 for everyone. Reviewed titles use the review's stars; the rest start
@@ -487,7 +492,8 @@ async function main() {
       const review = myReviews[title.key];
       const base = title.tmdb_rating ? Number(title.tmdb_rating) / 2 : 3.5;
       const rating = review ? review.s : stars(base + member.mood + pick([-0.5, 0, 0, 0.5]));
-      const moment = randomMoment(title.watchedFrom, today);
+      const from = title.watchedFrom > member.joinedDay ? title.watchedFrom : member.joinedDay;
+      const moment = randomMoment(from, today);
       ratingsOf[member.username][title.key] = rating;
 
       await db.query(
@@ -532,7 +538,7 @@ async function main() {
         // Favorites they haven't logged yet: a rewatch this year, 4.5 or 5 stars, liked
         if (!loggedIds.has(title.id)) {
           loggedIds.add(title.id);
-          const moment = randomMoment("2025-02-01", today);
+          const moment = randomMoment(member.joinedDay, today);
           const rating = i < 3 ? 5 : pick([4.5, 5]);
 
           await db.query(
@@ -561,7 +567,7 @@ async function main() {
       .map((item) => byKey[item] || byFavoriteName[item])
       .filter(Boolean)
       .filter((title, i, list) => list.findIndex((other) => other.id === title.id) === i);
-    const made = randomMoment("2026-05-01", today);
+    const made = randomMoment("2026-12-01", today);
 
     const [result] = await db.query(
       "INSERT INTO lists (user_id, name, description, is_public, created_at) VALUES (?, ?, ?, TRUE, ?)",
@@ -592,7 +598,7 @@ async function main() {
 
     for (const followingId of follows) {
       await db.query("INSERT IGNORE INTO follows (follower_id, following_id, created_at) VALUES (?, ?, ?)", [
-        member.id, followingId, randomMoment("2025-02-15", today)
+        member.id, followingId, randomMoment(member.joinedDay, today)
       ]);
     }
   }

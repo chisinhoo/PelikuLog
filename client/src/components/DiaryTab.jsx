@@ -6,6 +6,7 @@ import LogModal from "./LogModal";
 import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
 import ProfileFilters from "./ProfileFilters";
+import { announceChange, useOnChange } from "../utils/events";
 import LoadMore from "./LoadMore";
 import { useLikes } from "../context/LikesContext";
 
@@ -63,6 +64,9 @@ export default function DiaryTab({ username, isMe }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username]);
 
+  // A log saved anywhere (for example from the navbar's +) shows up right away
+  useOnChange(loadDiary);
+
   async function handleStatusChange(entry, newStatus) {
     try {
       await api.put(`/diary/${entry.id}`, {
@@ -71,7 +75,7 @@ export default function DiaryTab({ username, isMe }) {
         watched_on: entry.watched_on
       });
       setToast({ text: `${entry.title} was updated.` });
-      await loadDiary();
+      announceChange();
     } catch (err) {
       setToast({ text: errorMessage(err, "Unable to change the status."), error: true });
     }
@@ -84,7 +88,7 @@ export default function DiaryTab({ username, isMe }) {
       setLiked(deleting.title_id, false);
       setToast({ text: `${deleting.title} was removed from your diary.` });
       setDeleting(null);
-      await loadDiary();
+      announceChange();
     } catch (err) {
       setToast({ text: errorMessage(err, "Unable to remove the entry."), error: true });
       setDeleting(null);

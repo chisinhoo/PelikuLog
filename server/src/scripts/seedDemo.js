@@ -533,7 +533,10 @@ async function main() {
         const title = picks[i];
         byFavoriteName[title.pickedAs] = title;
 
-        await db.query("INSERT INTO favorites (user_id, kind, position, title_id) VALUES (?, ?, ?, ?)", [member.id, kind, i + 1, title.id]);
+        await db.query(
+          "INSERT INTO favorites (user_id, kind, position, title_id, created_at) VALUES (?, ?, ?, ?, ?)",
+          [member.id, kind, i + 1, title.id, randomMoment(member.joinedDay, today)]
+        );
 
         // Favorites they haven't logged yet: a rewatch this year, 4.5 or 5 stars, liked
         if (!loggedIds.has(title.id)) {

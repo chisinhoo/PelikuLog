@@ -150,6 +150,7 @@ CREATE TABLE favorites (
     kind ENUM('film', 'series') NOT NULL,
     position TINYINT NOT NULL,
     title_id INT NOT NULL,
+    created_at TIMESTAMP NULL, -- when it was picked (shown in Activity)
     PRIMARY KEY (user_id, kind, position),
     UNIQUE (user_id, title_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,

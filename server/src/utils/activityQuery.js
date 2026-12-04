@@ -47,7 +47,12 @@ function activitySql(who, page) {
 
     UNION ALL
 
-    SELECT 'follow', f.following_id, f.created_at, NULL, NULL,
+    SELECT CASE WHEN EXISTS (
+             SELECT 1 FROM follows earlier
+             WHERE earlier.follower_id = f.following_id AND earlier.following_id = f.follower_id
+               AND earlier.created_at < f.created_at
+           ) THEN 'followback' ELSE 'follow' END,
+           f.following_id, f.created_at, NULL, NULL,
            u.username, u.display_name, u.avatar_url,
            NULL, NULL, NULL, NULL, NULL, other.username, other.display_name
     FROM follows f
@@ -68,6 +73,63 @@ function activitySql(who, page) {
     JOIN users author ON author.id = rv.user_id
     JOIN titles t ON t.id = rv.title_id
     WHERE c.user_id ${who} OR (rv.user_id ${who} AND c.user_id <> rv.user_id)
+
+    UNION ALL
+
+    -- Favorites picked (older ones have no date and don't show)
+    SELECT 'favorite', fv.title_id, fv.created_at, NULL, NULL,
+           u.username, u.display_name, u.avatar_url,
+           t.id, t.title, t.poster_url, NULL, NULL, NULL, NULL
+    FROM favorites fv
+    JOIN users u ON u.id = fv.user_id
+    JOIN titles t ON t.id = fv.title_id
+    WHERE fv.created_at IS NOT NULL AND fv.user_id ${who}
+
+    UNION ALL
+
+    -- Comments on someone's list (other_username is the list's owner)
+    SELECT 'listcomment', lc.id, lc.created_at, NULL, NULL,
+           u.username, u.display_name, u.avatar_url,
+           NULL, NULL, NULL, l.id, l.name, owner.username, owner.display_name
+    FROM list_comments lc
+    JOIN users u ON u.id = lc.user_id
+    JOIN lists l ON l.id = lc.list_id
+    JOIN users owner ON owner.id = l.user_id
+    WHERE l.is_public = 1 AND lc.user_id ${who}
+
+    UNION ALL
+
+    -- Liked lists
+    SELECT 'listlike', ll.list_id, ll.created_at, NULL, NULL,
+           u.username, u.display_name, u.avatar_url,
+           NULL, NULL, NULL, l.id, l.name, owner.username, owner.display_name
+    FROM list_likes ll
+    JOIN users u ON u.id = ll.user_id
+    JOIN lists l ON l.id = ll.list_id
+    JOIN users owner ON owner.id = l.user_id
+    WHERE l.is_public = 1 AND ll.user_id ${who}
+
+    UNION ALL
+
+    -- Liked reviews (other_username is the review's author)
+    SELECT 'reviewlike', lk.review_id, lk.created_at, NULL, NULL,
+           u.username, u.display_name, u.avatar_url,
+           t.id, t.title, t.poster_url, NULL, NULL, author.username, author.display_name
+    FROM likes lk
+    JOIN users u ON u.id = lk.user_id
+    JOIN reviews rv ON rv.id = lk.review_id
+    JOIN users author ON author.id = rv.user_id
+    JOIN titles t ON t.id = rv.title_id
+    WHERE lk.user_id ${who}
+
+    UNION ALL
+
+    -- Joining PelikuLog (members only)
+    SELECT 'joined', u.id, u.created_at, NULL, NULL,
+           u.username, u.display_name, u.avatar_url,
+           NULL, NULL, NULL, NULL, NULL, NULL, NULL
+    FROM users u
+    WHERE u.role = 'user' AND u.id ${who}
 
     ORDER BY created_at DESC
     LIMIT ${PAGE_SIZE + 1} OFFSET ${offset}

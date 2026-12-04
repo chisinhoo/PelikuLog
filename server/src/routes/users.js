@@ -124,7 +124,7 @@ router.put("/me/favorites", requireAuth, blockAdmin, async (req, res) => {
 
     if (titleId) {
       await db.query(
-        "INSERT INTO favorites (user_id, kind, position, title_id) VALUES (?, ?, ?, ?)",
+        "INSERT INTO favorites (user_id, kind, position, title_id, created_at) VALUES (?, ?, ?, ?, NOW())",
         [req.user.id, kind, position, titleId]
       );
     }
@@ -149,10 +149,11 @@ router.put("/me/favorites/order", requireAuth, blockAdmin, async (req, res) => {
 
     // Only titles that are already in my favorites for this kind can be moved
     const [current] = await db.query(
-      "SELECT title_id FROM favorites WHERE user_id = ? AND kind = ?",
+      "SELECT title_id, created_at FROM favorites WHERE user_id = ? AND kind = ?",
       [req.user.id, kind]
     );
     const allowed = new Set(current.map((row) => row.title_id));
+    const pickedAt = Object.fromEntries(current.map((row) => [row.title_id, row.created_at]));
     const ids = titleIds.map((id) => (id ? Number(id) : null));
 
     if (ids.some((id) => id && !allowed.has(id))) {
@@ -162,11 +163,11 @@ router.put("/me/favorites/order", requireAuth, blockAdmin, async (req, res) => {
     await db.query("DELETE FROM favorites WHERE user_id = ? AND kind = ?", [req.user.id, kind]);
 
     const rows = ids
-      .map((id, index) => (id ? [req.user.id, kind, index + 1, id] : null))
+      .map((id, index) => (id ? [req.user.id, kind, index + 1, id, pickedAt[id] || null] : null))
       .filter(Boolean);
 
     if (rows.length > 0) {
-      await db.query("INSERT INTO favorites (user_id, kind, position, title_id) VALUES ?", [rows]);
+      await db.query("INSERT INTO favorites (user_id, kind, position, title_id, created_at) VALUES ?", [rows]);
     }
 
     res.json({ message: "Favorites moved." });

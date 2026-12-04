@@ -11,6 +11,28 @@ function describe(item, viewer) {
   );
   const stars = item.rating ? ` ${Number(item.rating)} stars` : "";
 
+  // "your" when it's yours, otherwise "Bea's" linked to their profile
+  const owner = item.other_username === viewer ? "your" : (
+    <Link to={`/u/${item.other_username}`} className="font-semibold hover:underline">
+      {item.other_name || item.other_username}&apos;s
+    </Link>
+  );
+  const list = (
+    <Link to={`/lists/${item.list_id}`} className="font-semibold hover:underline">{item.list_name}</Link>
+  );
+  const other = (
+    <Link to={`/u/${item.other_username}`} className="font-semibold hover:underline">
+      {item.other_name || item.other_username}
+    </Link>
+  );
+
+  if (item.kind === "favorite") return <>added {title} to their favorites</>;
+  if (item.kind === "listcomment") return <>commented on {owner} list {list}</>;
+  if (item.kind === "listlike") return <>liked {owner} list {list}</>;
+  if (item.kind === "reviewlike") return <>liked {owner} review of {title}</>;
+  if (item.kind === "followback") return <>followed {other} back</>;
+  if (item.kind === "joined") return <>joined PelikuLog</>;
+
   if (item.kind === "review") return <>reviewed {title}{stars}</>;
   if (item.kind === "like") return <>liked {title}</>;
 

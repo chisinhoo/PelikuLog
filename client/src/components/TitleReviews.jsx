@@ -49,9 +49,11 @@ export default function TitleReviews({ titleId, onChange, logRating, refreshKey,
   }
 
   return (
-    <section className="mt-12">
-      <div className="flex items-center justify-between border-b border-line pb-3">
-        <h2 className="section-title">Reviews</h2>
+    <section className="mt-12 rounded-xl border border-line bg-surface/60 p-4 sm:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="section-title">
+          Reviews <span className="ml-1 text-base font-normal text-muted">{reviews.length}</span>
+        </h2>
         {released || myReview ? (
           <button type="button" onClick={openModal} className="btn-text">
             {myReview ? "Edit your review" : "Write a review"}
@@ -61,14 +63,14 @@ export default function TitleReviews({ titleId, onChange, logRating, refreshKey,
         )}
       </div>
 
-      {reviews.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">No reviews yet. Be the first to write one.</p>
-      ) : (
-        <>
-          {reviews.slice(0, limit).map((review) => <ReviewItem key={review.id} review={review} />)}
-          {reviews.length > limit && <LoadMore onClick={() => setLimit(limit + PAGE_SIZE)} />}
-        </>
-      )}
+      <div className="mt-6 border-t border-line">
+        {reviews.length === 0 ? (
+          <p className="pt-5 text-sm text-muted">No reviews yet. Be the first to write one.</p>
+        ) : (
+          reviews.slice(0, limit).map((review) => <ReviewItem key={review.id} review={review} />)
+        )}
+      </div>
+      {reviews.length > limit && <LoadMore onClick={() => setLimit(limit + PAGE_SIZE)} />}
 
       {showModal && (
         <ReviewModal

@@ -4,6 +4,7 @@ import Avatar from "./Avatar";
 import { useAuth } from "../context/AuthContext";
 import StarRating from "./StarRating";
 import ReviewActions from "./ReviewActions";
+import { timeAgo } from "../utils/format";
 
 // One review. With showTitle (home page and profiles) it also shows
 // a small poster and the title in bold with its year.
@@ -65,15 +66,21 @@ export default function ReviewItem({ review, showTitle = false }) {
     );
   }
 
+  // On a title page: the same card as a comment on a list
   return (
-    <article className="flex gap-3 border-b border-line py-5">
-      <Avatar name={review.display_name || review.username} src={picture} />
+    <article className="flex gap-4 border-b border-line py-5 last:border-0 last:pb-0">
+      <Link to={`/u/${review.username}`} className="shrink-0">
+        <Avatar name={review.display_name || review.username} src={picture} size="h-10 w-10 text-base" />
+      </Link>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-3">
-          <Link to={`/u/${review.username}`} className="text-sm font-semibold hover:underline">
-            {review.username}
+        <p className="text-sm">
+          <Link to={`/u/${review.username}`} className="font-semibold hover:underline">
+            {review.display_name || review.username}
           </Link>
+          <span className="ml-2 text-xs text-muted">{timeAgo(review.created_at)}</span>
+        </p>
+        <div className="mt-1">
           <StarRating value={review.rating} size="text-sm" />
         </div>
 

@@ -20,7 +20,12 @@ export default function MemberCard({ member, onFollow }) {
         <Link to={`/u/${member.username}`} aria-label={name}>
           <Avatar name={name} src={member.avatar_url} size="h-24 w-24 text-3xl" />
         </Link>
-        {onFollow && (
+        {member.is_me && (
+          <span className="absolute bottom-0 right-0 rounded-full border-2 border-surface bg-gold px-2 py-0.5 text-[11px] font-bold text-night">
+            You
+          </span>
+        )}
+        {onFollow && !member.is_me && (
           <button
             type="button"
             onClick={() => onFollow(member)}

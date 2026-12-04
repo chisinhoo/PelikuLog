@@ -48,9 +48,9 @@ router.get("/featured", optionalAuth, async (req, res) => {
     const viewerId = req.user ? req.user.id : 0;
     const [rows] = await db.query(
       `${MEMBER_SELECT} AND u.is_featured = 1 ORDER BY u.featured_rank IS NULL, u.featured_rank LIMIT 4`,
-      [viewerId, viewerId]
+      [viewerId, 0] // 0: nobody is left out, so featured members see their own card too
     );
-    const members = rows.map(tidy);
+    const members = rows.map((row) => ({ ...tidy(row), is_me: row.id === viewerId }));
 
     if (members.length === 0) {
       return res.json([]);

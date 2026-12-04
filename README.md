@@ -10,17 +10,9 @@ PelikuLog is a web development class project, inspired by Letterboxd and made fo
 
 ## Try it
 
-Make your own account with **Sign up** (email or Google), or log in as one of the demo members:
+Open [pelikulog.vercel.app](https://pelikulog.vercel.app) and make an account with **Sign up**, using your email or **Sign up with Google**. It takes a few seconds.
 
-| Username | Password | Personality |
-|---|---|---|
-| `bea` | `Bea@pelikulog` | Cries at every Pixar movie |
-| `enzo` | `Enzo@pelikulog` | Gamer, rates everything like a boss fight |
-| `carlo` | `Carlo@pelikulog` | Strict film student |
-| `kyle` | `Kyle@pelikulog` | Horror fan |
-| `mika` | `Mika@pelikulog` | 3AM series binger |
-
-The other demo members are `alex`, `denise`, `gab`, `jasmine` and `paolo`, each with the password `Name@pelikulog` (for example `Alex@pelikulog`).
+The members, reviews and lists you'll find on the site are sample data made for the demo, so there's something to explore from the start.
 
 > The live backend runs on a free plan that sleeps after 15 minutes without visitors, so the first page can take about a minute to load. After that it's fast.
 
@@ -106,8 +98,8 @@ UPDATE pelikulog_db.users SET role = 'admin' WHERE username = 'your_username';
 **6. Optional demo data:** from the `server` folder:
 ```bash
 node src/scripts/addFilipinoFilms.js   # adds popular Filipino films from TMDB
-node src/scripts/seedDemo.js           # adds the 10 demo members and their activity
-node src/scripts/seedDemo.js --reset   # removes the demo members again
+node src/scripts/seedDemo.js           # adds 10 sample members and their activity
+node src/scripts/seedDemo.js --reset   # removes the sample members again
 ```
 
 ### Settings

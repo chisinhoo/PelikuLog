@@ -75,6 +75,7 @@ CREATE TABLE lists (
     description TEXT,
     is_public BOOLEAN NOT NULL DEFAULT TRUE,
     is_featured BOOLEAN NOT NULL DEFAULT FALSE, -- shown in Featured lists (PelikuLog lists only, up to 3)
+    featured_rank TINYINT NULL, -- 1 to 3: the order of the featured lists
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

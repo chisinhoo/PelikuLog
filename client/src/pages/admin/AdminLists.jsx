@@ -23,9 +23,10 @@ export default function AdminLists() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function toggleFeatured(list) {
+  // rank: "1" to "3", or "" to unfeature
+  async function setRank(list, rank) {
     try {
-      const response = await api.patch(`/admin/lists/${list.id}/feature`, { featured: !list.is_featured });
+      const response = await api.patch(`/admin/lists/${list.id}/feature`, { rank: rank ? Number(rank) : null });
       setToast({ text: response.data.message });
       await loadLists();
     } catch (err) {
@@ -97,15 +98,19 @@ export default function AdminLists() {
                 <td>{list.item_count}</td>
                 <td>{list.is_public ? "Public" : "Private"}</td>
                 <td>
-                  <button
-                    type="button"
-                    onClick={() => toggleFeatured(list)}
-                    disabled={!list.is_featured && (featuredCount >= 3 || !list.is_public)}
-                    title={!list.is_public ? "Private lists can't be featured" : undefined}
-                    className={list.is_featured ? "btn-success" : "btn-view"}
+                  <select
+                    value={list.featured_rank || ""}
+                    onChange={(e) => setRank(list, e.target.value)}
+                    disabled={!list.is_public && !list.featured_rank}
+                    title={!list.is_public ? "Private lists can't be featured" : "Featured spot on Lists"}
+                    aria-label={`Featured spot for ${list.name}`}
+                    className={`input w-32 py-1 text-xs ${list.featured_rank ? "border-gold text-gold" : ""}`}
                   >
-                    {list.is_featured ? "★ Featured" : "Feature"}
-                  </button>
+                    <option value="">Not featured</option>
+                    {[1, 2, 3].map((rank) => (
+                      <option key={rank} value={rank}>★ Featured #{rank}</option>
+                    ))}
+                  </select>
                 </td>
                 <td className="whitespace-nowrap">{formatDate(list.created_at)}</td>
                 <td>

@@ -164,32 +164,32 @@ router.delete("/titles/:id", async (req, res) => {
 
 // PATCH: Feature or unfeature one of my lists. Body: { featured: true or false }
 // Only 3 lists can be featured at a time.
+// Body: { rank: 1, 2 or 3 } or { rank: null } to unfeature. Only public PelikuLog lists.
 router.patch("/lists/:id/feature", async (req, res) => {
   try {
     const listId = Number(req.params.id);
-    const featured = req.body.featured === true;
+    const rank = req.body.rank === null ? null : Number(req.body.rank);
 
-    if (featured) {
-      const [[{ total }]] = await db.query(
-        "SELECT COUNT(*) AS total FROM lists WHERE is_featured = 1 AND id <> ?",
-        [listId]
-      );
-
-      if (total >= 3) {
-        return res.status(400).json({ message: "Only 3 lists can be featured. Unfeature one first." });
-      }
+    if (rank !== null && ![1, 2, 3].includes(rank)) {
+      return res.status(400).json({ message: "Pick a spot from 1 to 3." });
     }
 
-    const [result] = await db.query(
-      "UPDATE lists SET is_featured = ? WHERE id = ? AND user_id = ?",
-      [featured, listId, req.user.id]
+    const [rows] = await db.query(
+      "SELECT id FROM lists WHERE id = ? AND user_id = ? AND (? IS NULL OR is_public = 1)",
+      [listId, req.user.id, rank]
     );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: "List not found." });
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Only your public lists can be featured." });
     }
 
-    res.json({ message: featured ? "List featured." : "List unfeatured." });
+    // Whichever list had this spot moves off it
+    if (rank !== null) {
+      await db.query("UPDATE lists SET featured_rank = NULL, is_featured = 0 WHERE featured_rank = ? AND id <> ?", [rank, listId]);
+    }
+
+    await db.query("UPDATE lists SET featured_rank = ?, is_featured = ? WHERE id = ?", [rank, rank !== null, listId]);
+
+    res.json({ message: rank ? `Featured as #${rank}.` : "List unfeatured." });
   } catch (error) {
     console.error("Error featuring list:", error);
     res.status(500).json({ message: "Failed to feature the list" });

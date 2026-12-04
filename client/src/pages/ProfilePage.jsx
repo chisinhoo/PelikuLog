@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
+import Icon from "../components/Icon";
 import Favorites from "../components/Favorites";
 import ProfileTitles from "../components/ProfileTitles";
 import DiaryTab from "../components/DiaryTab";
@@ -57,6 +58,15 @@ export default function ProfilePage() {
   const [reviewLimit, setReviewLimit] = useState(10); // reviews shown before "Load more"
   const [showEdit, setShowEdit] = useState(false);
   const [error, setError] = useState("");
+  const [viewingPicture, setViewingPicture] = useState(false);
+
+  // Esc closes the full-size picture
+  useEffect(() => {
+    if (!viewingPicture) return undefined;
+    const close = (event) => event.key === "Escape" && setViewingPicture(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [viewingPicture]);
 
   async function loadProfile() {
     try {
@@ -112,11 +122,26 @@ export default function ProfilePage() {
       {/* HEADER: picture, name, bio and button on the left; counts on the right */}
       <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between md:gap-10">
         <div className="flex items-center gap-4 sm:gap-6">
-          <Avatar
-            name={profile.display_name || profile.username}
-            src={profile.avatar_url}
-            size="h-20 w-20 text-3xl sm:h-28 sm:w-28 sm:text-5xl md:h-36 md:w-36 md:text-6xl"
-          />
+          {profile.avatar_url ? (
+            <button
+              type="button"
+              onClick={() => setViewingPicture(true)}
+              aria-label="See the whole picture"
+              className="shrink-0 rounded-full transition-opacity hover:opacity-90"
+            >
+              <Avatar
+                name={profile.display_name || profile.username}
+                src={profile.avatar_url}
+                size="h-20 w-20 text-3xl sm:h-28 sm:w-28 sm:text-5xl md:h-36 md:w-36 md:text-6xl"
+              />
+            </button>
+          ) : (
+            <Avatar
+              name={profile.display_name || profile.username}
+              src={profile.avatar_url}
+              size="h-20 w-20 text-3xl sm:h-28 sm:w-28 sm:text-5xl md:h-36 md:w-36 md:text-6xl"
+            />
+          )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h1 className="heading">{profile.display_name || profile.username}</h1>
@@ -220,6 +245,30 @@ export default function ProfilePage() {
           onClose={() => setShowEdit(false)}
           onSaved={handleProfileSaved}
         />
+      )}
+
+      {/* THE WHOLE PICTURE: click outside, Esc or × to close */}
+      {viewingPicture && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-6"
+          onClick={() => setViewingPicture(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setViewingPicture(false)}
+            aria-label="Close"
+            className="absolute right-4 top-4 rounded-full bg-black/60 p-2 text-snow hover:bg-black"
+          >
+            <Icon name="x" size={20} />
+          </button>
+          <img
+            src={profile.avatar_url.replace(/=s\d+(-c)?$/, "=s800-c")}
+            alt={profile.display_name || profile.username}
+            referrerPolicy="no-referrer"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[80vh] w-auto max-w-full rounded-2xl shadow-2xl"
+          />
+        </div>
       )}
     </div>
   );

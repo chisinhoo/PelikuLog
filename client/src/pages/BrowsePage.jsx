@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import api from "../services/api";
 import PosterCard from "../components/PosterCard";
 import Icon from "../components/Icon";
+import { announceSearchResults } from "../utils/events";
 
 const GENRES = [
   "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama",
@@ -102,7 +103,10 @@ export default function BrowsePage() {
         });
 
     request
-      .then((response) => setResult(response.data))
+      .then((response) => {
+        setResult(response.data);
+        if (q) announceSearchResults(q, response.data.total || 0);
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [q, genre, year, rating, type, sort, period, page]);

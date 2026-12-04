@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import Icon from "./Icon";
 import { useAuth } from "../context/AuthContext";
+import { useOnSearchResults } from "../utils/events";
 
 const MAX_RECENT = 8;
 
@@ -53,6 +54,11 @@ export default function SearchBox({ onDone }) {
     if (q !== null) setText(q);
   }, [location.pathname, location.search]);
 
+  // Found something: empty the box. Found nothing: keep the text so it can be fixed.
+  useOnSearchResults(({ q, total }) => {
+    if (total > 0) setText((current) => (current.trim() === q ? "" : current));
+  });
+
   // Suggestions, a moment after typing stops
   useEffect(() => {
     const q = text.trim();
@@ -94,7 +100,7 @@ export default function SearchBox({ onDone }) {
     writeRecent(key, []);
   }
 
-  // Shows every result on Browse (the text stays in the box)
+  // Shows every result on Browse (the box empties if something is found)
   function search(value) {
     const q = value.trim();
     if (!q) return;
@@ -109,6 +115,7 @@ export default function SearchBox({ onDone }) {
   // Opens a suggested title
   function openTitle(title) {
     remember(title.title);
+    setText("");
     setOpen(false);
     navigate(`/titles/${title.id}`);
     if (onDone) onDone();
